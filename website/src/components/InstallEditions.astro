@@ -94,6 +94,35 @@
       </article>
     </div>
 
+    <div class="support-banner ios-banner reveal">
+      <div class="support-copy">
+        <p class="support-kicker">IOS 17+ · SINGLE KOTLIN MULTIPLATFORM CODEBASE</p>
+        <p class="support-text">
+          Rynpace also builds natively for iPhone via Compose Multiplatform with Apple HealthKit, AVFoundation barcode
+          scanning, Face ID / Keychain vault lock, and an interactive 360° anatomy viewport. Sideload the unsigned
+          <code>.ipa</code> with AltStore, SideStore, or Sideloadly — or compile locally in Xcode.
+        </p>
+      </div>
+      <div class="ios-actions">
+        <a
+          class="btn btn-plasma support-btn"
+          href="https://github.com/dharrminasuthar/Rynpace/releases/latest"
+          target="_blank"
+          rel="noopener noreferrer"
+        >
+          Download iOS IPA ↗
+        </a>
+        <a
+          class="btn btn-outline support-btn"
+          href="https://github.com/dharrminasuthar/Rynpace/blob/main/docs/ios-release-process.md"
+          target="_blank"
+          rel="noopener noreferrer"
+        >
+          iOS Setup Guide
+        </a>
+      </div>
+    </div>
+
     <div class="support-banner reveal">
       <div class="support-copy">
         <p class="support-kicker">100% INDEPENDENT · ZERO PAYWALLS</p>
@@ -361,6 +390,17 @@
     white-space: nowrap;
   }
 
+  .ios-banner {
+    border-color: rgba(216, 8, 96, 0.42);
+  }
+
+  .ios-actions {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    flex-shrink: 0;
+  }
+
   @media (max-width: 1024px) {
     .edition-grid {
       grid-template-columns: 1fr;
@@ -377,6 +417,12 @@
       margin-inline: auto;
       flex-direction: column;
       align-items: flex-start;
+    }
+
+    .ios-actions {
+      width: 100%;
+      flex-direction: column;
+      align-items: stretch;
     }
 
     .support-btn {
