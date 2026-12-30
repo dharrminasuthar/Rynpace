@@ -1,0 +1,15 @@
+<resources>
+    <string name="rynpace_import_reply">Import AI reply to Rynpace</string>
+    <string name="rynpace_light">Use light theme</string>
+    <string name="rynpace_dark">Use dark theme</string>
+    <string name="rynpace_logo">View Rynpace logo</string>
+    <string name="rynpace_quick_log">Quick Log Action</string>
+    <string name="rynpace_today_training">TODAY’S TRAINING</string>
+    <string name="rynpace_strength">Strength training</string>
+    <string name="rynpace_resume">Resume workout</string>
+    <string name="rynpace_review">View training</string>
+    <string name="rynpace_food_energy">%1$s / %2$s kcal</string>
+    <string name="rynpace_removed">Removed %1$s</string>
+    <string name="rynpace_restore_error">Could not restore the habit.</string>
+    <string name="rynpace_grams">%1$d g</string>
+</resources>

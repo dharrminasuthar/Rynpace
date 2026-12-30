@@ -1,0 +1,54 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="200dp"
+    android:height="87.5dp"
+    android:viewportWidth="320"
+    android:viewportHeight="140">
+    <!-- Forged Titanium Widget Card Frame -->
+    <path
+        android:fillColor="#FF111318"
+        android:pathData="M20,4 L300,4 Q316,4 316,20 L316,120 Q316,136 300,136 L20,136 Q4,136 4,120 L4,20 Q4,4 20,4 Z"
+        android:strokeColor="#FF282C38"
+        android:strokeWidth="2" />
+    <!-- Brand Accent Bar (Plasma Magenta) -->
+    <path
+        android:fillColor="#FFFF5C97"
+        android:pathData="M20,18 L96,18 A4,4 0 0 1 96,26 L20,26 A4,4 0 0 1 20,18 Z" />
+    <!-- Readiness Pill (Emerald) -->
+    <path
+        android:fillColor="#FF00E5A3"
+        android:pathData="M236,18 L300,18 A4,4 0 0 1 300,26 L236,26 A4,4 0 0 1 236,18 Z" />
+    <!-- Telemetry Placeholders (Calories, Water, Steps) -->
+    <path
+        android:fillColor="#FF282C38"
+        android:pathData="M20,42 L100,42 A4,4 0 0 1 100,50 L20,50 A4,4 0 0 1 20,42 Z" />
+    <path
+        android:fillColor="#FFF5F7FA"
+        android:pathData="M20,56 L112,56 A5,5 0 0 1 112,68 L20,68 A5,5 0 0 1 20,56 Z" />
+    <path
+        android:fillColor="#FF282C38"
+        android:pathData="M132,42 L192,42 A4,4 0 0 1 192,50 L132,50 A4,4 0 0 1 132,42 Z" />
+    <path
+        android:fillColor="#FF38E8FF"
+        android:pathData="M132,56 L204,56 A5,5 0 0 1 204,68 L132,68 A5,5 0 0 1 132,56 Z" />
+    <path
+        android:fillColor="#FF282C38"
+        android:pathData="M224,42 L286,42 A4,4 0 0 1 286,50 L224,50 A4,4 0 0 1 224,42 Z" />
+    <path
+        android:fillColor="#FF00E5A3"
+        android:pathData="M224,56 L292,56 A5,5 0 0 1 292,68 L224,68 A5,5 0 0 1 224,56 Z" />
+    <!-- Action Pill Placeholders (+250 mL, Log Meal, Train) -->
+    <path
+        android:fillColor="#FFE8005A"
+        android:pathData="M20,86 L108,86 A10,10 0 0 1 108,120 L20,120 A10,10 0 0 1 20,86 Z" />
+    <path
+        android:fillColor="#FF1A1D25"
+        android:pathData="M118,86 L204,86 A10,10 0 0 1 204,120 L118,120 A10,10 0 0 1 118,86 Z"
+        android:strokeColor="#FF282C38"
+        android:strokeWidth="1.5" />
+    <path
+        android:fillColor="#FF1A1D25"
+        android:pathData="M214,86 L300,86 A10,10 0 0 1 300,120 L214,120 A10,10 0 0 1 214,86 Z"
+        android:strokeColor="#FF282C38"
+        android:strokeWidth="1.5" />
+</vector>

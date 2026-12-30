@@ -1,0 +1,8 @@
+<resources>
+    <string name="fu_organize">Move, split or replace</string>
+    <string name="fu_plan">Plan</string>
+    <string name="fu_undo">Undo edit · %1$s</string>
+    <string name="fu_date">%1$s · %2$s</string>
+    <string name="fu_tomorrow">Plan tomorrow with AI</string>
+    <string name="fu_budget">%1$s · How this is calculated</string>
+</resources>

@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<network-security-config>
+    <!--
+        Default transport policy (#167):
+        - Reject cleartext HTTP globally for all remote AI providers, Open Food Facts,
+          remote MCP servers, and cloud relay connections.
+        - Trust only system CAs.
+    -->
+    <base-config cleartextTrafficPermitted="false">
+        <trust-anchors>
+            <certificates src="system" />
+        </trust-anchors>
+    </base-config>
+
+    <!--
+        Narrowly scoped cleartext exception strictly for same-device loopback / emulator
+        self-testing (on-device MCP bridge loopback & local test harnesses).
+        Public internet hosts and remote integrations MUST use HTTPS / WSS.
+    -->
+    <domain-config cleartextTrafficPermitted="true">
+        <domain includeSubdomains="false">localhost</domain>
+        <domain includeSubdomains="false">127.0.0.1</domain>
+    </domain-config>
+</network-security-config>

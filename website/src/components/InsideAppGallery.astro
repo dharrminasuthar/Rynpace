@@ -1,0 +1,497 @@
+---
+const panels = [
+  {
+    id: 'today',
+    index: '01',
+    shortLabel: 'TODAY RINGS',
+    title: 'TODAY DASHBOARD',
+    caption: 'Unified daily activity rings, macro targets, quick hydration, and readiness score 84 at a glance.',
+    src: '/screens/01-today-dark.png',
+    width: 990,
+    height: 1728,
+    alt: 'Rynpace 1.0.0 Today dashboard showing unified activity rings, calories, macros, and Readiness 84 Primed in dark theme.',
+  },
+  {
+    id: 'train',
+    index: '02',
+    shortLabel: 'TRAIN HUB',
+    title: 'TRAIN & SPLITS',
+    caption: '7-day split strip, Push Day quick-start hero, and direct access to the 682-exercise library.',
+    src: '/screens/02-train-dark.png',
+    width: 990,
+    height: 2242,
+    alt: 'Rynpace 1.0.0 Train hub with 7-day calendar strip, Push Day quick-start card, and exercise list in dark theme.',
+  },
+  {
+    id: 'anatomy',
+    index: '03',
+    shortLabel: 'ANATOMY MAP',
+    title: 'MUSCLE RECOVERY',
+    caption: 'On-device front and back muscle activation and recovery heatmaps rendered with zero cloud calls.',
+    src: '/screens/03-anatomy-3d.png',
+    width: 990,
+    height: 793,
+    alt: 'Rynpace muscle anatomy heatmap displaying front and back muscle activation zones.',
+  },
+  {
+    id: 'editor',
+    index: '04',
+    shortLabel: 'SET EDITOR',
+    title: 'ACTIVE WORKOUT',
+    caption: 'Docked rest timer, supersets, warm-up ramps, overload targets, and 200% font-scale set inputs.',
+    src: '/screens/04-workout-editor.png',
+    width: 990,
+    height: 1908,
+    alt: 'Rynpace active workout editor with docked rest timer, Barbell Bench Press superset card, and set rows.',
+  },
+  {
+    id: 'fuel',
+    index: '05',
+    shortLabel: 'FUEL DIARY',
+    title: 'FUEL & BARCODE',
+    caption: 'Light-mode Forged Chalk diary with Training Day Fuel boosts, ML Kit barcode scan, and meal copy.',
+    src: '/screens/05-fuel-light.png',
+    width: 990,
+    height: 2340,
+    alt: 'Rynpace Fuel diary in light theme showing macro progress bars, barcode scan action, and Breakfast log.',
+  },
+  {
+    id: 'privacy',
+    index: '06',
+    shortLabel: 'PRIVACY LOCK',
+    title: 'ON-DEVICE VAULT',
+    caption: 'Salted PBKDF2 PIN keypad and optional biometrics keeping progress photos and logs private.',
+    src: '/screens/08-privacy-lock.png',
+    width: 990,
+    height: 1980,
+    alt: 'Rynpace Privacy Lock screen with neutral titanium numeric PIN pad in dark theme.',
+  },
+];
+---
+
+<section id="inside" class="inside-gallery band-light">
+  <div class="container">
+    <div class="section-head">
+      <div>
+        <p class="eyebrow">Inside Rynpace 1.0.0</p>
+        <h2 class="section-title">Every Screen Earns Its Place</h2>
+      </div>
+      <p class="section-lead">
+        Hover or select any strip to expand — all captures are rendered directly from Rynpace 1.0.0 Jetpack Compose
+        screens using synthetic sample data only.
+      </p>
+    </div>
+
+    <div class="accordion-strip" id="screen-strip" role="list" aria-label="Rynpace 1.0.0 screen showcase">
+      {panels.map((panel, i) => (
+        <article
+          class={`strip-panel ${i === 0 ? 'is-active' : ''}`}
+          role="listitem"
+          data-panel-index={i}
+          data-src={panel.src}
+          data-title={panel.title}
+          data-caption={panel.caption}
+          data-alt={panel.alt}
+          tabindex="0"
+          aria-label={`${panel.index} ${panel.title}: ${panel.caption}`}
+        >
+          <div class="panel-bg" aria-hidden="true"></div>
+          <div class="panel-phone">
+            <img
+              src={panel.src}
+              alt={panel.alt}
+              width={panel.width}
+              height={panel.height}
+              loading="lazy"
+            />
+          </div>
+
+          <span class="vertical-label" aria-hidden="true">
+            {panel.index} — {panel.shortLabel}
+          </span>
+
+          <div class="panel-overlay">
+            <div class="panel-meta">
+              <span class="panel-index">{panel.index}</span>
+              <h3 class="panel-title">{panel.title}</h3>
+              <p class="panel-caption">{panel.caption}</p>
+            </div>
+            <button
+              type="button"
+              class="panel-zoom-btn"
+              data-zoom-panel={i}
+              aria-label={`Inspect ${panel.title} screenshot full size`}
+            >
+              <span aria-hidden="true">→</span>
+            </button>
+          </div>
+        </article>
+      ))}
+    </div>
+  </div>
+
+  <dialog id="screen-lightbox" class="lightbox" closedby="any" aria-labelledby="lightbox-title">
+    <div class="lightbox-card">
+      <div class="lightbox-head">
+        <div>
+          <span class="lightbox-eyebrow">RYNPACE 1.0.0 · SYNTHETIC COMPOSE CAPTURE</span>
+          <h3 id="lightbox-title" class="lightbox-title">Today Dashboard</h3>
+        </div>
+        <form method="dialog">
+          <button type="submit" class="lightbox-close" aria-label="Close full-size screenshot">Close ✕</button>
+        </form>
+      </div>
+      <div class="lightbox-body">
+        <img id="lightbox-img" src="/screens/01-today-dark.png" alt="" />
+      </div>
+      <p id="lightbox-caption" class="lightbox-caption"></p>
+    </div>
+  </dialog>
+</section>
+
+<script>
+  const strip = document.getElementById('screen-strip');
+  const dialog = document.getElementById('screen-lightbox') as HTMLDialogElement | null;
+  const lbImg = document.getElementById('lightbox-img') as HTMLImageElement | null;
+  const lbTitle = document.getElementById('lightbox-title');
+  const lbCaption = document.getElementById('lightbox-caption');
+
+  if (strip) {
+    const panels = Array.from(strip.querySelectorAll<HTMLElement>('.strip-panel'));
+    const activate = (target: HTMLElement) => {
+      panels.forEach((p) => p.classList.toggle('is-active', p === target));
+    };
+
+    const openLightbox = (panel: HTMLElement) => {
+      if (!dialog || !lbImg || !lbTitle || !lbCaption) return;
+      lbImg.src = panel.dataset.src || '';
+      lbImg.alt = panel.dataset.alt || '';
+      lbTitle.textContent = panel.dataset.title || '';
+      lbCaption.textContent = panel.dataset.caption || '';
+      dialog.showModal();
+    };
+
+    panels.forEach((panel) => {
+      panel.addEventListener('mouseenter', () => activate(panel));
+      panel.addEventListener('focus', () => activate(panel));
+      panel.addEventListener('click', (e) => {
+        const target = e.target as HTMLElement;
+        if (target.closest('.panel-zoom-btn')) {
+          openLightbox(panel);
+          return;
+        }
+        if (panel.classList.contains('is-active')) {
+          openLightbox(panel);
+        } else {
+          activate(panel);
+        }
+      });
+      panel.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter' || e.key === ' ') {
+          e.preventDefault();
+          if (panel.classList.contains('is-active')) {
+            openLightbox(panel);
+          } else {
+            activate(panel);
+          }
+        }
+      });
+    });
+
+    if (dialog) {
+      dialog.addEventListener('click', (e) => {
+        if (e.target === dialog) dialog.close();
+      });
+    }
+  }
+</script>
+
+<style>
+  .inside-gallery {
+    padding-block: var(--section-pad);
+  }
+
+  .accordion-strip {
+    display: flex;
+    gap: 14px;
+    height: 510px;
+  }
+
+  .strip-panel {
+    position: relative;
+    flex: 1 1 0%;
+    min-width: 78px;
+    border-radius: var(--radius-sm);
+    overflow: hidden;
+    background: var(--dark-canvas);
+    border: 1px solid var(--chalk-border);
+    cursor: pointer;
+    transition: flex-grow 0.52s var(--ease-out), border-color 0.25s ease;
+    isolation: isolate;
+  }
+
+  .strip-panel.is-active {
+    flex-grow: 4.35;
+    border-color: var(--plasma-light-ink);
+  }
+
+  .panel-bg {
+    position: absolute;
+    inset: 0;
+    background:
+      radial-gradient(circle at 75% 18%, rgba(255, 42, 129, 0.16), transparent 52%),
+      linear-gradient(180deg, #14151e 0%, #090a0e 100%);
+    z-index: 0;
+  }
+
+  .panel-phone {
+    position: absolute;
+    inset: 22px 24px 96px;
+    display: flex;
+    align-items: flex-start;
+    justify-content: center;
+    z-index: 1;
+    transition: opacity 0.35s ease, transform 0.5s var(--ease-out);
+  }
+
+  .strip-panel:not(.is-active) .panel-phone {
+    opacity: 0.28;
+    filter: grayscale(0.55) brightness(0.75);
+    inset: 0;
+  }
+
+  .strip-panel:not(.is-active) .panel-phone img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    object-position: top center;
+    border-radius: 0;
+    border: 0;
+  }
+
+  .strip-panel.is-active .panel-phone img {
+    height: 100%;
+    width: auto;
+    max-width: 100%;
+    object-fit: contain;
+    border-radius: 16px;
+    border: 1px solid var(--dark-border-strong);
+    box-shadow: 0 20px 50px rgba(0, 0, 0, 0.6);
+  }
+
+  .vertical-label {
+    position: absolute;
+    top: 22px;
+    right: 18px;
+    writing-mode: vertical-rl;
+    text-orientation: mixed;
+    font-family: var(--font-mono);
+    font-size: 0.72rem;
+    font-weight: 700;
+    letter-spacing: 0.16em;
+    color: var(--dark-ink);
+    z-index: 3;
+    transition: opacity 0.22s ease;
+    text-shadow: 0 2px 10px rgba(0, 0, 0, 0.9);
+  }
+
+  .strip-panel.is-active .vertical-label {
+    opacity: 0;
+    pointer-events: none;
+  }
+
+  .panel-overlay {
+    position: absolute;
+    inset-inline: 0;
+    bottom: 0;
+    padding: 40px 24px 22px;
+    background: linear-gradient(0deg, rgba(9, 10, 14, 0.96) 52%, rgba(9, 10, 14, 0) 100%);
+    display: flex;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: 16px;
+    z-index: 3;
+    opacity: 0;
+    transform: translateY(10px);
+    pointer-events: none;
+    transition: opacity 0.3s ease, transform 0.35s var(--ease-out);
+  }
+
+  .strip-panel.is-active .panel-overlay {
+    opacity: 1;
+    transform: translateY(0);
+    pointer-events: auto;
+  }
+
+  .panel-index {
+    display: block;
+    font-family: var(--font-mono);
+    font-size: 0.78rem;
+    font-weight: 700;
+    color: var(--plasma);
+    margin-bottom: 4px;
+  }
+
+  .panel-title {
+    margin: 0 0 6px;
+    font-family: var(--font-display);
+    font-size: clamp(1.75rem, 2.5vw, 2.3rem);
+    font-weight: 800;
+    line-height: 1;
+    color: var(--dark-ink);
+  }
+
+  .panel-caption {
+    margin: 0;
+    max-width: 44ch;
+    font-size: 0.88rem;
+    line-height: 1.45;
+    color: var(--dark-muted);
+  }
+
+  .panel-zoom-btn {
+    width: 48px;
+    height: 48px;
+    border-radius: 999px;
+    border: 0;
+    background: #ffffff;
+    color: var(--dark-canvas);
+    font-size: 1.15rem;
+    font-weight: 700;
+    flex-shrink: 0;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    transition: transform 0.2s var(--ease-out), background-color 0.2s ease, color 0.2s ease;
+  }
+
+  .panel-zoom-btn:hover {
+    background: var(--plasma);
+    color: #ffffff;
+    transform: scale(1.06);
+  }
+
+  /* Native Lightbox Dialog */
+  .lightbox {
+    padding: 0;
+    border: 1px solid var(--dark-border-strong);
+    border-radius: var(--radius-md);
+    background: var(--dark-surface);
+    color: var(--dark-ink);
+    max-width: min(92vw, 680px);
+    width: 100%;
+    box-shadow: 0 32px 90px rgba(0, 0, 0, 0.78);
+  }
+
+  .lightbox::backdrop {
+    background: rgba(5, 6, 10, 0.82);
+    backdrop-filter: blur(6px);
+  }
+
+  .lightbox-card {
+    padding: 20px 24px 24px;
+  }
+
+  .lightbox-head {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 16px;
+    margin-bottom: 16px;
+  }
+
+  .lightbox-eyebrow {
+    display: block;
+    font-family: var(--font-mono);
+    font-size: 0.68rem;
+    font-weight: 700;
+    letter-spacing: 0.14em;
+    color: var(--plasma-bright);
+    margin-bottom: 4px;
+  }
+
+  .lightbox-title {
+    margin: 0;
+    font-family: var(--font-display);
+    font-size: 2rem;
+    font-weight: 800;
+    line-height: 1;
+  }
+
+  .lightbox-close {
+    min-block-size: 44px;
+    padding: 8px 14px;
+    border-radius: var(--radius-sm);
+    border: 1px solid var(--dark-border-strong);
+    background: var(--dark-canvas);
+    color: var(--dark-ink);
+    font-family: var(--font-mono);
+    font-size: 0.75rem;
+    font-weight: 700;
+    cursor: pointer;
+  }
+
+  .lightbox-body {
+    display: flex;
+    justify-content: center;
+    background: var(--dark-canvas);
+    border: 1px solid var(--dark-border);
+    border-radius: var(--radius-md);
+    padding: 16px;
+    max-height: 70vh;
+    overflow: auto;
+  }
+
+  .lightbox-body img {
+    max-height: 64vh;
+    width: auto;
+    border-radius: 12px;
+  }
+
+  .lightbox-caption {
+    margin: 14px 0 0;
+    font-size: 0.9rem;
+    color: var(--dark-muted);
+  }
+
+  @media (max-width: 960px) {
+    .accordion-strip {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+      height: auto;
+      gap: 16px;
+    }
+
+    .strip-panel {
+      height: 440px;
+      min-width: 0;
+    }
+
+    .strip-panel .panel-phone,
+    .strip-panel:not(.is-active) .panel-phone {
+      opacity: 1;
+      filter: none;
+      inset: 18px 18px 112px;
+    }
+
+    .strip-panel:not(.is-active) .panel-phone img {
+      height: 100%;
+      width: auto;
+      max-width: 100%;
+      object-fit: contain;
+      border-radius: 14px;
+      border: 1px solid var(--dark-border-strong);
+    }
+
+    .vertical-label {
+      display: none;
+    }
+
+    .panel-overlay {
+      opacity: 1;
+      transform: none;
+      pointer-events: auto;
+    }
+  }
+</style>

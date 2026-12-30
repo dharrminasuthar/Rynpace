@@ -1,0 +1,215 @@
+---
+const pillars = [
+  {
+    index: '01',
+    title: 'STRENGTH & 682 GUIDES',
+    description:
+      'Log sets, warm-up ramps, supersets, RPE, plate math, and rest timers alongside interactive anatomy guides, form-mistake checks, and 49 offline-bundled staples.',
+    image: '/screens/04-workout-editor.png',
+    imageAlt: 'Rynpace active workout editor with docked rest timer, superset badge, and progressive overload set rows',
+    href: '#inside',
+  },
+  {
+    index: '02',
+    title: 'FUEL & FOOD QUALITY',
+    description:
+      'Fast Breakfast-to-Snacks diary with favorites, custom recipes, Training Day Fuel boosts, processing & nutrient-density cues, and on-device ML Kit barcode scanning.',
+    image: '/screens/05-fuel-light.png',
+    imageAlt: 'Rynpace Fuel diary in light theme showing macro bars, Training Day Fuel boost, and Breakfast items',
+    href: '#inside',
+  },
+  {
+    index: '03',
+    title: 'READINESS & ACCESSIBLE STATS',
+    description:
+      'Unified Today activity rings, sleep, resting pulse, and WCAG AA trend charts with TalkBack-friendly selectable date chips and 200% font-scale layouts.',
+    image: '/screens/01-today-dark.png',
+    imageAlt: 'Rynpace Today dashboard showing daily activity rings, calories, macros, and Readiness 84 score',
+    href: '#workflow',
+  },
+  {
+    index: '04',
+    title: 'PRIVACY VAULT & FAMILY PACKS',
+    description:
+      'Salted PBKDF2 PIN + biometric lock for progress photos, password-encrypted AES-GCM local backups, and explicit household Family Packs with zero silent cloud sync.',
+    image: '/screens/08-privacy-lock.png',
+    imageAlt: 'Rynpace Privacy Lock screen with neutral titanium numeric PIN pad in dark mode',
+    href: '#privacy',
+  },
+];
+---
+
+<section id="system" class="pillars band-dark">
+  <div class="container">
+    <div class="section-head">
+      <div>
+        <p class="eyebrow">Core Architecture</p>
+        <h2 class="section-title">What Rynpace Replaces</h2>
+      </div>
+      <div class="pillars-head-right">
+        <span class="ghost-range" aria-hidden="true">01–04</span>
+        <p class="section-lead">
+          Four disciplined modules unified into one native Android app — replacing separate gym loggers, calorie
+          trackers, and subscription recovery dashboards.
+        </p>
+      </div>
+    </div>
+
+    <div class="pillar-list">
+      {pillars.map((p) => (
+        <a class="pillar-row reveal" href={p.href}>
+          <span class="pillar-index">{p.index}</span>
+          <h3 class="pillar-title">{p.title}</h3>
+          <p class="pillar-desc">{p.description}</p>
+          <span class="pillar-arrow" aria-hidden="true">→</span>
+          <div class="pillar-preview" aria-hidden="true">
+            <img src={p.image} alt="" loading="lazy" width="990" height="1908" />
+          </div>
+        </a>
+      ))}
+    </div>
+  </div>
+</section>
+
+<style>
+  .pillars {
+    padding-block: var(--section-pad);
+    position: relative;
+  }
+
+  .pillars-head-right {
+    position: relative;
+  }
+
+  .ghost-range {
+    position: absolute;
+    right: 0;
+    top: -68px;
+    font-family: var(--font-display);
+    font-size: clamp(5rem, 9vw, 8.8rem);
+    font-weight: 800;
+    line-height: 0.9;
+    color: transparent;
+    -webkit-text-stroke: 1px rgba(247, 248, 252, 0.08);
+    pointer-events: none;
+    user-select: none;
+  }
+
+  .pillar-list {
+    border-top: 1px solid var(--dark-border);
+  }
+
+  .pillar-row {
+    position: relative;
+    display: grid;
+    grid-template-columns: 74px minmax(220px, 1.15fr) minmax(240px, 1.2fr) 44px;
+    align-items: center;
+    gap: 24px;
+    padding: clamp(24px, 3vw, 34px) 8px;
+    border-bottom: 1px solid var(--dark-border);
+    text-decoration: none;
+    transition: background-color 0.25s ease, border-color 0.25s ease;
+  }
+
+  .pillar-row:hover,
+  .pillar-row:focus-visible {
+    background: rgba(255, 42, 129, 0.045);
+    border-bottom-color: rgba(255, 42, 129, 0.45);
+  }
+
+  .pillar-index {
+    font-family: var(--font-mono);
+    font-size: 0.85rem;
+    font-weight: 700;
+    color: var(--plasma);
+    letter-spacing: 0.12em;
+  }
+
+  .pillar-title {
+    margin: 0;
+    font-family: var(--font-display);
+    font-size: clamp(1.85rem, 3vw, 2.75rem);
+    font-weight: 800;
+    line-height: 1;
+    letter-spacing: -0.01em;
+    color: var(--dark-ink);
+    transition: color 0.22s ease, transform 0.28s var(--ease-out);
+  }
+
+  .pillar-row:hover .pillar-title,
+  .pillar-row:focus-visible .pillar-title {
+    color: var(--plasma-bright);
+    transform: translateX(6px);
+  }
+
+  .pillar-desc {
+    margin: 0;
+    font-size: 0.94rem;
+    line-height: 1.55;
+    color: var(--dark-muted);
+  }
+
+  .pillar-arrow {
+    justify-self: end;
+    font-size: 1.35rem;
+    color: var(--dark-muted);
+    transition: transform 0.25s var(--ease-out), color 0.2s ease;
+  }
+
+  .pillar-row:hover .pillar-arrow,
+  .pillar-row:focus-visible .pillar-arrow {
+    color: var(--plasma);
+    transform: translateX(6px);
+  }
+
+  /* ForgeGym signature tilted hover preview card */
+  .pillar-preview {
+    position: absolute;
+    left: 55%;
+    top: 50%;
+    width: 176px;
+    height: 248px;
+    border-radius: 14px;
+    overflow: hidden;
+    border: 1px solid var(--dark-border-strong);
+    background: var(--dark-surface);
+    box-shadow: 0 24px 54px rgba(0, 0, 0, 0.72);
+    transform: translate(-50%, -44%) rotate(-5deg) scale(0.88);
+    opacity: 0;
+    pointer-events: none;
+    z-index: 20;
+    transition: opacity 0.26s var(--ease-out), transform 0.34s var(--ease-out);
+  }
+
+  .pillar-preview img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    object-position: top center;
+  }
+
+  .pillar-row:hover .pillar-preview,
+  .pillar-row:focus-visible .pillar-preview {
+    opacity: 1;
+    transform: translate(-50%, -52%) rotate(-3deg) scale(1);
+  }
+
+  @media (max-width: 980px) {
+    .pillar-row {
+      grid-template-columns: 48px 1fr 32px;
+      gap: 12px 16px;
+    }
+
+    .pillar-desc {
+      grid-column: 2 / -1;
+    }
+
+    .pillar-preview {
+      display: none;
+    }
+
+    .ghost-range {
+      display: none;
+    }
+  }
+</style>

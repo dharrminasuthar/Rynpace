@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="dictation_empty">No words were recognized. Try again or keep typing.</string>
+    <string name="dictation_unavailable">Voice input is unavailable on this device. You can keep typing.</string>
+    <string name="dictation_failed">Could not start voice input. You can keep typing.</string>
+</resources>

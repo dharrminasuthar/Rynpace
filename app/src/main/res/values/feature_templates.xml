@@ -1,0 +1,162 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="feature_add_to_meal">Add to %1$s</string>
+    <string name="feature_already_logged">Already logged: %1$s</string>
+    <string name="feature_badge_total">%1$s / %2$s unlocked</string>
+    <string name="feature_balance_left">Goal − Food + Exercise = %1$s left</string>
+    <string name="feature_balance_over">Goal − Food + Exercise = %1$s over</string>
+    <string name="feature_best_set">%1$s × %2$s</string>
+    <string name="feature_budget_percent">%1$s%% of budget</string>
+    <string name="feature_bullet">• %1$s</string>
+    <string name="feature_cardio_summary">%1$s • %2$s min%3$s%4$s</string>
+    <string name="feature_choice_ai_deep_weekly_analysis">AI Deep Weekly Analysis</string>
+    <string name="feature_choice_calories">Calories</string>
+    <string name="feature_choice_complete">Complete</string>
+    <string name="feature_choice_confirm_import">Confirm Import</string>
+    <string name="feature_choice_decrypting_checking">Decrypting &amp; checking…</string>
+    <string name="feature_choice_done">Done</string>
+    <string name="feature_choice_hide_readiness_details">Hide readiness details</string>
+    <string name="feature_choice_imperial">✓ Imperial</string>
+    <string name="feature_choice_imperial_preset">Imperial Preset</string>
+    <string name="feature_choice_importing">Importing…</string>
+    <string name="feature_choice_kg_olympic">20 kg Olympic</string>
+    <string name="feature_choice_kg_women_s">15 kg Women\'s</string>
+    <string name="feature_choice_lb_olympic">45 lb Olympic</string>
+    <string name="feature_choice_lb_women_s">35 lb Women\'s</string>
+    <string name="feature_choice_log_s_morning_check_in">Log 10s Morning Check-In</string>
+    <string name="feature_choice_metric">✓ Metric</string>
+    <string name="feature_choice_metric_preset">Metric Preset</string>
+    <string name="feature_choice_paste_myfitnesspal_food_csv">Paste MyFitnessPal Food CSV</string>
+    <string name="feature_choice_paste_strong_hevy_workout_csv">Paste Strong / Hevy Workout CSV</string>
+    <string name="feature_choice_paused_workout_found">Paused Workout Found</string>
+    <string name="feature_choice_pending">pending</string>
+    <string name="feature_choice_refresh_ai_analysis">Refresh AI Analysis</string>
+    <string name="feature_choice_resume_interrupted_workout">Resume Interrupted Workout?</string>
+    <string name="feature_choice_review_nutrition_csv_import">Review Nutrition CSV Import</string>
+    <string name="feature_choice_review_workout_csv_import">Review Workout CSV Import</string>
+    <string name="feature_choice_rpe">RPE</string>
+    <string name="feature_choice_rpe_opt">RPE (opt)</string>
+    <string name="feature_choice_show_set_types_and_effort">Show set types and effort</string>
+    <string name="feature_choice_sync_now">Sync Now</string>
+    <string name="feature_choice_syncing">Syncing…</string>
+    <string name="feature_choice_unlock">Unlock</string>
+    <string name="feature_choice_update_morning_check_in">Update Morning Check-In</string>
+    <string name="feature_choice_use_simple_set_entry">Use simple set entry</string>
+    <string name="feature_choice_what_influenced_this_estimate">What influenced this estimate?</string>
+    <string name="feature_choice_workout_complete">WORKOUT COMPLETE</string>
+    <string name="feature_choice_workout_updated">WORKOUT UPDATED</string>
+    <string name="feature_collapse_guidance">Tap to collapse coaching nudges, workload ratio &amp; weekly review</string>
+    <string name="feature_compact_effort">\@%1$s</string>
+    <string name="feature_convert_unit">Switch to %1$s</string>
+    <string name="feature_convert_unit_warning">Switching display units to %1$s will convert your active workout weights automatically while preserving their exact recorded load. Unfinished inputs will be kept as typed.</string>
+    <string name="feature_copy_again">Copy Again (%1$s)</string>
+    <string name="feature_copy_all">Copy All %1$s (Include Duplicates)</string>
+    <string name="feature_copy_new">Copy %1$s New Only</string>
+    <string name="feature_custom_exercise">Custom • %1$s • %2$s</string>
+    <string name="feature_custom_notes">Custom • %1$s • %2$s • %3$s</string>
+    <string name="feature_daily_energy">%1$s kcal</string>
+    <string name="feature_detected_format">Detected format: %1$s</string>
+    <string name="feature_distance_walked">%1$s walked</string>
+    <string name="feature_duplicate_count">Confirmed duplicates: %1$s</string>
+    <string name="feature_duration_keep">Keep %1$s</string>
+    <string name="feature_duration_save">Save (%1$s min)</string>
+    <string name="feature_energy">%1$s kcal</string>
+    <string name="feature_estimated_activity">Logged today • +%1$s kcal estimated activity</string>
+    <string name="feature_exercise_estimate">Activity is an estimate. Strength uses 6.5 kcal/min plus 0.015 kcal per kg lifted, bounded to 25–1,800 kcal per session. When workout calories are logged, daily steps add no further credit. Otherwise steps use 0.04 kcal each, up to 100,000 steps.</string>
+    <string name="feature_expand_guidance">Calendar strip, AI Coach nudge, workload ratio, diagnostics &amp; weekly review</string>
+    <string name="feature_favorite_details">%1$s kcal • P %2$sg</string>
+    <string name="feature_finish_checked">Skip Unchecked &amp; Finish (%1$s)</string>
+    <string name="feature_finish_without_checks">You haven\'t checked off any sets yet (%1$s unchecked). Mark them complete to save this workout, or return to check off sets.</string>
+    <string name="feature_grant_remaining">Grant Remaining Permissions (%1$s/%2$s)</string>
+    <string name="feature_guide_missing">%1$s • Guide unavailable</string>
+    <string name="feature_guide_muscle">%1$s • %2$s</string>
+    <string name="feature_habit_detail">%1$s • %2$s</string>
+    <string name="feature_habits_completed">%1$s of %2$s completed today</string>
+    <string name="feature_history_count">%1$s (%2$s)</string>
+    <string name="feature_history_set">%1$sSet %2$s: %3$s × %4$s%5$s%6$s</string>
+    <string name="feature_import_all">Imports all %1$s, creating duplicate records.</string>
+    <string name="feature_import_new">Imports %1$s and skips duplicates (%2$d).</string>
+    <string name="feature_interval_days">%1$sd</string>
+    <string name="feature_interval_seconds">%1$ss</string>
+    <string name="feature_last_activity">Last activity was %1$s ago (total open time %2$s). None of your logged sets were discarded.</string>
+    <string name="feature_macro_progress">%1$s/%2$sg</string>
+    <string name="feature_macro_target">%1$s (%2$sg)</string>
+    <string name="feature_maximum_score">/100</string>
+    <string name="feature_meal_energy">%1$s kcal</string>
+    <string name="feature_meal_slot_empty">No items logged yet</string>
+    <string name="feature_new_count">New items — %1$s</string>
+    <string name="feature_notes">Notes: %1$s</string>
+    <string name="feature_partial_count">Needs review (partial matches): %1$s</string>
+    <string name="feature_pause_active">Streak Pause Active: %1$s</string>
+    <string name="feature_pause_until">Protected through %1$s</string>
+    <string name="feature_prehab_hint">%1$s: %2$s</string>
+    <string name="feature_quick_add">Quick add: \"%1$s\"</string>
+    <string name="feature_quick_energy">Quick Add • %1$s kcal</string>
+    <string name="feature_quick_water">+%1$s</string>
+    <string name="feature_rating">%1$s/5</string>
+    <string name="feature_recent_delete">Deleted \"%1$s\" (%2$s kcal)</string>
+    <string name="feature_record_count">%1$s PR</string>
+    <string name="feature_remove_from_history">Remove \"%1$s\" from your training history?</string>
+    <string name="feature_score_denominator">/100</string>
+    <string name="feature_search_empty">No matching settings for \"%1$s\". Try \"pounds\", \"backup\", \"reminders\", or \"PIN\".</string>
+    <string name="feature_selected_effort">RPE @%1$s</string>
+    <string name="feature_serving_energy">%1$s g • %2$s kcal</string>
+    <string name="feature_set_number">Set %1$s</string>
+    <string name="feature_set_type">Set %1$s · %2$s</string>
+    <string name="feature_set_type_with_effort">Set %1$s · %2$s · RPE %3$s</string>
+    <string name="feature_step_estimate">About %1$s kcal at 0.04 kcal per step (up to 100,000 steps). Pace, stride and body size vary. Fuel uses steps only on days without logged workout calories.</string>
+    <string name="feature_step_goal">Goal %1$s</string>
+    <string name="feature_step_percent">%1$s%%</string>
+    <string name="feature_streak_days">%1$sd</string>
+    <string name="feature_streak_length">%1$sd</string>
+    <string name="feature_superset_key">SS %1$s</string>
+    <string name="feature_superset_ready">Superset %1$s paired with %2$s • Auto-rests after round</string>
+    <string name="feature_superset_wait">Superset %1$s active • Tap link icon on another exercise to pair</string>
+    <string name="feature_training_day_fuel">Training Day Fuel Active: +%1$s kcal • +%2$sg carbs</string>
+    <string name="feature_undo_favorite">Undo removal of %1$s from favorites</string>
+    <string name="feature_unknown_weight">Weight unknown • %1$s kcal</string>
+    <string name="feature_water_goal">Goal: %1$s</string>
+    <string name="feature_water_history">%1$s • %2$s ×</string>
+    <string name="feature_water_unit">Water (%1$s)</string>
+    <string name="feature_workouts_logged">Workout Logged (%1$s)</string>
+    <plurals name="feature_copy_count">
+        <item quantity="one">Copied %1$s item from %2$s</item>
+        <item quantity="other">Copied %1$s items from %2$s</item>
+    </plurals>
+    <plurals name="feature_copy_items">
+        <item quantity="one">• %1$s new item not yet logged\n• %2$s</item>
+        <item quantity="other">• %1$s new items not yet logged\n• %2$s</item>
+    </plurals>
+    <plurals name="feature_cycle_length">
+        <item quantity="one">Average Cycle Length: %1$s day</item>
+        <item quantity="other">Average Cycle Length: %1$s days</item>
+    </plurals>
+    <plurals name="feature_hidden_cards">
+        <item quantity="one">%1$s card hidden</item>
+        <item quantity="other">%1$s cards hidden</item>
+    </plurals>
+    <plurals name="feature_personal_records">
+        <item quantity="one">%1$s New 1RM Personal Record!</item>
+        <item quantity="other">%1$s New 1RM Personal Records!</item>
+    </plurals>
+    <plurals name="feature_protein_items">
+        <item quantity="one">%1$sg protein • %2$s item</item>
+        <item quantity="other">%1$sg protein • %2$s items</item>
+    </plurals>
+    <plurals name="feature_recovery_summary">
+        <item quantity="one">\"%1$s\" has %2$s exercise. Completed sets %3$s/%4$s.</item>
+        <item quantity="other">\"%1$s\" has %2$s exercises. Completed sets %3$s/%4$s.</item>
+    </plurals>
+    <plurals name="feature_routine_duration">
+        <item quantity="one">%1$s min • %2$s movement</item>
+        <item quantity="other">%1$s min • %2$s movements</item>
+    </plurals>
+    <plurals name="feature_unchecked_sets">
+        <item quantity="one">You have %1$s unchecked set remaining (%2$s already completed). Would you like to mark it complete or skip it?</item>
+        <item quantity="other">You have %1$s unchecked sets remaining (%2$s already completed). Would you like to mark them complete or skip them?</item>
+    </plurals>
+    <plurals name="feature_workout_summary">
+        <item quantity="one">%1$s • %2$s min • %3$s set%4$s\n%5$s</item>
+        <item quantity="other">%1$s • %2$s min • %3$s sets%4$s\n%5$s</item>
+    </plurals>
+</resources>

@@ -1,0 +1,203 @@
+<div align="center">
+
+<img src="docs/play-store/assets/icon-512x512.png" alt="Rynpace App Icon" width="112" />
+
+# Rynpace
+
+**Offline-first Android fitness, strength training, nutrition, and recovery tracker.**  
+No accounts. No subscriptions. No tracking. Your health data stays on your device.
+
+[![Website](https://img.shields.io/badge/Website-rynpace.pages.dev-D80860?style=flat-square)](https://rynpace.pages.dev)
+[![Release](https://img.shields.io/badge/Release-v1.0.0-11131A?style=flat-square)](https://github.com/dharrminasuthar/Rynpace/releases/latest)
+[![Android](https://img.shields.io/badge/Android-10%E2%80%9317%20(API%2029%E2%80%9337)-3DDC84?style=flat-square&logo=android&logoColor=white)](#build-from-source)
+[![License](https://img.shields.io/badge/License-AGPL--3.0%20%2B%20CLA-blue?style=flat-square)](LICENSE)
+
+[Website](https://rynpace.pages.dev) · [Download APK](https://github.com/dharrminasuthar/Rynpace/releases/latest) · [Privacy Policy](https://rynpace.pages.dev/privacy) · [Obtainium Config](https://rynpace.pages.dev/obtainium.json)
+
+</div>
+
+---
+
+## Why Rynpace?
+
+Most fitness and nutrition apps force you to split your routine across two or three separate apps, lock basic logs behind a monthly subscription, and sync your body metrics to third-party servers.
+
+**Rynpace** brings strength training, meal and macro tracking, recovery insights, and household meal planning into one fast, native Jetpack Compose Android app that works **100% offline** out of the box. Every network integration — barcode food lookups, Health Connect sync, on-demand exercise clip downloads, and optional BYOK AI coaching — is opt-in and off until you choose to enable it.
+
+---
+
+## Screenshots
+
+| Today Dashboard (Dark) | Train Hub & Weekly Split | Muscle Anatomy & Recovery | Active Workout Set Editor |
+| :---: | :---: | :---: | :---: |
+| ![Today Dashboard](docs/play-store/assets/screens/01-today-dark.png) | ![Train Hub](docs/play-store/assets/screens/02-train-dark.png) | ![Muscle Anatomy](docs/play-store/assets/screens/03-anatomy-3d.png) | ![Workout Set Editor](docs/play-store/assets/screens/04-workout-editor.png) |
+
+| Fuel Diary (Light) | Stats & Progress Trends | Family & Household Plans | Privacy Lock & Vault |
+| :---: | :---: | :---: | :---: |
+| ![Fuel Diary](docs/play-store/assets/screens/05-fuel-light.png) | ![Stats & Trends](docs/play-store/assets/screens/06-stats-light.png) | ![Family Plans](docs/play-store/assets/screens/07-family-dark.png) | ![Privacy Lock](docs/play-store/assets/screens/08-privacy-lock.png) |
+
+*All screenshots above are captured directly from Rynpace `v1.0.0` using fictional sample records.*
+
+---
+
+## Features
+
+### 1. Today Hub & Daily Readiness
+- **Unified Daily Rings:** Track calories, protein, movement/steps, hydration, and sleep at a glance without digging through sub-menus.
+- **Readiness & Recovery Context:** Combines sleep duration, recent training load, and resting heart rate trends to help you gauge daily readiness.
+- **Quick-Log & Daily Check-Ins:** Fast entry for water, weight, quick calories, habits, supplements, mobility, and pain/soreness notes.
+- **Home Screen Widget:** Glanceable daily summary widget with direct deep-links into logging.
+
+### 2. Strength Training & 682-Exercise Library
+- **Active Workout Logger:** Log sets, reps, load, RPE, supersets, warm-up ramps, and cardio sessions with an integrated rest timer, barbell plate calculator, and automatic 1RM / progressive overload suggestions.
+- **Weekly Split & Plan Builder:** Build custom workout templates and weekly schedules, or generate a starter training and nutrition split during onboarding.
+- **682-Exercise Catalog & Interactive Form Guides:** Browse exercises by muscle group, equipment, and movement pattern with an on-device interactive anatomy viewer and muscle recovery heatmaps. **49 core gym staples are bundled offline** inside the APK, and the remaining exercises stream on demand (~150 KB each) and cache locally in app storage.
+
+### 3. Fuel, Nutrition & Food Quality
+- **Meal-by-Meal Diary:** Track calories, protein, carbs, fats, fiber, sugar, sodium, and key micronutrients across configurable meal slots.
+- **Barcode Scanner & Food Search:** Fast CameraX + ML Kit barcode scanner with optional [Open Food Facts](https://world.openfoodfacts.org/) product lookup, plus offline whole-food search, custom foods, favorites, and multi-ingredient recipes.
+- **Food Quality & Macro Insights:** Automatic food quality scoring, macro gap suggestions, intermittent fasting timer, hydration tracker, and reusable grocery lists.
+
+### 4. Progress Analytics & Body Tracking
+- **Scale vs. Trend Weight:** Smoothed weight trends alongside adaptive expenditure (TDEE) estimates so normal daily water fluctuations don't throw off your targets.
+- **Strength, Cardio & Body History:** Track personal records, volume per muscle group, waist/body measurements, and private on-device progress photos.
+- **Full Data Portability:** Export clean CSV history anytime — no lock-in.
+
+### 5. Family & Household Sharing (Offline-Friendly)
+- Create household meal plans, shared nutrition goals, and collaborative grocery lists.
+- Share updates locally via **Family Packs** without creating a cloud account.
+
+### 6. Optional Health Connect Sync
+- Supports Android 14+ native Health Connect permissions (and the Health Connect app on Android 10–13).
+- Uses a least-privilege permission split: requests read permissions (`STEPS`, `SLEEP`, `HEART_RATE`, `RESTING_HEART_RATE`, `WEIGHT`) on connect, and only requests write permissions (`STEPS`, `WEIGHT`) if you explicitly trigger an export.
+- Built-in source deduplication supports Garmin Connect, Samsung Health, Fitbit, Oura Ring, Google Fit, or Rynpace-only mode.
+
+### 7. Optional AI Coach & Local MCP Bridge *(Work in Progress)*
+> **Note on AI Coach:** Rynpace includes an optional bring-your-own-key (BYOK) AI Coach and local MCP/REST bridge in **Settings** if you want to connect your own model provider (OpenAI, Gemini, Anthropic, or a local Ollama endpoint) or external desktop tools. **I am actively working on the AI Coach to make it faster, smarter, and more polished.** It is completely optional and disabled by default — every core workout, nutrition, analytics, and backup feature works 100% offline without it.
+
+### 8. Privacy-First Architecture & Security
+- **Zero Accounts & Zero Telemetry:** No analytics SDKs, no crash uploaders, no ad networks, and no login wall.
+- **Local-Only Storage:** All health records live in app-private Room and DataStore storage with `android:allowBackup="false"` and explicit cloud/transfer exclusion rules so private records never leave your phone unexpectedly.
+- **Encrypted Backups & Privacy Lock:** Protect the app with PIN or biometric lock, and move your diary to a new phone using password-encrypted AES-GCM backup files (**Settings → Backup & Restore**).
+- **Hardware-Backed Credential Vault:** Any optional API keys or bridge tokens are encrypted using Android Keystore. All external/agent write requests require explicit on-screen approval.
+
+See [PRIVACY.md](PRIVACY.md) and [SECURITY.md](SECURITY.md) for full details.
+
+---
+
+## Installation
+
+### Option 1: Direct Signed APK (GitHub Releases)
+1. Download `Rynpace-1.0.0-v1.apk` and `SHA256SUMS.txt` from [GitHub Releases](https://github.com/dharrminasuthar/Rynpace/releases/latest).
+2. *(Optional)* Verify the download checksum:
+   ```bash
+   sha256sum -c SHA256SUMS.txt
+   ```
+3. Install the APK on any phone running **Android 10 (API 29) or newer**.
+
+### Option 2: Automatic Updates via Obtainium
+Keep Rynpace updated directly from GitHub Releases without an app store:
+- Import the pre-configured feed URL in [Obtainium](https://obtainium.imranr.dev/):
+  ```text
+  https://rynpace.pages.dev/obtainium.json
+  ```
+
+### Option 3: Google Play
+Play Store Internal Testing and public listing preparation live under [`docs/play-store-listing.md`](docs/play-store-listing.md) and [`docs/first-play-submission.md`](docs/first-play-submission.md).
+
+---
+
+## Build From Source
+
+No private keys, cloud accounts, or API keys are required to compile and run Rynpace locally.
+
+### Prerequisites
+- **JDK 21** (`JAVA_HOME` configured)
+- **Android SDK** with Platform `37.1`, Build Tools `37.0.0`, and `platform-tools`
+- **Git** and **Bash** (the checked-in Gradle wrapper uses Gradle `9.9.4`)
+
+```bash
+export ANDROID_HOME="/path/to/Android/Sdk"
+export PATH="$JAVA_HOME/bin:$ANDROID_HOME/platform-tools:$ANDROID_HOME/cmdline-tools/latest/bin:$PATH"
+sdkmanager "platforms;android-37.1" "build-tools;37.0.0" "platform-tools"
+```
+
+### Build Variants
+
+| Variant | Application ID | Command | Purpose |
+| --- | --- | --- | --- |
+| **Debug** | `app.rynpace.github` | `./gradlew :app:assembleDebug` | Local development and debugging (auto-signed with local debug key) |
+| **Beta** | `app.rynpace.github.beta` | `./gradlew :app:assembleBeta` | Side-by-side testing alongside an existing Rynpace install |
+| **Community (R8 Release)** | `app.rynpace.github.community` | `./gradlew :app:assembleCommunity` | Optimized release build for self-hosters; uses your own `keystore.properties` or falls back to debug signing |
+| **Official Release** | `app.rynpace.github` | `./gradlew :app:assembleRelease :app:bundleRelease` | Production signed APK/AAB built with your release keystore |
+
+To generate your own personal signing keystore for `community` builds:
+
+```bash
+bash tools/setup_signing.sh community-keystore
+./gradlew :app:assembleCommunity
+adb install -r app/build/outputs/apk/community/app-community.apk
+```
+
+See [docs/release-process.md](docs/release-process.md) for the full release signing and publishing runbook.
+
+---
+
+## Running Tests & Quality Checks
+
+Rynpace includes an extensive JVM/Robolectric unit & Compose UI test suite, Android Lint, instrumented device tests, and static UI/release verification scripts:
+
+```bash
+# Fast smoke suite + Python tooling & UI quality guards
+bash tools/ci.sh quick
+
+# Full JVM/Robolectric regression test suite
+bash tools/ci.sh regression
+
+# Android Lint (0 errors, 0 unused resources)
+./gradlew :app:lintDebug
+
+# Static UI, literal, and Python tooling checks
+python3 tools/check_ui_literals.py
+python3 tools/check_ui_quality.py
+python3 -m unittest discover -s tools
+```
+
+### Companion Website (`website/`)
+The marketing site and Privacy Policy hosted at [rynpace.pages.dev](https://rynpace.pages.dev) are built with **Astro** in [`website/`](website/):
+
+```bash
+cd website
+npm ci
+npm run dev    # local preview
+npm run build  # static build into website/dist/
+```
+
+---
+
+## Tech Stack & Project Layout
+
+- **Language & UI:** 100% Kotlin, Jetpack Compose, Material 3 (custom Forged Titanium Dark / Forged Chalk Light theme + WCAG AA contrast)
+- **Persistence:** Room (SQLite with exported schemas & migrations), Jetpack DataStore, Android Keystore AES-GCM encryption
+- **Media & Sensors:** CameraX + ML Kit Barcode Scanning, OpenGL ES 3 interactive exercise viewer, Health Connect Jetpack SDK
+- **Architecture:** Single-module Android app with constructor-injected MVVM (`ViewModel` + `StateFlow`), zero third-party analytics
+
+```text
+├── app/                     # Android application (Kotlin, Compose, Room, unit & device tests)
+├── docs/                    # Release process, licensing inventory, Play Store listing & assets
+├── tools/                   # CI runners, signing setup, APK/release/UI quality verification scripts
+├── website/                 # Astro static website & Privacy Policy (hosted on Cloudflare Pages)
+├── CLA.md                   # Contributor License Agreement
+├── CONTRIBUTING.md          # Contribution guidelines & local verification checklist
+├── LICENSE                  # GNU AGPL-3.0 full license text
+├── PRIVACY.md               # Complete offline-first Privacy Policy
+└── SECURITY.md              # Security model & vulnerability reporting policy
+```
+
+---
+
+## Contributing & Licensing
+
+- **License:** Rynpace is open source under the **GNU Affero General Public License v3.0 (`AGPL-3.0`)** — see [LICENSE](LICENSE).
+- **Contributor License Agreement:** External contributions require signing the [CLA](CLA.md) so the project can remain sustainably maintained and officially distributed on app stores. See [CONTRIBUTING.md](CONTRIBUTING.md) before opening a pull request.
+- **Third-Party Assets:** Bundled exercise rigs, clips, and equipment meshes are MIT-licensed and documented in [docs/licensing-inventory.md](docs/licensing-inventory.md).

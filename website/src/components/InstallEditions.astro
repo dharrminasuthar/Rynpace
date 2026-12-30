@@ -1,0 +1,323 @@
+---
+---
+
+<section id="install" class="install-editions band-dark">
+  <div class="container">
+    <div class="section-head">
+      <div>
+        <p class="eyebrow">Free &amp; Open Source</p>
+        <h2 class="section-title">Three Ways To Install</h2>
+      </div>
+      <p class="section-lead">
+        Rynpace is 100% free with zero subscriptions or paywalls. Install the signed GitHub APK directly, track
+        automatic updates with Obtainium, or compile your own community build.
+      </p>
+    </div>
+
+    <div class="edition-grid">
+      <!-- Left Card: Build From Source -->
+      <article class="edition-card reveal">
+        <div class="edition-body">
+          <p class="edition-kicker">DEVELOPERS &amp; AUDITORS</p>
+          <h3 class="edition-name">BUILD FROM SOURCE</h3>
+          <div class="edition-price">
+            <span class="amount">$0</span>
+            <span class="unit">/ AGPL-3.0</span>
+          </div>
+          <p class="edition-sub">Inspect every line of Kotlin, Room, and Compose and sign locally.</p>
+          <ul class="edition-list">
+            <li>Installs side-by-side as <code>app.rynpace.github.community</code></li>
+            <li>Reproducible Gradle build (<code>:app:assembleCommunity</code>)</li>
+            <li>523+ automated Robolectric &amp; emulator tests included</li>
+            <li>Zero proprietary binary blobs or telemetry SDKs</li>
+          </ul>
+          <a class="btn btn-plasma edition-btn" href="https://github.com/dharrminasuthar/Rynpace">
+            Clone On GitHub
+          </a>
+        </div>
+      </article>
+
+      <!-- Center Featured Card (ForgeGym elevated accent tier) -->
+      <article class="edition-card is-featured reveal">
+        <div class="featured-ribbon">RECOMMENDED · SIGNED RELEASE</div>
+        <div class="edition-body">
+          <p class="edition-kicker">ANDROID 10–17 (API 29+)</p>
+          <h3 class="edition-name">DIRECT SIGNED APK</h3>
+          <div class="edition-price">
+            <span class="amount">v1.0.0</span>
+            <span class="unit">/ BUILD 1</span>
+          </div>
+          <p class="edition-sub">Official R8-optimized APK &amp; AAB signed in GitHub's protected release environment.</p>
+          <ul class="edition-list">
+            <li>Includes <code>Rynpace-1.0.0-v1.apk</code> + <code>SHA256SUMS.txt</code></li>
+            <li>49 core exercise 3D clips bundled offline out of the box</li>
+            <li>Preserves Room, DataStore &amp; photo vault across upgrades</li>
+            <li>Consistent signing lineage ready for Play Internal Testing</li>
+          </ul>
+          <a class="btn btn-dark edition-btn" href="https://github.com/dharrminasuthar/Rynpace/releases/latest">
+            Download APK v1.0.0
+          </a>
+          <div class="checksum-box">
+            <code id="sha-cmd">sha256sum -c SHA256SUMS.txt</code>
+            <button type="button" class="copy-btn" id="copy-sha-btn" aria-label="Copy checksum command">
+              Copy
+            </button>
+          </div>
+        </div>
+      </article>
+
+      <!-- Right Card: Obtainium -->
+      <article class="edition-card reveal">
+        <div class="edition-body">
+          <p class="edition-kicker">AUTOMATIC UPDATES</p>
+          <h3 class="edition-name">OBTAINIUM</h3>
+          <div class="edition-price">
+            <span class="amount">$0</span>
+            <span class="unit">/ ZERO PLAY STORE</span>
+          </div>
+          <p class="edition-sub">Get notified and install new signed GitHub Releases automatically on Android.</p>
+          <ul class="edition-list">
+            <li>One-tap <code>obtainium://</code> app import link</li>
+            <li>Pre-configured regex filter for signed <code>Rynpace-*.apk</code></li>
+            <li>Downloadable <code>obtainium.json</code> config hosted on Cloudflare</li>
+            <li>Direct GitHub Releases verification — no middleman store</li>
+          </ul>
+          <div class="edition-stack-btns">
+            <a class="btn btn-plasma edition-btn" href="obtainium://add/https://github.com/dharrminasuthar/Rynpace">
+              Add To Obtainium
+            </a>
+            <a class="btn btn-outline edition-btn" href="/obtainium.json" download="rynpace-obtainium.json">
+              Download obtainium.json
+            </a>
+          </div>
+        </div>
+      </article>
+    </div>
+  </div>
+</section>
+
+<script>
+  const copyBtn = document.getElementById('copy-sha-btn');
+  const shaCmd = document.getElementById('sha-cmd');
+  if (copyBtn && shaCmd) {
+    copyBtn.addEventListener('click', async () => {
+      try {
+        await navigator.clipboard.writeText(shaCmd.textContent || '');
+        copyBtn.textContent = 'Copied';
+        setTimeout(() => {
+          copyBtn.textContent = 'Copy';
+        }, 1800);
+      } catch {
+        copyBtn.textContent = 'Select';
+      }
+    });
+  }
+</script>
+
+<style>
+  .install-editions {
+    padding-block: var(--section-pad);
+    border-top: 1px solid var(--dark-border);
+  }
+
+  .edition-grid {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 28px;
+    align-items: center;
+  }
+
+  .edition-card {
+    background: var(--dark-surface);
+    border: 1px solid var(--dark-border);
+    border-radius: var(--radius-sm);
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+  }
+
+  .edition-card.is-featured {
+    background: var(--plasma-fill);
+    border-color: var(--plasma);
+    color: #ffffff;
+    transform: translateY(-8px);
+    box-shadow: 0 28px 70px rgba(216, 8, 96, 0.28);
+  }
+
+  .featured-ribbon {
+    background: var(--dark-canvas);
+    color: var(--dark-ink);
+    text-align: center;
+    padding: 11px 16px;
+    font-family: var(--font-mono);
+    font-size: 0.7rem;
+    font-weight: 700;
+    letter-spacing: 0.16em;
+  }
+
+  .edition-body {
+    padding: 32px 28px;
+    display: flex;
+    flex-direction: column;
+    flex: 1;
+  }
+
+  .edition-card.is-featured .edition-body {
+    padding-block: 36px 32px;
+  }
+
+  .edition-kicker {
+    margin: 0 0 8px;
+    font-family: var(--font-mono);
+    font-size: 0.7rem;
+    font-weight: 700;
+    letter-spacing: 0.14em;
+    color: var(--plasma-bright);
+  }
+
+  .edition-card.is-featured .edition-kicker {
+    color: rgba(255, 255, 255, 0.88);
+  }
+
+  .edition-name {
+    margin: 0 0 18px;
+    font-family: var(--font-display);
+    font-size: 2.3rem;
+    font-weight: 800;
+    line-height: 1;
+    letter-spacing: 0.01em;
+  }
+
+  .edition-price {
+    display: flex;
+    align-items: baseline;
+    gap: 8px;
+    margin-bottom: 14px;
+    padding-bottom: 18px;
+    border-bottom: 1px solid var(--dark-border);
+  }
+
+  .edition-card.is-featured .edition-price {
+    border-bottom-color: rgba(255, 255, 255, 0.26);
+  }
+
+  .amount {
+    font-family: var(--font-display);
+    font-size: 3.4rem;
+    font-weight: 800;
+    line-height: 0.9;
+  }
+
+  .unit {
+    font-family: var(--font-mono);
+    font-size: 0.72rem;
+    font-weight: 700;
+    letter-spacing: 0.12em;
+    color: var(--dark-muted);
+  }
+
+  .edition-card.is-featured .unit {
+    color: rgba(255, 255, 255, 0.88);
+  }
+
+  .edition-sub {
+    margin: 0 0 22px;
+    font-size: 0.92rem;
+    line-height: 1.55;
+    color: var(--dark-muted);
+  }
+
+  .edition-card.is-featured .edition-sub {
+    color: rgba(255, 255, 255, 0.92);
+  }
+
+  .edition-list {
+    list-style: none;
+    margin: 0 0 28px;
+    padding: 0;
+    display: grid;
+    gap: 12px;
+    flex: 1;
+  }
+
+  .edition-list li {
+    position: relative;
+    padding-left: 22px;
+    font-size: 0.9rem;
+    line-height: 1.48;
+  }
+
+  .edition-list li::before {
+    content: '✓';
+    position: absolute;
+    left: 0;
+    top: 0;
+    font-weight: 800;
+    color: var(--plasma);
+  }
+
+  .edition-card.is-featured .edition-list li::before {
+    color: #ffffff;
+  }
+
+  .edition-list code {
+    font-family: var(--font-mono);
+    font-size: 0.82em;
+  }
+
+  .edition-btn {
+    width: 100%;
+  }
+
+  .edition-stack-btns {
+    display: grid;
+    gap: 10px;
+  }
+
+  .checksum-box {
+    margin-top: 14px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    padding: 10px 12px;
+    background: rgba(9, 10, 14, 0.32);
+    border: 1px solid rgba(255, 255, 255, 0.24);
+    border-radius: var(--radius-sm);
+    font-family: var(--font-mono);
+    font-size: 0.72rem;
+  }
+
+  .checksum-box code {
+    overflow-x: auto;
+    white-space: nowrap;
+  }
+
+  .copy-btn {
+    border: 1px solid rgba(255, 255, 255, 0.4);
+    background: rgba(9, 10, 14, 0.55);
+    color: #ffffff;
+    border-radius: var(--radius-sm);
+    padding: 6px 10px;
+    min-block-size: 34px;
+    font-family: var(--font-mono);
+    font-size: 0.68rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    cursor: pointer;
+    flex-shrink: 0;
+  }
+
+  @media (max-width: 1024px) {
+    .edition-grid {
+      grid-template-columns: 1fr;
+      max-width: 560px;
+      margin-inline: auto;
+    }
+
+    .edition-card.is-featured {
+      transform: none;
+    }
+  }
+</style>

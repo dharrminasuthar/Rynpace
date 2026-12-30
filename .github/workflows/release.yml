@@ -1,0 +1,313 @@
+name: Rynpace Signed Release & Play Publishing
+
+on:
+  push:
+    tags:
+      - 'v[0-9]+.[0-9]+*'
+  workflow_dispatch:
+    inputs:
+      tag_name:
+        description: "Release tag (e.g. v1.0.0). Must match app/build.gradle.kts versionName."
+        required: true
+        type: string
+      previous_version_code:
+        description: "Optional previous published versionCode to enforce strict monotonic increase"
+        required: false
+        default: "0"
+        type: string
+      publish_github_release:
+        description: "Publish GitHub Release live immediately (false = create Draft release)"
+        required: false
+        default: false
+        type: boolean
+      play_track:
+        description: "Google Play track to upload signed AAB to"
+        required: false
+        default: internal
+        type: choice
+        options:
+          - none
+          - internal
+          - alpha
+          - beta
+          - production
+      play_status:
+        description: "Google Play release status (use inProgress with rollout_fraction for staged rollouts)"
+        required: false
+        default: draft
+        type: choice
+        options:
+          - draft
+          - completed
+          - inProgress
+          - halted
+      rollout_fraction:
+        description: "Staged rollout fraction (0.01–1.0), used only when play_status is inProgress"
+        required: false
+        default: "0.1"
+        type: string
+
+permissions:
+  contents: read
+
+concurrency:
+  group: rynpace-release-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  build-and-publish:
+    runs-on: ubuntu-24.04
+    environment: release
+    timeout-minutes: 40
+    permissions:
+      contents: write
+    steps:
+      - name: Checkout clean source
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+
+      - name: Resolve release parameters & verify identity / version
+        id: meta
+        shell: bash
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+          REF_NAME: ${{ github.ref_name }}
+          INPUT_TAG: ${{ inputs.tag_name }}
+          PREV_CODE: ${{ inputs.previous_version_code }}
+          INPUT_PUBLISH_GH: ${{ inputs.publish_github_release }}
+          INPUT_PLAY_TRACK: ${{ inputs.play_track }}
+          INPUT_PLAY_STATUS: ${{ inputs.play_status }}
+          INPUT_ROLLOUT: ${{ inputs.rollout_fraction }}
+          HAS_PLAY_SECRET: ${{ secrets.GOOGLE_PLAY_SERVICE_ACCOUNT_JSON != '' }}
+        run: |
+          set -euo pipefail
+          test -z "$(git status --porcelain)"
+          python3 - <<'PY'
+          import os, pathlib, re, sys
+
+          gradle = pathlib.Path("app/build.gradle.kts").read_text(encoding="utf-8")
+          app_id = re.search(r'applicationId\s*=\s*"([^"]+)"', gradle).group(1)
+          v_code = int(re.search(r'versionCode\s*=\s*(\d+)', gradle).group(1))
+          v_name = re.search(r'versionName\s*=\s*"([^"]+)"', gradle).group(1)
+
+          event = os.environ["EVENT_NAME"]
+          tag = os.environ["REF_NAME"].strip() if event == "push" else os.environ["INPUT_TAG"].strip()
+          prev = int(os.environ.get("PREV_CODE") or "0")
+          publish_gh = "false" if event == "push" else os.environ.get("INPUT_PUBLISH_GH", "false")
+          play_track = "internal" if event == "push" else (os.environ.get("INPUT_PLAY_TRACK") or "none")
+          play_status = "draft" if event == "push" else (os.environ.get("INPUT_PLAY_STATUS") or "draft")
+          rollout = os.environ.get("INPUT_ROLLOUT") or "0.1"
+          has_play_secret = os.environ.get("HAS_PLAY_SECRET", "false").lower() == "true"
+
+          if app_id != "app.rynpace.github":
+              sys.exit(f"Unexpected applicationId: {app_id}")
+          if tag != f"v{v_name}":
+              sys.exit(f"Tag '{tag}' must match v{v_name} from app/build.gradle.kts")
+          if v_code <= prev:
+              sys.exit(f"versionCode {v_code} must be strictly greater than previous_version_code {prev}")
+          if play_status == "inProgress":
+              frac = float(rollout)
+              if not (0.0 < frac <= 1.0):
+                  sys.exit(f"rollout_fraction must be in (0, 1], got {rollout}")
+
+          should_upload_play = (play_track != "none") and has_play_secret
+          if play_track != "none" and not has_play_secret:
+              if event == "workflow_dispatch":
+                  sys.exit("GOOGLE_PLAY_SERVICE_ACCOUNT_JSON secret is missing in 'release' environment.")
+              print("::notice::Skipping Play Store upload on tag push because GOOGLE_PLAY_SERVICE_ACCOUNT_JSON is not configured yet.")
+
+          print(f"Verified identity={app_id} versionName={v_name} versionCode={v_code} tag={tag} play_track={play_track} upload_play={should_upload_play}")
+          with open(os.environ["GITHUB_ENV"], "a", encoding="utf-8") as env:
+              env.write(f"RYNPACE_TAG={tag}\n")
+              env.write(f"RYNPACE_VERSION_NAME={v_name}\n")
+              env.write(f"RYNPACE_VERSION_CODE={v_code}\n")
+              env.write(f"RYNPACE_PUBLISH_GH={publish_gh}\n")
+              env.write(f"RYNPACE_PLAY_TRACK={play_track}\n")
+              env.write(f"RYNPACE_PLAY_STATUS={play_status}\n")
+              env.write(f"RYNPACE_ROLLOUT_FRACTION={rollout}\n")
+          with open(os.environ["GITHUB_OUTPUT"], "a", encoding="utf-8") as out:
+              out.write(f"upload_play={'true' if should_upload_play else 'false'}\n")
+              out.write(f"is_staged={'true' if play_status == 'inProgress' else 'false'}\n")
+          PY
+
+      - name: Restore Gradle cache
+        uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
+        with:
+          path: |
+            ~/.gradle/wrapper/dists
+            ~/.gradle/caches/modules-2/files-2.1
+          key: android-release-${{ runner.os }}-${{ hashFiles('gradle/libs.versions.toml', 'gradle/wrapper/gradle-wrapper.properties', '**/*.gradle.kts') }}
+
+      - name: Decode and preflight-check protected upload keystore (ephemeral)
+        shell: bash
+        env:
+          UPLOAD_KEYSTORE_B64: ${{ secrets.UPLOAD_KEYSTORE_B64 }}
+          STORE_PASSWORD: ${{ secrets.STORE_PASSWORD }}
+          KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.KEY_ALIAS || 'upload' }}
+          EXPECTED_CERT_SHA256: ${{ secrets.EXPECTED_CERT_SHA256 }}
+        run: |
+          set -euo pipefail
+          export JAVA_HOME="$JAVA_HOME_21_X64"
+          export PATH="$JAVA_HOME/bin:$PATH"
+          if [[ -z "${UPLOAD_KEYSTORE_B64:-}" ]]; then
+            echo "::error::Missing UPLOAD_KEYSTORE_B64 in protected 'release' environment."
+            exit 1
+          fi
+          umask 077
+          KEYSTORE_FILE="$RUNNER_TEMP/rynpace-upload.jks"
+          printf '%s' "$UPLOAD_KEYSTORE_B64" | tr -d '[:space:]' | base64 -d > "$KEYSTORE_FILE"
+          echo "KEYSTORE_PATH=$KEYSTORE_FILE" >> "$GITHUB_ENV"
+
+          # Fast pre-flight check (fails in 2s instead of after a 5-minute R8 build if a secret has a typo)
+          CERT_INFO="$(keytool -list -v -keystore "$KEYSTORE_FILE" -alias "$KEY_ALIAS" -storepass:env STORE_PASSWORD)" || {
+            echo "::error::Could not open decoded upload keystore with STORE_PASSWORD and KEY_ALIAS. Re-check UPLOAD_KEYSTORE_B64, STORE_PASSWORD, KEY_PASSWORD, and KEY_ALIAS in GitHub environment 'release'."
+            exit 1
+          }
+          if [[ -n "${EXPECTED_CERT_SHA256:-}" ]]; then
+            ACTUAL_SHA="$(printf '%s\n' "$CERT_INFO" | awk '/SHA256:/ { gsub(/:/, "", $2); print tolower($2); exit }')"
+            if [[ "${ACTUAL_SHA}" != "${EXPECTED_CERT_SHA256,,}" ]]; then
+              echo "::error::Keystore certificate SHA-256 ($ACTUAL_SHA) does not match EXPECTED_CERT_SHA256."
+              exit 1
+            fi
+          fi
+          echo "Preflight keystore check passed for alias '$KEY_ALIAS' (size $(wc -c < "$KEYSTORE_FILE") bytes)."
+
+      - name: Build and verify signed Release APK and AAB
+        shell: bash
+        env:
+          STORE_PASSWORD: ${{ secrets.STORE_PASSWORD }}
+          KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.KEY_ALIAS || 'upload' }}
+          EXPECTED_CERT_SHA256: ${{ secrets.EXPECTED_CERT_SHA256 }}
+        run: |
+          set -euo pipefail
+          export JAVA_HOME="$JAVA_HOME_21_X64"
+          export PATH="$JAVA_HOME/bin:$ANDROID_HOME/cmdline-tools/latest/bin:$ANDROID_HOME/build-tools/37.0.0:$PATH"
+          sdkmanager 'platforms;android-37.1' 'build-tools;37.0.0' 'platform-tools'
+
+          bash gradlew --max-workers=2 --no-configuration-cache \
+            :app:processDebugManifestForPackage \
+            :app:assembleRelease \
+            :app:bundleRelease
+
+          python3 tools/check_android_release.py
+          python3 tools/check_ui_literals.py
+          python3 -m unittest discover -s tools
+
+          APK="app/build/outputs/apk/release/app-release.apk"
+          AAB="app/build/outputs/bundle/release/app-release.aab"
+          python3 tools/check_apk.py "$APK"
+
+          apksigner verify --print-certs "$APK" | tee "$RUNNER_TEMP/cert.txt"
+          if [[ -n "${EXPECTED_CERT_SHA256:-}" ]]; then
+            grep -qi "$EXPECTED_CERT_SHA256" "$RUNNER_TEMP/cert.txt" || {
+              echo "::error::APK signing certificate SHA-256 does not match EXPECTED_CERT_SHA256"
+              exit 1
+            }
+          fi
+
+          python3 - <<'PY'
+          import os, pathlib, subprocess
+          base = pathlib.Path(os.environ.get('GRADLE_USER_HOME') or pathlib.Path.home() / '.gradle')
+          jars = list((base / 'caches/modules-2/files-2.1').glob('*/*/*/*/*.jar'))
+          jars.sort(key=lambda p: ('bundletool' not in p.name, '-jre' not in p.name, 'protobuf-java-' not in p.name, 'kotlin-stdlib-2.5' not in p.name, p.name))
+          subprocess.run(
+              ['java', '-cp', ':'.join(map(str, jars)), 'com.android.tools.build.bundletool.BundleToolMain',
+               'validate', '--bundle=app/build/outputs/bundle/release/app-release.aab'],
+              check=True
+          )
+          PY
+
+          mkdir -p dist
+          cp "$APK" "dist/Rynpace-${RYNPACE_VERSION_NAME}-v${RYNPACE_VERSION_CODE}.apk"
+          cp "$AAB" "dist/Rynpace-${RYNPACE_VERSION_NAME}-v${RYNPACE_VERSION_CODE}.aab"
+          (cd dist && sha256sum "Rynpace-${RYNPACE_VERSION_NAME}-v${RYNPACE_VERSION_CODE}.apk" \
+            "Rynpace-${RYNPACE_VERSION_NAME}-v${RYNPACE_VERSION_CODE}.aab" > SHA256SUMS.txt)
+          cat dist/SHA256SUMS.txt
+
+      - name: Scrub ephemeral keystore immediately
+        if: always()
+        shell: bash
+        run: rm -f "$RUNNER_TEMP/rynpace-upload.jks" "$RUNNER_TEMP/cert.txt"
+
+      - name: Create or update GitHub Release
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          NOTES="$RUNNER_TEMP/release-notes.md"
+          WHATSNEW=""
+          if [[ -f docs/play-store/whatsnew/whatsnew-en-US ]]; then
+            WHATSNEW="$(cat docs/play-store/whatsnew/whatsnew-en-US)"
+          fi
+          cat > "$NOTES" <<EOF
+          ## Rynpace ${RYNPACE_VERSION_NAME} (Build ${RYNPACE_VERSION_CODE})
+
+          ${WHATSNEW}
+
+          - **Application ID:** \`app.rynpace.github\`
+          - **Minimum Android:** Android 10 (API 29) · **Target SDK:** API 37
+          - **License:** GNU AGPL-3.0 + CLA
+          - **Commit:** \`${GITHUB_SHA}\`
+
+          ### Installing or Compiling From Source
+          - Official signed APK/AAB are attached below with \`SHA256SUMS.txt\`.
+          - Want to compile & sign yourself? Clone the repo and run \`./gradlew :app:assembleCommunity\` (installs side-by-side as \`app.rynpace.github.community\`) or configure your own \`keystore.properties\`.
+
+          ### SHA-256 Checksums
+          \`\`\`
+          $(cat dist/SHA256SUMS.txt)
+          \`\`\`
+          EOF
+
+          DRAFT_FLAG="--draft"
+          if [[ "${RYNPACE_PUBLISH_GH}" == "true" ]]; then
+            DRAFT_FLAG=""
+          fi
+
+          if gh release view "$RYNPACE_TAG" >/dev/null 2>&1; then
+            gh release upload "$RYNPACE_TAG" \
+              "dist/Rynpace-${RYNPACE_VERSION_NAME}-v${RYNPACE_VERSION_CODE}.apk" \
+              "dist/Rynpace-${RYNPACE_VERSION_NAME}-v${RYNPACE_VERSION_CODE}.aab" \
+              "dist/SHA256SUMS.txt" --clobber
+            gh release edit "$RYNPACE_TAG" --notes-file "$NOTES"
+          else
+            # shellcheck disable=SC2086
+            gh release create "$RYNPACE_TAG" \
+              "dist/Rynpace-${RYNPACE_VERSION_NAME}-v${RYNPACE_VERSION_CODE}.apk" \
+              "dist/Rynpace-${RYNPACE_VERSION_NAME}-v${RYNPACE_VERSION_CODE}.aab" \
+              "dist/SHA256SUMS.txt" \
+              $DRAFT_FLAG \
+              --title "Rynpace ${RYNPACE_VERSION_NAME} (v${RYNPACE_VERSION_CODE})" \
+              --notes-file "$NOTES" \
+              --target "$GITHUB_SHA"
+          fi
+
+      - name: Upload signed AAB to Google Play (standard / draft / completed)
+        if: steps.meta.outputs.upload_play == 'true' && steps.meta.outputs.is_staged != 'true'
+        uses: r0adkll/upload-google-play@v1
+        with:
+          serviceAccountJsonPlainText: ${{ secrets.GOOGLE_PLAY_SERVICE_ACCOUNT_JSON }}
+          packageName: app.rynpace.github
+          releaseFiles: dist/Rynpace-*.aab
+          track: ${{ env.RYNPACE_PLAY_TRACK }}
+          status: ${{ env.RYNPACE_PLAY_STATUS }}
+          releaseName: Rynpace ${{ env.RYNPACE_VERSION_NAME }} (v${{ env.RYNPACE_VERSION_CODE }})
+          whatsNewDirectory: docs/play-store/whatsnew
+
+      - name: Upload signed AAB to Google Play (staged rollout)
+        if: steps.meta.outputs.upload_play == 'true' && steps.meta.outputs.is_staged == 'true'
+        uses: r0adkll/upload-google-play@v1
+        with:
+          serviceAccountJsonPlainText: ${{ secrets.GOOGLE_PLAY_SERVICE_ACCOUNT_JSON }}
+          packageName: app.rynpace.github
+          releaseFiles: dist/Rynpace-*.aab
+          track: ${{ env.RYNPACE_PLAY_TRACK }}
+          status: inProgress
+          userFraction: ${{ env.RYNPACE_ROLLOUT_FRACTION }}
+          releaseName: Rynpace ${{ env.RYNPACE_VERSION_NAME }} (v${{ env.RYNPACE_VERSION_CODE }})
+          whatsNewDirectory: docs/play-store/whatsnew

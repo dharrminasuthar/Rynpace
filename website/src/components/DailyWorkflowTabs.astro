@@ -1,0 +1,360 @@
+---
+interface WorkflowRow {
+  code: string;
+  capability: string;
+  detail: string;
+  level: number;
+  badge: string;
+}
+
+interface WorkflowTab {
+  id: string;
+  label: string;
+  rows: WorkflowRow[];
+}
+
+const tabs: WorkflowTab[] = [
+  {
+    id: 'today',
+    label: 'TODAY',
+    rows: [
+      { code: '01', capability: 'Unified Activity Rings', detail: 'Calories, protein, steps, and hydration in one visual ring cluster', level: 5, badge: 'OFFLINE' },
+      { code: '02', capability: 'Readiness Score Engine', detail: 'Transparent breakdown combining sleep, resting HR, and daily check-in', level: 5, badge: 'LOCAL' },
+      { code: '03', capability: 'One-Tap Hydration & Weight', detail: 'Instant +250 mL logging and morning bodyweight trend entry', level: 4, badge: '1-TAP' },
+      { code: '04', capability: 'Health Connect Sync', detail: 'Optional read-only import from Garmin, Fitbit, Samsung, Oura, Google Fit', level: 4, badge: 'OPT-IN' },
+      { code: '05', capability: 'Quick Log Bottom Sheet', detail: 'Central dock "+" action jumps straight to food, workout, water, or weight', level: 5, badge: 'DOCK' },
+    ],
+  },
+  {
+    id: 'train',
+    label: 'TRAIN',
+    rows: [
+      { code: '01', capability: '682-Exercise 3D Library', detail: 'Interactive anatomy form guides with 49 core staples bundled offline', level: 5, badge: '682 CLIPS' },
+      { code: '02', capability: 'Active Set Editor', detail: 'Warm-up, working, drop & failure badges, RPE, supersets, and PR alerts', level: 5, badge: '200% FONT' },
+      { code: '03', capability: 'Weekly Split Architect', detail: '7-day custom or built-in PPL / Upper-Lower split schedules', level: 4, badge: 'CUSTOM' },
+      { code: '04', capability: 'Docked Rest & HIIT Timers', detail: 'Persistent rest countdown, plate math calculator, and interval stopwatch', level: 5, badge: 'LIVE' },
+      { code: '05', capability: 'Crash-Safe Draft Recovery', detail: 'Interrupted sessions recover with adjustable elapsed duration', level: 5, badge: 'SAFE' },
+    ],
+  },
+  {
+    id: 'fuel',
+    label: 'FUEL',
+    rows: [
+      { code: '01', capability: 'Meal-Slot Diary', detail: 'Breakfast, Lunch, Dinner & Snacks with one-tap copy from yesterday', level: 5, badge: 'OFFLINE' },
+      { code: '02', capability: 'On-Device Barcode Scanner', detail: 'ML Kit camera decoding + optional Open Food Facts nutrition lookup', level: 4, badge: 'ML KIT' },
+      { code: '03', capability: 'Food Quality & Density', detail: 'Processing cues, protein density, allergen and sodium/sugar alerts', level: 4, badge: 'SMART' },
+      { code: '04', capability: 'Training Day Fuel Boost', detail: 'Automatic calorie and carbohydrate bump on active strength days', level: 4, badge: 'DYNAMIC' },
+      { code: '05', capability: 'Recipes & Grocery Lists', detail: 'Reusable multi-ingredient recipes synced to household shopping lists', level: 4, badge: 'MEAL PLAN' },
+    ],
+  },
+  {
+    id: 'stats',
+    label: 'STATS',
+    rows: [
+      { code: '01', capability: 'Strength Progression', detail: 'Estimated 1RM, working volume, and per-exercise PR history', level: 5, badge: 'LOCAL' },
+      { code: '02', capability: 'Muscle Recovery Map', detail: 'Front and back anatomical volume and fatigue distribution', level: 5, badge: 'ANATOMY' },
+      { code: '03', capability: 'Bodyweight & Measurements', detail: 'Rolling averages, waist/chest metrics, and TalkBack date chips', level: 4, badge: 'WCAG AA' },
+      { code: '04', capability: 'Sleep & Resting Pulse', detail: 'Multi-week recovery curves aligned with training intensity', level: 4, badge: 'TRENDS' },
+      { code: '05', capability: 'Weekly Coaching Review', detail: 'Local on-device summary of adherence, protein consistency, and volume', level: 4, badge: 'WEEKLY' },
+    ],
+  },
+  {
+    id: 'privacy',
+    label: 'PRIVACY',
+    rows: [
+      { code: '01', capability: 'PBKDF2 PIN & Biometrics', detail: 'Salted on-device Privacy Lock guarding progress photos and sensitive logs', level: 5, badge: 'VAULT' },
+      { code: '02', capability: 'AES-GCM Encrypted Backups', detail: 'Password-protected export/restore with Android cloud Auto Backup disabled', level: 5, badge: 'AES-256' },
+      { code: '03', capability: 'Step 4 Permission Control', detail: 'Camera, sensors, notifications, and Health Connect are all optional', level: 5, badge: 'OPT-IN' },
+      { code: '04', capability: 'Approval-Gated AI & MCP', detail: 'BYOK / Ollama / local loopback MCP bridge with explicit write review', level: 4, badge: 'REVIEWED' },
+      { code: '05', capability: 'Family Packs Sharing', detail: 'Explicit JSON export for household meal plans without any cloud account', level: 4, badge: 'LOCAL' },
+    ],
+  },
+];
+---
+
+<section id="workflow" class="workflow band-dark">
+  <div class="container">
+    <div class="section-head">
+      <div>
+        <p class="eyebrow">Daily System</p>
+        <h2 class="section-title">Pick Your Workspace</h2>
+      </div>
+      <p class="section-lead">
+        Five equal-spaced tabs along the bottom dock — every workspace runs offline first and hands you clean,
+        predictable controls.
+      </p>
+    </div>
+
+    <div class="workflow-tabs" data-tabs-root>
+      <div class="tablist" role="tablist" aria-label="Rynpace workspaces">
+        {tabs.map((tab, idx) => (
+          <button
+            type="button"
+            role="tab"
+            id={`tab-${tab.id}`}
+            class="tab-btn"
+            aria-selected={idx === 0 ? 'true' : 'false'}
+            tabindex={idx === 0 ? 0 : -1}
+            data-tab-target={tab.id}
+          >
+            {tab.label}
+          </button>
+        ))}
+      </div>
+
+      <div class="panels-stack">
+        {tabs.map((tab, idx) => (
+          <div
+            role="tabpanel"
+            id={`panel-${tab.id}`}
+            aria-labelledby={`tab-${tab.id}`}
+            tabindex={idx === 0 ? 0 : undefined}
+            hidden={idx === 0 ? undefined : 'until-found'}
+            data-panel-id={tab.id}
+          >
+            <div class="timetable">
+              {tab.rows.map((row) => (
+                <div class="tt-row">
+                  <span class="tt-code">{row.code}</span>
+                  <strong class="tt-name">{row.capability}</strong>
+                  <span class="tt-detail">{row.detail}</span>
+                  <div class="tt-meter" aria-label={`Priority depth ${row.level} of 5`}>
+                    <span class="meter-label">DEPTH</span>
+                    <span class="dots" aria-hidden="true">
+                      {[1, 2, 3, 4, 5].map((n) => (
+                        <span class={`dot ${n <= row.level ? 'on' : ''}`}></span>
+                      ))}
+                    </span>
+                  </div>
+                  <span class="tt-badge">{row.badge}</span>
+                </div>
+              ))}
+            </div>
+          </div>
+        ))}
+      </div>
+    </div>
+  </div>
+</section>
+
+<script>
+  const root = document.querySelector('[data-tabs-root]');
+  if (root) {
+    const tabButtons = Array.from(root.querySelectorAll<HTMLButtonElement>('[role="tab"]'));
+    const panels = Array.from(root.querySelectorAll<HTMLElement>('[role="tabpanel"]'));
+
+    const selectTab = (btn: HTMLButtonElement, moveFocus = false) => {
+      const targetId = btn.dataset.tabTarget;
+      tabButtons.forEach((b) => {
+        const selected = b === btn;
+        b.setAttribute('aria-selected', String(selected));
+        b.tabIndex = selected ? 0 : -1;
+      });
+      panels.forEach((p) => {
+        const match = p.dataset.panelId === targetId;
+        if (match) {
+          p.removeAttribute('hidden');
+          p.tabIndex = 0;
+        } else {
+          p.setAttribute('hidden', 'until-found');
+          p.removeAttribute('tabindex');
+        }
+      });
+      btn.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+      if (moveFocus) btn.focus();
+    };
+
+    tabButtons.forEach((btn, idx) => {
+      btn.addEventListener('click', () => selectTab(btn));
+      btn.addEventListener('keydown', (e) => {
+        if (e.key === 'ArrowRight') {
+          e.preventDefault();
+          selectTab(tabButtons[(idx + 1) % tabButtons.length], true);
+        } else if (e.key === 'ArrowLeft') {
+          e.preventDefault();
+          selectTab(tabButtons[(idx - 1 + tabButtons.length) % tabButtons.length], true);
+        } else if (e.key === 'Home') {
+          e.preventDefault();
+          selectTab(tabButtons[0], true);
+        } else if (e.key === 'End') {
+          e.preventDefault();
+          selectTab(tabButtons[tabButtons.length - 1], true);
+        }
+      });
+    });
+
+    panels.forEach((panel) => {
+      panel.addEventListener('beforematch', () => {
+        const btn = tabButtons.find((b) => b.dataset.tabTarget === panel.dataset.panelId);
+        if (btn) selectTab(btn);
+      });
+    });
+  }
+</script>
+
+<style>
+  .workflow {
+    padding-block: var(--section-pad);
+    border-top: 1px solid var(--dark-border);
+  }
+
+  .tablist {
+    display: flex;
+    gap: 10px;
+    overflow-x: auto;
+    padding-bottom: 6px;
+    margin-bottom: 30px;
+    scrollbar-width: none;
+  }
+
+  .tablist::-webkit-scrollbar {
+    display: none;
+  }
+
+  .tab-btn {
+    position: relative;
+    flex: 0 0 auto;
+    min-block-size: 48px;
+    padding: 10px 22px;
+    background: var(--dark-surface);
+    color: var(--dark-muted);
+    border: 1px solid var(--dark-border);
+    border-radius: var(--radius-sm);
+    font-family: var(--font-mono);
+    font-size: 0.78rem;
+    font-weight: 700;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    cursor: pointer;
+    transition: background-color 0.2s ease, color 0.2s ease, border-color 0.2s ease;
+  }
+
+  .tab-btn:hover {
+    color: var(--dark-ink);
+    border-color: var(--dark-border-strong);
+  }
+
+  .tab-btn[aria-selected='true'] {
+    background: var(--plasma-fill);
+    color: #ffffff;
+    border-color: var(--plasma-fill);
+  }
+
+  /* WCAG 1.4.1 non-color active indicator */
+  .tab-btn[aria-selected='true']::after {
+    content: '';
+    position: absolute;
+    inset: auto 0 -1px;
+    border-block-end: 3px solid #ffffff;
+  }
+
+  .panels-stack {
+    display: grid;
+  }
+
+  .panels-stack > [role='tabpanel'] {
+    grid-area: 1 / 1;
+  }
+
+  .timetable {
+    border-top: 1px solid var(--dark-border);
+  }
+
+  .tt-row {
+    display: grid;
+    grid-template-columns: 64px minmax(190px, 1fr) minmax(240px, 1.45fr) 150px 104px;
+    align-items: center;
+    gap: 18px;
+    padding: 22px 6px;
+    border-bottom: 1px solid var(--dark-border);
+    transition: background-color 0.2s ease;
+  }
+
+  .tt-row:hover {
+    background: rgba(247, 248, 252, 0.025);
+  }
+
+  .tt-code {
+    font-family: var(--font-mono);
+    font-size: 0.85rem;
+    font-weight: 700;
+    color: var(--dark-muted);
+  }
+
+  .tt-name {
+    font-family: var(--font-display);
+    font-size: 1.55rem;
+    font-weight: 700;
+    letter-spacing: 0.01em;
+    color: var(--dark-ink);
+    text-transform: uppercase;
+    line-height: 1.05;
+  }
+
+  .tt-detail {
+    font-size: 0.92rem;
+    color: var(--dark-muted);
+  }
+
+  .tt-meter {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+
+  .meter-label {
+    font-family: var(--font-mono);
+    font-size: 0.62rem;
+    font-weight: 700;
+    letter-spacing: 0.14em;
+    color: var(--dark-muted);
+  }
+
+  .dots {
+    display: inline-flex;
+    gap: 5px;
+  }
+
+  .dots .dot {
+    width: 8px;
+    height: 8px;
+    border-radius: 999px;
+    background: var(--dark-surface-3);
+  }
+
+  .dots .dot.on {
+    background: var(--plasma);
+  }
+
+  .tt-badge {
+    justify-self: end;
+    font-family: var(--font-mono);
+    font-size: 0.7rem;
+    font-weight: 700;
+    letter-spacing: 0.12em;
+    color: var(--plasma-bright);
+    text-transform: uppercase;
+  }
+
+  @media (max-width: 960px) {
+    .tt-row {
+      grid-template-columns: 42px 1fr auto;
+      gap: 10px 14px;
+    }
+
+    .tt-detail {
+      grid-column: 2 / -1;
+    }
+
+    .tt-meter {
+      grid-column: 2 / 3;
+      flex-direction: row;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .tt-badge {
+      grid-column: 3 / 4;
+    }
+  }
+</style>

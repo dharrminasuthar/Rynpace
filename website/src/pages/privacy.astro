@@ -1,0 +1,354 @@
+---
+import Layout from '../layouts/Layout.astro';
+import Navbar from '../components/Navbar.astro';
+import Footer from '../components/Footer.astro';
+
+const disclosures = [
+  {
+    feature: 'Health Connect Sync',
+    data: 'Reads: Steps, Sleep, Heart Rate, Resting Heart Rate, Weight. Writes (only when exporting): Steps, Weight.',
+    control:
+      'On-device Android Health Connect store. Read permissions requested on connect; write permissions requested lazily on export. Disconnect or revoke anytime.',
+  },
+  {
+    feature: 'Barcode & Food Search',
+    data: 'Barcode number or search text plus standard HTTP metadata (User-Agent Rynpace/1.0.0).',
+    control:
+      'Open Food Facts (world.openfoodfacts.org). Camera barcode decoding runs on-device via ML Kit; manual entry works 100% offline.',
+  },
+  {
+    feature: 'On-Demand Exercise Clips',
+    data: 'Requested exercise clip filename plus standard HTTP metadata (User-Agent Rynpace/1.0.0).',
+    control:
+      'Pinned open-source repository on GitHub Raw (raw.githubusercontent.com). 49 core exercises are bundled offline; extra clips from the 682-exercise library cache locally and can be cleared anytime in Settings.',
+  },
+  {
+    feature: 'Voice Dictation',
+    data: 'Spoken text via Android RecognizerIntent (no RECORD_AUDIO permission requested).',
+    control: 'Your Android device’s configured speech recognizer. Manual typing is always available.',
+  },
+  {
+    feature: 'AI Coach & Assistant Handoff',
+    data: 'Only the prompt, optional meal photo, and toggled fitness categories shown in the consent preview.',
+    control:
+      'Your chosen BYOK API endpoint, local Ollama server, or external assistant app. Every suggested log requires explicit approval. Health Connect data is never used for ads or model training by Rynpace.',
+  },
+  {
+    feature: 'Local MCP / REST Bridge',
+    data: 'Selected fitness summaries and approval-gated write proposals.',
+    control:
+      'Off by default. Runs only while enabled with a visible dataSync foreground notification and one-tap Stop control.',
+  },
+  {
+    feature: 'Exports & Family Packs',
+    data: 'Encrypted AES-GCM backups, unencrypted CSV files, share cards, or Family Pack JSON.',
+    control: 'The folder, app, or recipient you explicitly pick in Android’s share sheet or file picker.',
+  },
+];
+---
+
+<Layout
+  title="Privacy Policy | Rynpace for Android"
+  description="Rynpace Privacy Policy covering local on-device storage, Android Health Connect permissions, Open Food Facts, on-demand exercise clips, optional AI integrations, backups, and deletion."
+  canonicalPath="/privacy.html"
+>
+  <Navbar activePage="privacy" />
+
+  <main>
+    <section class="privacy-hero band-dark">
+      <div class="container">
+        <p class="eyebrow">Effective Date: December 30, 2026</p>
+        <h1 id="main-content" class="section-title" tabindex="-1">Rynpace Privacy Policy</h1>
+        <p class="privacy-meta">
+          <strong>Publisher:</strong> Rynpace Open-Source Project (<code>app.rynpace.github</code>){' · '}
+          <strong>Source &amp; Support:</strong>{' '}
+          <a href="https://github.com/dharrminasuthar/Rynpace">github.com/dharrminasuthar/Rynpace</a>
+        </p>
+      </div>
+    </section>
+
+    <section class="privacy-body band-light">
+      <div class="container">
+        <article class="prose-card">
+          <p class="lead-p">
+            Rynpace is a local-first Android fitness, nutrition, and recovery tracker. You can use Rynpace without
+            creating an account, without an internet connection, and without connecting Health Connect or any AI
+            provider.
+          </p>
+
+          <h2>1. Data stored locally on your device</h2>
+          <ul>
+            <li>
+              <strong>Nutrition &amp; hydration:</strong> food logs, meal slots, recipes, favorites, custom foods,
+              shopping lists, and water intake stored in app-private Room storage (<code>coremetric_db</code>).
+            </li>
+            <li>
+              <strong>Training &amp; recovery:</strong> workouts, sets, routines, weekly split schedules, cardio logs,
+              body measurements, sleep, readiness check-ins, habits, and mobility logs.
+            </li>
+            <li>
+              <strong>Progress photos:</strong> stored inside app-private files and protected by optional in-app
+              Privacy Lock (salted PBKDF2 PIN + optional biometrics).
+            </li>
+            <li>
+              <strong>Preferences &amp; credentials:</strong> units, targets, and dietary alerts live in Jetpack
+              DataStore; optional AI API keys and bridge tokens are encrypted via Android Keystore and excluded from
+              backups and Family Packs.
+            </li>
+          </ul>
+          <p>
+            <strong>No automatic cloud backup or device transfer:</strong> Rynpace sets{' '}
+            <code>android:allowBackup="false"</code> and excludes all 9 private app storage domains in both{' '}
+            <code>backup_rules.xml</code> (API 29–30) and <code>data_extraction_rules.xml</code> (API 31+ cloud backup
+            and device transfer). To move phones, export a password-encrypted backup under{' '}
+            <strong>Settings → Backup &amp; Restore</strong>.
+          </p>
+
+          <h2>2. Optional integrations &amp; data sharing</h2>
+          <p>
+            Rynpace includes <strong>no analytics SDKs, no advertising SDKs, no crash-reporting uploads, and no
+            Rynpace cloud servers</strong>. Data leaves your phone only when you explicitly invoke an optional feature:
+          </p>
+
+          <div class="table-wrap" tabindex="0" role="region" aria-labelledby="policy-table-caption">
+            <table class="responsive-table" style="--col-2: 'Data involved'; --col-3: 'Recipient & control';">
+              <caption id="policy-table-caption">Optional external recipients and user controls</caption>
+              <thead>
+                <tr>
+                  <th scope="col">Feature</th>
+                  <th scope="col">Data involved</th>
+                  <th scope="col">Recipient &amp; control</th>
+                </tr>
+              </thead>
+              <tbody>
+                {disclosures.map((d) => (
+                  <tr>
+                    <th scope="row">{d.feature}</th>
+                    <td>{d.data}</td>
+                    <td>{d.control}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+
+          <h2>3. Retention, deletion &amp; revocation</h2>
+          <p>
+            You can delete individual logs, photos, or clear all local data anytime under{' '}
+            <strong>Settings → Privacy &amp; Data</strong>, or uninstall the app to remove local private storage.
+            Deleting data in Rynpace does not remove copies already written to Health Connect, exported backup/CSV
+            files, or prompts previously sent to third-party AI providers; manage those copies directly at each
+            destination. You can revoke any Android or Health Connect permission at any time in system settings without
+            losing offline tracking.
+          </p>
+
+          <h2>4. Wellness disclaimer</h2>
+          <div class="notice">
+            Rynpace is intended for general fitness, nutrition tracking, and wellness self-monitoring. It is not a
+            medical device and does not diagnose, treat, cure, or prevent any disease. Consult a qualified healthcare
+            professional for medical advice.
+          </div>
+
+          <h2>5. Contact &amp; policy updates</h2>
+          <p>
+            Updates to this policy are published alongside the Rynpace source repository with an updated effective
+            date. For privacy or deletion inquiries, contact the project via{' '}
+            <a href="https://github.com/dharrminasuthar/Rynpace">github.com/dharrminasuthar/Rynpace</a>.
+          </p>
+        </article>
+      </div>
+    </section>
+  </main>
+
+  <Footer />
+</Layout>
+
+<style>
+  .privacy-hero {
+    padding: clamp(56px, 7vw, 88px) 0 clamp(44px, 5vw, 64px);
+    border-bottom: 1px solid var(--dark-border);
+  }
+
+  .privacy-meta {
+    margin: 18px 0 0;
+    font-size: 0.94rem;
+    color: var(--dark-muted);
+  }
+
+  .privacy-meta strong {
+    color: var(--dark-ink);
+  }
+
+  .privacy-meta code {
+    font-family: var(--font-mono);
+    font-size: 0.85em;
+    color: var(--plasma-bright);
+  }
+
+  .privacy-meta a {
+    color: var(--plasma-bright);
+    text-underline-offset: 0.2em;
+  }
+
+  .privacy-body {
+    padding-block: clamp(48px, 6vw, 84px);
+  }
+
+  .prose-card {
+    background: var(--chalk-surface);
+    border: 1px solid var(--chalk-border);
+    border-radius: var(--radius-sm);
+    padding: clamp(24px, 4vw, 48px);
+  }
+
+  .lead-p {
+    font-size: 1.08rem;
+    color: var(--chalk-ink);
+    max-width: 72ch;
+    margin-top: 0;
+  }
+
+  .prose-card h2 {
+    margin: 36px 0 14px;
+    font-family: var(--font-display);
+    font-size: clamp(1.8rem, 3vw, 2.3rem);
+    font-weight: 800;
+    text-transform: uppercase;
+    letter-spacing: -0.01em;
+    color: var(--chalk-ink);
+  }
+
+  .prose-card p,
+  .prose-card li {
+    max-width: 76ch;
+    font-size: 0.96rem;
+    line-height: 1.65;
+    color: var(--chalk-muted);
+  }
+
+  .prose-card strong {
+    color: var(--chalk-ink);
+  }
+
+  .prose-card code {
+    font-family: var(--font-mono);
+    font-size: 0.84em;
+    background: var(--chalk-surface-2);
+    color: var(--chalk-ink);
+    padding: 2px 6px;
+    border-radius: 4px;
+  }
+
+  .prose-card ul {
+    padding-left: 20px;
+    display: grid;
+    gap: 10px;
+  }
+
+  .notice {
+    margin: 18px 0;
+    padding: 16px 20px;
+    background: var(--chalk-surface-2);
+    border-left: 4px solid var(--plasma-light-ink);
+    border-radius: 0 var(--radius-sm) var(--radius-sm) 0;
+    font-size: 0.94rem;
+    color: var(--chalk-ink);
+  }
+
+  .table-wrap {
+    margin: 22px 0;
+    overflow-x: auto;
+    max-inline-size: 100%;
+    container-type: inline-size;
+    border: 1px solid var(--chalk-border);
+    border-radius: var(--radius-sm);
+  }
+
+  table {
+    width: 100%;
+    border-collapse: separate;
+    border-spacing: 0;
+    min-width: 580px;
+  }
+
+  caption {
+    text-align: left;
+    padding: 14px 18px;
+    font-family: var(--font-mono);
+    font-size: 0.76rem;
+    font-weight: 700;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--chalk-ink);
+    border-bottom: 1px solid var(--chalk-border);
+  }
+
+  th,
+  td {
+    text-align: left;
+    padding: 14px 18px;
+    border-bottom: 1px solid var(--chalk-border);
+    vertical-align: top;
+    font-size: 0.9rem;
+    line-height: 1.55;
+  }
+
+  thead th {
+    background: var(--chalk-surface-2);
+    font-family: var(--font-mono);
+    font-size: 0.72rem;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--chalk-ink);
+  }
+
+  tbody th {
+    font-weight: 700;
+    color: var(--chalk-ink);
+    background: var(--chalk-surface);
+  }
+
+  tbody td {
+    color: var(--chalk-muted);
+  }
+
+  tr:last-child th,
+  tr:last-child td {
+    border-bottom: 0;
+  }
+
+  @container (width < 600px) {
+    table.responsive-table {
+      min-width: 0;
+    }
+
+    table.responsive-table,
+    table.responsive-table thead,
+    table.responsive-table tbody,
+    table.responsive-table tr,
+    table.responsive-table th,
+    table.responsive-table td {
+      display: block;
+    }
+
+    table.responsive-table thead {
+      display: none;
+    }
+
+    table.responsive-table tbody th {
+      background: var(--chalk-surface-2);
+    }
+
+    table.responsive-table td:nth-child(2)::before {
+      content: var(--col-2) ': ';
+      font-weight: 700;
+      color: var(--chalk-ink);
+    }
+
+    table.responsive-table td:nth-child(3)::before {
+      content: var(--col-3) ': ';
+      font-weight: 700;
+      color: var(--chalk-ink);
+    }
+  }
+</style>

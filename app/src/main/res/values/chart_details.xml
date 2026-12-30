@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="chart_peak">Peak %1$s</string>
+    <string name="chart_latest">Latest %1$s</string>
+    <string name="chart_progress">Progress chart</string>
+    <string name="chart_bar">Bar chart</string>
+    <string name="chart_selection">%1$s: %2$s</string>
+    <string name="chart_point_description">%1$s, %2$s</string>
+    <string name="chart_selected">Selected: %1$s</string>
+    <string name="chart_empty">%1$s · No record</string>
+    <string name="chart_reading_on_date">%1$s, reading %2$d of %3$d</string>
+</resources>

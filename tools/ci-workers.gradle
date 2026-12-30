@@ -1,0 +1,77 @@
+// Only applied by tools/ci.sh. Reuse the SDK sandboxes within a bounded worker pool.
+gradle.projectsEvaluated {
+    def suite = gradle.rootProject.project(":app").tasks.getByName("testDebugUnitTest")
+    def requested = System.getenv("RYNPACE_TEST_WORKERS") ?: "2"
+    if (!(requested ==~ /[1-3]/)) throw new GradleException("Set RYNPACE_TEST_WORKERS to 1, 2 or 3")
+    suite.maxParallelForks = requested.toInteger()
+    suite.maxHeapSize = "2400m"
+    suite.forkEvery = 0
+    suite.jvmArgs "-XX:ActiveProcessorCount=2"
+    suite.testLogging { events "failed", "skipped"; exceptionFormat "full" }
+    suite.afterSuite { desc, result ->
+        if (!desc.parent) {
+            logger.lifecycle("Rynpace: ${result.testCount} tests, ${result.failedTestCount} failed, ${result.skippedTestCount} skipped")
+            if (!result.testCount || result.skippedTestCount) throw new GradleException("Missing or skipped tests")
+        }
+    }
+}
+
+// Only the monitored regression command sets this. Never serialize test arguments,
+// display names, failures, stdout or environment variables into the event stream.
+def eventPath = System.getenv("RYNPACE_REGRESSION_EVENTS")
+if (eventPath) {
+    def file = new File(eventPath)
+    def emit = { String event ->
+        synchronized (file) {
+            file.append("${System.currentTimeMillis()} ${event}\n", "UTF-8")
+        }
+    }
+    emit("daemon ${ProcessHandle.current().pid()}")
+    def timed = { task ->
+        task.name ==~ /(?:compile|ksp).*Debug.*/ || task.name == "extractLocalRobolectricTextResources"
+    }
+    gradle.taskGraph.beforeTask { task ->
+        if (timed(task)) emit("begin ${task.name}")
+    }
+    gradle.taskGraph.afterTask { task, state ->
+        if (timed(task)) emit("end ${task.name}")
+    }
+    gradle.projectsEvaluated {
+        def suite = gradle.rootProject.project(":app").tasks.getByName("testDebugUnitTest")
+        // Keep the usual local reports. The CI artifact contains only sanitized results.
+        suite.testLogging {
+            events = []
+            showStandardStreams = false
+            showExceptions = false
+        }
+        def identify = { desc ->
+            def worker = desc.parent.name =~ /^Gradle Test Executor (\d+)$/
+            if (!worker.matches()) return null
+            def name = desc.className
+            if (!(name ==~ /[a-zA-Z0-9_.$]+/)) name = "unknown"
+            return "${worker.group(1)} ${name}"
+        }
+        suite.beforeSuite { desc ->
+            if (!desc.parent) emit("begin testDebugUnitTest")
+            else if (desc.className) {
+                def key = identify(desc)
+                if (key) emit("start ${key}")
+            }
+        }
+        suite.afterTest { desc, result ->
+            def parent = desc.parent
+            while (parent?.parent && parent.parent.className) parent = parent.parent
+            if (parent?.parent) {
+                def key = identify(parent)
+                if (key) emit("case ${key} ${result.resultType} ${result.endTime - result.startTime}")
+            }
+        }
+        suite.afterSuite { desc, result ->
+            if (!desc.parent) emit("end testDebugUnitTest ${result.testCount}")
+            else if (desc.className) {
+                def key = identify(desc)
+                if (key) emit("finish ${key} ${result.testCount} ${result.failedTestCount} ${result.skippedTestCount} ${result.endTime - result.startTime}")
+            }
+        }
+    }
+}

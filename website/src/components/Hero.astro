@@ -1,0 +1,256 @@
+---
+---
+
+<section class="hero band-dark" aria-labelledby="main-content">
+  <div class="hero-grid">
+    <div class="hero-copy-col">
+      <div class="hero-copy-inner">
+        <span class="hero-watermark" aria-hidden="true">RYNPACE</span>
+        <p class="eyebrow">Android 10–17 · Offline-First · GNU AGPL-3.0</p>
+        <h1 id="main-content" class="hero-title" tabindex="-1">
+          <span>TRAIN LIKE</span>
+          <span class="text-stroke">YOU OWN IT.</span>
+        </h1>
+        <p class="hero-lead">
+          Strength workouts, 682 interactive exercise form guides, daily macros, food quality, and recovery — built 100%
+          in Jetpack Compose and stored locally on your phone. Zero accounts. Zero ads. Zero mandatory cloud.
+        </p>
+        <div class="hero-cta-row">
+          <a class="btn btn-plasma" href="https://github.com/dharrminasuthar/Rynpace/releases/latest">
+            Download APK v1.0.0
+          </a>
+          <a class="btn-link-inline" href="#inside">
+            Explore the app <span aria-hidden="true">→</span>
+          </a>
+        </div>
+        <div class="hero-meta">
+          <span><code>app.rynpace.github</code></span>
+          <span class="sep" aria-hidden="true">/</span>
+          <span>Signed Release v1.0.0</span>
+          <span class="sep" aria-hidden="true">/</span>
+          <a href="obtainium://add/https://github.com/dharrminasuthar/Rynpace">Auto-update via Obtainium</a>
+        </div>
+      </div>
+    </div>
+
+    <div class="hero-media-col">
+      <img
+        class="hero-photo"
+        src="/images/hero-athlete.jpg"
+        alt="Strength athlete gripping a matte black barbell in a dark concrete performance studio lit with a vertical plasma magenta accent line"
+        width="864"
+        height="1152"
+        fetchpriority="high"
+      />
+      <div class="hero-vignette" aria-hidden="true"></div>
+
+      <figure class="hero-device-peek">
+        <div class="device-chrome">
+          <img
+            src="/screens/01-today-dark.png"
+            alt="Rynpace 1.0.0 Today dashboard showing unified activity rings, macro targets, and readiness score 84 Primed"
+            width="990"
+            height="1728"
+            fetchpriority="high"
+          />
+        </div>
+        <figcaption class="device-caption">
+          <span class="caption-tag">LIVE v1.0.0 UI</span>
+          <span>Today Rings &amp; Readiness</span>
+        </figcaption>
+      </figure>
+    </div>
+  </div>
+</section>
+
+<style>
+  .hero {
+    position: relative;
+    overflow: hidden;
+    border-bottom: 1px solid var(--dark-border);
+  }
+
+  .hero-grid {
+    display: grid;
+    grid-template-columns: minmax(0, 1.05fr) minmax(0, 0.95fr);
+    min-height: clamp(640px, 84vh, 880px);
+  }
+
+  .hero-copy-col {
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    padding: clamp(56px, 7vw, 92px) clamp(24px, 4vw, 56px) clamp(56px, 7vw, 92px) var(--gutter);
+    position: relative;
+    z-index: 2;
+  }
+
+  .hero-copy-inner {
+    width: 100%;
+    max-width: 620px;
+    position: relative;
+  }
+
+  .hero-watermark {
+    position: absolute;
+    top: -42px;
+    left: -18px;
+    font-family: var(--font-display);
+    font-size: clamp(6rem, 13vw, 11.5rem);
+    font-weight: 800;
+    line-height: 0.85;
+    letter-spacing: 0.02em;
+    color: transparent;
+    -webkit-text-stroke: 1px rgba(247, 248, 252, 0.06);
+    pointer-events: none;
+    user-select: none;
+    z-index: -1;
+  }
+
+  .hero-title {
+    margin: 0 0 24px;
+    font-family: var(--font-display);
+    font-size: clamp(4.1rem, 7.6vw, 7.3rem);
+    font-weight: 800;
+    line-height: 0.92;
+    letter-spacing: -0.02em;
+    text-transform: uppercase;
+    display: flex;
+    flex-direction: column;
+  }
+
+  .hero-lead {
+    margin: 0 0 34px;
+    max-width: 52ch;
+    font-size: clamp(1rem, 1.25vw, 1.12rem);
+    line-height: 1.65;
+    color: var(--dark-muted);
+  }
+
+  .hero-cta-row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 18px 26px;
+    margin-bottom: 34px;
+  }
+
+  .hero-meta {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 10px;
+    font-family: var(--font-mono);
+    font-size: 0.74rem;
+    color: var(--dark-muted);
+    padding-top: 20px;
+    border-top: 1px solid var(--dark-border);
+  }
+
+  .hero-meta code {
+    color: var(--dark-ink);
+    font-family: var(--font-mono);
+  }
+
+  .hero-meta .sep {
+    color: var(--dark-border-strong);
+  }
+
+  .hero-meta a {
+    color: var(--plasma-bright);
+    text-decoration: underline;
+    text-underline-offset: 0.2em;
+  }
+
+  .hero-media-col {
+    position: relative;
+    min-height: 540px;
+    background: var(--dark-surface);
+    overflow: hidden;
+  }
+
+  .hero-photo {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    object-position: center 22%;
+    filter: contrast(1.06) brightness(0.9);
+  }
+
+  .hero-vignette {
+    position: absolute;
+    inset: 0;
+    background:
+      linear-gradient(90deg, var(--dark-canvas) 0%, rgba(9, 10, 14, 0.25) 26%, rgba(9, 10, 14, 0.08) 100%),
+      linear-gradient(0deg, rgba(9, 10, 14, 0.82) 0%, rgba(9, 10, 14, 0) 38%);
+    pointer-events: none;
+  }
+
+  .hero-device-peek {
+    position: absolute;
+    right: clamp(18px, 3vw, 40px);
+    bottom: clamp(18px, 3vw, 36px);
+    margin: 0;
+    width: clamp(168px, 16vw, 218px);
+    z-index: 3;
+  }
+
+  .device-chrome {
+    background: #0d0f15;
+    border: 1px solid var(--dark-border-strong);
+    border-radius: 22px;
+    padding: 6px;
+    box-shadow: 0 28px 60px rgba(0, 0, 0, 0.65);
+    overflow: hidden;
+  }
+
+  .device-chrome img {
+    width: 100%;
+    height: auto;
+    border-radius: 16px;
+  }
+
+  .device-caption {
+    margin-top: 8px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    font-family: var(--font-mono);
+    font-size: 0.66rem;
+    letter-spacing: 0.08em;
+    color: var(--dark-ink);
+    background: rgba(9, 10, 14, 0.86);
+    border: 1px solid var(--dark-border);
+    padding: 6px 10px;
+    border-radius: var(--radius-sm);
+    backdrop-filter: blur(8px);
+  }
+
+  .caption-tag {
+    color: var(--plasma-bright);
+    font-weight: 700;
+  }
+
+  @media (max-width: 980px) {
+    .hero-grid {
+      grid-template-columns: 1fr;
+    }
+
+    .hero-copy-col {
+      justify-content: flex-start;
+      padding: 52px var(--gutter) 44px;
+    }
+
+    .hero-media-col {
+      min-height: 460px;
+      max-height: 560px;
+    }
+
+    .hero-vignette {
+      background:
+        linear-gradient(180deg, var(--dark-canvas) 0%, rgba(9, 10, 14, 0.1) 24%),
+        linear-gradient(0deg, rgba(9, 10, 14, 0.85) 0%, rgba(9, 10, 14, 0) 45%);
+    }
+  }
+</style>

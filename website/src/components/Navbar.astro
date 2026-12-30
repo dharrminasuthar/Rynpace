@@ -1,0 +1,284 @@
+---
+interface Props {
+  activePage?: 'home' | 'privacy';
+}
+
+const { activePage = 'home' } = Astro.props;
+const prefix = activePage === 'home' ? '' : '/';
+---
+
+<header class="navbar">
+  <div class="container nav-inner">
+    <a class="brand" href="/" aria-label="Rynpace home">
+      <span class="brand-mark-wrap">
+        <img src="/images/rynpace-icon.png" alt="" width="34" height="34" />
+      </span>
+      <svg
+        class="brand-wordmark"
+        viewBox="0 0 332 48"
+        width="118"
+        height="17"
+        fill="currentColor"
+        aria-hidden="true"
+      >
+        <path
+          fill-rule="evenodd"
+          d="M4.0 2.0H33.0C55.0 2.0 52.18 28.0 37.04 30.0L48.92 46.0H31.92L21.9 32.0H14.9L13.92 46.0H0.92L4.0 2.0ZM16.3 12.0 15.6 22.0H28.6C35.6 22.0 36.3 12.0 29.3 12.0H16.3Z"
+        />
+        <path
+          fill-rule="evenodd"
+          d="M44.0 2.0H60.0L68.81 19.0L80.0 2.0H96.0L74.04 30.0L72.92 46.0H59.92L61.04 30.0L44.0 2.0Z"
+        />
+        <path
+          fill-rule="evenodd"
+          d="M97.0 2.0H110.0L127.32 26.0L129.0 2.0H142.0L138.92 46.0H125.92L108.6 22.0L106.92 46.0H93.92L97.0 2.0Z"
+        />
+        <path
+          fill-rule="evenodd"
+          d="M147.0 2.0H175.0C197.0 2.0 194.9 32.0 172.9 32.0H157.9L156.92 46.0H143.92L147.0 2.0ZM159.3 12.0 158.6 22.0H170.6C177.6 22.0 178.3 12.0 171.3 12.0H159.3Z"
+        />
+        <path
+          fill-rule="evenodd"
+          d="M180.92 46.0 206.0 2.0H223.0L241.92 46.0H226.92L224.41 39.0H199.41L195.92 46.0H180.92ZM205.11 29.0H220.11L213.73 13.0L205.11 29.0Z"
+        />
+        <path
+          fill-rule="evenodd"
+          d="M282.93 3.0 282.16 14.0Q276.3 12.0 267.3 12.0C251.3 12.0 249.62 36.0 265.62 36.0Q274.62 36.0 280.76 34.0L279.99 45.0Q269.85 47.0 262.85 47.0C228.85 47.0 232.07 1.0 266.07 1.0Q276.07 1.0 282.93 3.0Z"
+        />
+        <path
+          fill-rule="evenodd"
+          d="M287.68 2.0H326.09L325.4 12.0H299.79L299.3 19.0H321.95L321.25 29.0H298.6L298.11 36.0H323.72L323.02 46.0H284.6L287.68 2.0Z"
+        />
+      </svg>
+      <span class="brand-dot" aria-hidden="true"></span>
+    </a>
+
+    <nav class="nav-links" aria-label="Primary">
+      <ul>
+        <li><a href={`${prefix}#system`}>System</a></li>
+        <li><a href={`${prefix}#inside`}>Inside</a></li>
+        <li><a href={`${prefix}#workflow`}>Workflow</a></li>
+        <li><a href={`${prefix}#install`}>Install</a></li>
+        <li><a href="/privacy.html" aria-current={activePage === 'privacy' ? 'page' : undefined}>Privacy</a></li>
+      </ul>
+    </nav>
+
+    <div class="nav-actions">
+      <a class="btn btn-plasma nav-cta" href={`${prefix}#install`}>Download v1.0</a>
+      <button
+        type="button"
+        class="nav-toggle"
+        id="nav-toggle"
+        aria-expanded="false"
+        aria-controls="mobile-nav"
+        aria-label="Open navigation menu"
+      >
+        <span></span>
+        <span></span>
+      </button>
+    </div>
+  </div>
+
+  <div class="mobile-drawer" id="mobile-nav" hidden>
+    <div class="container">
+      <ul>
+        <li><a href={`${prefix}#system`}>System</a></li>
+        <li><a href={`${prefix}#inside`}>Inside the App</a></li>
+        <li><a href={`${prefix}#workflow`}>Daily Workflow</a></li>
+        <li><a href={`${prefix}#install`}>Install &amp; Obtainium</a></li>
+        <li><a href="/privacy.html">Privacy Policy</a></li>
+        <li><a href="https://github.com/dharrminasuthar/Rynpace">Source on GitHub</a></li>
+      </ul>
+      <a class="btn btn-plasma mobile-cta" href="https://github.com/dharrminasuthar/Rynpace/releases/latest">
+        Download Rynpace 1.0.0 APK
+      </a>
+    </div>
+  </div>
+</header>
+
+<script>
+  const toggle = document.getElementById('nav-toggle');
+  const drawer = document.getElementById('mobile-nav');
+  if (toggle && drawer) {
+    toggle.addEventListener('click', () => {
+      const open = toggle.getAttribute('aria-expanded') === 'true';
+      toggle.setAttribute('aria-expanded', String(!open));
+      drawer.hidden = open;
+    });
+    drawer.querySelectorAll('a').forEach((link) => {
+      link.addEventListener('click', () => {
+        toggle.setAttribute('aria-expanded', 'false');
+        drawer.hidden = true;
+      });
+    });
+  }
+</script>
+
+<style>
+  .navbar {
+    position: sticky;
+    top: 0;
+    z-index: 900;
+    background: rgba(9, 10, 14, 0.92);
+    backdrop-filter: blur(14px);
+    border-bottom: 1px solid var(--dark-border);
+  }
+
+  .nav-inner {
+    min-height: 82px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 24px;
+  }
+
+  .brand {
+    display: inline-flex;
+    align-items: center;
+    gap: 11px;
+    text-decoration: none;
+    color: var(--dark-ink);
+    min-block-size: 48px;
+  }
+
+  .brand-mark-wrap {
+    width: 36px;
+    height: 36px;
+    border-radius: 8px;
+    overflow: hidden;
+    border: 1px solid var(--dark-border-strong);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    background: #0d0f15;
+    flex-shrink: 0;
+  }
+
+  .brand-wordmark {
+    display: block;
+    color: var(--dark-ink);
+  }
+
+  .brand-dot {
+    width: 7px;
+    height: 7px;
+    background: var(--plasma);
+    display: inline-block;
+    margin-left: -4px;
+    align-self: flex-end;
+    margin-bottom: 14px;
+  }
+
+  .nav-links ul {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: flex;
+    align-items: center;
+    gap: 28px;
+  }
+
+  .nav-links a {
+    display: inline-flex;
+    align-items: center;
+    min-block-size: 44px;
+    font-family: var(--font-mono);
+    font-size: 0.74rem;
+    font-weight: 700;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    text-decoration: none;
+    color: var(--dark-muted);
+    transition: color 0.2s ease;
+  }
+
+  .nav-links a:hover,
+  .nav-links a[aria-current='page'] {
+    color: var(--dark-ink);
+  }
+
+  .nav-actions {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+  }
+
+  .nav-cta {
+    min-block-size: 44px;
+    padding: 10px 20px;
+  }
+
+  .nav-toggle {
+    display: none;
+    width: 46px;
+    height: 46px;
+    padding: 0;
+    border: 1px solid var(--dark-border-strong);
+    border-radius: var(--radius-sm);
+    background: var(--dark-surface);
+    align-items: center;
+    justify-content: center;
+    flex-direction: column;
+    gap: 6px;
+    cursor: pointer;
+  }
+
+  .nav-toggle span {
+    width: 20px;
+    height: 2px;
+    background: var(--dark-ink);
+    display: block;
+    transition: transform 0.2s ease;
+  }
+
+  .nav-toggle[aria-expanded='true'] span:first-child {
+    transform: translateY(4px) rotate(45deg);
+  }
+
+  .nav-toggle[aria-expanded='true'] span:last-child {
+    transform: translateY(-4px) rotate(-45deg);
+  }
+
+  .mobile-drawer {
+    border-top: 1px solid var(--dark-border);
+    background: var(--dark-surface);
+    padding: 20px 0 28px;
+  }
+
+  .mobile-drawer ul {
+    list-style: none;
+    margin: 0 0 20px;
+    padding: 0;
+    display: grid;
+    gap: 4px;
+  }
+
+  .mobile-drawer li a {
+    display: flex;
+    align-items: center;
+    min-block-size: 48px;
+    font-family: var(--font-mono);
+    font-size: 0.84rem;
+    font-weight: 700;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    text-decoration: none;
+    color: var(--dark-ink);
+    border-bottom: 1px solid var(--dark-border);
+  }
+
+  .mobile-cta {
+    width: 100%;
+  }
+
+  @media (max-width: 900px) {
+    .nav-links,
+    .nav-cta {
+      display: none;
+    }
+
+    .nav-toggle {
+      display: inline-flex;
+    }
+  }
+</style>

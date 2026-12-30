@@ -1,0 +1,376 @@
+name: Rynpace checks
+on:
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+    inputs:
+      mode:
+        type: choice
+        options: [quick, food-dialog, full]
+        default: quick
+  push:
+    branches: ['main', 'ci/verify-rynpace-*']
+permissions:
+  contents: read
+concurrency:
+  group: rynpace-${{ github.ref }}-${{ inputs.mode || github.event_name }}
+  cancel-in-progress: true
+jobs:
+  quick:
+    if: github.event_name == 'pull_request' || inputs.mode == 'quick'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
+        with:
+          path: |
+            ~/.gradle/wrapper/dists
+            ~/.gradle/caches/modules-2/files-2.1
+            ~/.m2/repository/org/robolectric
+          key: android-${{ runner.os }}-${{ github.job }}-${{ hashFiles('gradle/libs.versions.toml', 'gradle/wrapper/gradle-wrapper.properties', '**/*.gradle.kts') }}
+      - name: Prepare Android 37.1 and disposable debug signing
+        run: |
+          echo "JAVA_HOME=$JAVA_HOME_21_X64" >> "$GITHUB_ENV"
+          echo "$JAVA_HOME_21_X64/bin" >> "$GITHUB_PATH"
+          echo "$ANDROID_HOME/build-tools/37.0.0" >> "$GITHUB_PATH"
+          "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" 'platforms;android-37.1' 'build-tools;37.0.0' 'platform-tools'
+          keytool -genkeypair -keystore debug.keystore -storepass android -keypass android -alias androiddebugkey -keyalg RSA -keysize 2048 -validity 14 -dname "CN=Android Debug,O=Android,C=US"
+      - run: bash tools/ci.sh quick
+      - name: Render Android CLI Compose QA previews
+        run: |
+          curl -fsSL https://dl.google.com/android/cli/latest/linux_x86_64/install.sh | bash
+          bash tools/android_cli_qa.sh previews app/build/qa-previews
+      - name: Upload Compose QA preview PNGs and component trees
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: qa-compose-previews-${{ github.run_attempt }}
+          path: app/build/qa-previews/**
+          retention-days: 7
+          if-no-files-found: warn
+  regression:
+    if: github.event_name == 'push' || inputs.mode == 'full'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 35
+    steps:
+      - name: Start regression time budget
+        run: echo "RYNPACE_JOB_START=$(date +%s)" >> "$GITHUB_ENV"
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
+        id: dependencies
+        with:
+          path: |
+            ~/.gradle/wrapper/dists
+            ~/.gradle/caches/modules-2/files-2.1
+            ~/.m2/repository/org/robolectric
+          key: android-${{ runner.os }}-${{ github.job }}-${{ hashFiles('gradle/libs.versions.toml', 'gradle/wrapper/gradle-wrapper.properties', '**/*.gradle.kts') }}
+      - name: Prepare Android 37.1 and disposable debug signing
+        run: |
+          echo "JAVA_HOME=$JAVA_HOME_21_X64" >> "$GITHUB_ENV"
+          echo "$JAVA_HOME_21_X64/bin" >> "$GITHUB_PATH"
+          echo "$ANDROID_HOME/build-tools/37.0.0" >> "$GITHUB_PATH"
+          "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" 'platforms;android-37.1' 'build-tools;37.0.0' 'platform-tools'
+          keytool -genkeypair -keystore debug.keystore -storepass android -keypass android -alias androiddebugkey -keyalg RSA -keysize 2048 -validity 14 -dname "CN=Android Debug,O=Android,C=US"
+      - name: Run the complete regression suite with worker diagnostics
+        timeout-minutes: 30
+        env:
+          RYNPACE_DIAGNOSTICS: ${{ runner.temp }}/regression
+          RYNPACE_CACHE_HIT: ${{ steps.dependencies.outputs.cache-hit }}
+        run: |
+          export RYNPACE_SETUP_SECONDS=$(( $(date +%s) - RYNPACE_JOB_START ))
+          bash tools/ci.sh regression
+      - name: Keep sanitized progress and partial JUnit results
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: regression-diagnostics-${{ github.run_attempt }}
+          path: |
+            ${{ runner.temp }}/regression/events.log
+            ${{ runner.temp }}/regression/partial.xml
+            ${{ runner.temp }}/regression/*.json
+          retention-days: 3
+          if-no-files-found: error
+  build:
+    if: github.event_name == 'push' || inputs.mode == 'full' || inputs.mode == 'food-dialog'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
+        with:
+          path: |
+            ~/.gradle/wrapper/dists
+            ~/.gradle/caches/modules-2/files-2.1
+            ~/.m2/repository/org/robolectric
+          key: android-${{ runner.os }}-${{ github.job }}-${{ hashFiles('gradle/libs.versions.toml', 'gradle/wrapper/gradle-wrapper.properties', '**/*.gradle.kts') }}
+      - name: Prepare Android 37.1 and disposable debug signing
+        run: |
+          echo "JAVA_HOME=$JAVA_HOME_21_X64" >> "$GITHUB_ENV"
+          echo "$JAVA_HOME_21_X64/bin" >> "$GITHUB_PATH"
+          echo "$ANDROID_HOME/build-tools/37.0.0" >> "$GITHUB_PATH"
+          "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" 'platforms;android-37.1' 'build-tools;37.0.0' 'platform-tools'
+          keytool -genkeypair -keystore debug.keystore -storepass android -keypass android -alias androiddebugkey -keyalg RSA -keysize 2048 -validity 14 -dname "CN=Android Debug,O=Android,C=US"
+      - name: Test the food dialog and build the debug pair in one Gradle invocation
+        if: inputs.mode == 'food-dialog'
+        env:
+          RYNPACE_TEST_WORKERS: '1'
+        run: bash tools/ci.sh food-dialog --apk
+      - name: Build once for both device jobs
+        if: inputs.mode != 'food-dialog'
+        run: |
+          bash gradlew --max-workers=2 :app:assembleDebug :app:assembleDebugAndroidTest :app:assembleBeta
+          # AGP instruments one build type per invocation. Reuse Beta's compiled outputs.
+          cat >"$RUNNER_TEMP/beta.gradle" <<'GRADLE'
+          allprojects { p ->
+            p.pluginManager.withPlugin("com.android.application") {
+              p.androidComponents.finalizeDsl { dsl -> dsl.testBuildType = "beta" }
+            }
+          }
+          GRADLE
+          bash gradlew --max-workers=2 -I "$RUNNER_TEMP/beta.gradle" :app:assembleBetaAndroidTest
+          apksigner verify app/build/outputs/apk/androidTest/beta/app-beta-androidTest.apk
+          mkdir review
+          cp app/build/outputs/apk/beta/app-beta.apk review/Rynpace-Beta.apk
+          cp docs/beta-testing.md review/READ-ME.md
+          apksigner verify review/Rynpace-Beta.apk
+          python3 tools/check_apk.py review/Rynpace-Beta.apk --beta
+          python3 tools/check_apk.py app/build/outputs/apk/debug/app-debug.apk
+          apksigner verify app/build/outputs/apk/debug/app-debug.apk
+          apksigner verify app/build/outputs/apk/androidTest/debug/app-debug-androidTest.apk
+          (cd review && sha256sum Rynpace-Beta.apk | tee SHA256SUMS)
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        if: inputs.mode != 'food-dialog'
+        with:
+          name: Rynpace-Beta
+          path: review/*
+          retention-days: 14
+          compression-level: 0
+          if-no-files-found: error
+      - name: Transfer only the disposable APK pair to the device jobs
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: instrumented-apks
+          path: |
+            app/build/outputs/apk/beta/app-beta.apk
+            app/build/outputs/apk/debug/app-debug.apk
+            app/build/outputs/apk/androidTest/debug/app-debug-androidTest.apk
+            app/build/outputs/apk/androidTest/beta/app-beta-androidTest.apk
+          retention-days: 1
+          compression-level: 1
+          if-no-files-found: error
+  device:
+    runs-on: ubuntu-24.04
+    needs: build
+    timeout-minutes: 18
+    strategy:
+      fail-fast: false
+      matrix:
+        # Current Android plus the API 30 keyboard regression for the scoped task.
+        api: ${{ fromJSON(inputs.mode == 'food-dialog' && '[36,30]' || '[29,34]') }}
+    steps:
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
+        with:
+          name: instrumented-apks
+          path: app/build/outputs/apk
+      - name: Run selected emulator checks
+        env:
+          MODE: ${{ inputs.mode || 'full' }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          export PATH="$ANDROID_HOME/cmdline-tools/latest/bin:$ANDROID_HOME/platform-tools:$ANDROID_HOME/emulator:$PATH"
+          test -c /dev/kvm
+          if [[ ! -w /dev/kvm ]]; then sudo setfacl -m "u:$(id -un):rw" /dev/kvm; fi
+          sdkmanager 'platform-tools' 'emulator'
+          export ANDROID_SERIAL=emulator-5554
+          export ANDROID_AVD_HOME="$RUNNER_TEMP/avds"
+          export ANDROID_EMULATOR_HOME="$RUNNER_TEMP/emu"
+          mkdir -p "$ANDROID_AVD_HOME" "$ANDROID_EMULATOR_HOME"
+          adb start-server
+          failed=0
+          check_class() {
+            local class="$1" count="$2" output="$RUNNER_TEMP/$api-${runner%%/*}-$1.log"
+            echo "API $api ${runner%%/*} $class"
+            if ! timeout 200 adb shell am instrument -w -e class "app.rynpace.github.$class" "$runner" | tee "$output"; then
+              failed=1
+            fi
+            if ! grep -Eq "^OK \\($count tests?\\)" "$output"; then
+              echo "::error::API $api $class did not report $count passing tests"
+              adb shell dumpsys window | grep -E 'mCurrentFocus=|mFocusedApp=' | head -2 || true
+              adb shell dumpsys input_method | grep -m1 -o 'mInputShown=[^ ]*' || true
+              failed=1
+            fi
+          }
+          for api in ${{ matrix.api }}; do
+            arch=x86_64
+            image="system-images;android-$api;default;$arch"
+            sdkmanager "$image"
+            df -h "$RUNNER_TEMP"
+            avd="$ANDROID_AVD_HOME/cm$api.avd"
+            mkdir -p "$avd"
+            printf '%s\n' 'avd.ini.encoding=UTF-8' "path=$avd" "target=android-$api" > "$ANDROID_AVD_HOME/cm$api.ini"
+            printf '%s\n' "AvdId=cm$api" "avd.ini.displayname=cm$api" "abi.type=$arch" "hw.cpu.arch=$arch" \
+              'hw.cpu.ncore=2' 'hw.lcd.width=800' 'hw.lcd.height=1280' 'hw.lcd.density=160' 'hw.ramSize=2048' \
+              'hw.keyboard=yes' 'hw.gpu.enabled=yes' 'hw.gpu.mode=swiftshader_indirect' \
+              "image.sysdir.1=system-images/android-$api/default/$arch/" 'disk.dataPartition.size=2G' \
+              'tag.id=default' 'tag.display=Default' 'PlayStore.enabled=false' 'showDeviceFrame=no' > "$avd/config.ini"
+            emulator -list-avds | grep -Fx "cm$api"
+            emulator -avd "cm$api" -port 5554 -partition-size 2048 -accel on -no-window -no-audio -no-boot-anim -no-snapshot -no-metrics -no-skin -camera-front none -camera-back none -gpu swiftshader_indirect > "$RUNNER_TEMP/boot$api.log" 2>&1 &
+            emulator_pid=$!
+            sleep 5
+            if ! kill -0 "$emulator_pid"; then tail -40 "$RUNNER_TEMP/boot$api.log"; exit 1; fi
+            if ! timeout 230 bash -c 'adb wait-for-device; until [[ "$(adb shell getprop sys.boot_completed | tr -d "\r")" == 1 ]]; do sleep 2; done'; then
+              tail -35 "$RUNNER_TEMP/boot$api.log"
+              exit 1
+            fi
+            [[ "$(adb shell getprop ro.build.version.sdk | tr -d '\r')" == "$api" ]]
+            # UI automation needs the application window in focus even on a cold system image.
+            adb shell settings put system screen_off_timeout 1800000
+            adb shell input keyevent KEYCODE_WAKEUP
+            adb shell wm dismiss-keyguard
+            adb shell input keyevent 82
+            adb shell svc power stayon true
+            for setting in window_animation_scale transition_animation_scale animator_duration_scale; do
+              adb shell settings put global "$setting" 0
+            done
+            adb shell settings put secure show_ime_with_hard_keyboard 1
+            package=app.rynpace.github
+            adb install -t app/build/outputs/apk/debug/app-debug.apk
+            adb install -t app/build/outputs/apk/androidTest/debug/app-debug-androidTest.apk
+            if [[ "$MODE" == food-dialog ]]; then
+              runner="$package.test/androidx.test.runner.AndroidJUnitRunner"
+              adb shell wm density 160
+              for setup in "640x360 gestural" "640x360 threebutton" "412x915 gestural"; do
+                read -r size nav <<< "$setup"
+                adb shell cmd overlay enable-exclusive --category "com.android.internal.systemui.navbar.$nav"
+                adb shell wm size "$size"
+                adb shell wm dismiss-keyguard
+                sleep 2
+                echo "Food dialog on API $api at $size with $nav navigation"
+                check_class 'DeviceInteractionTest#issue143_dialogActionsRemainReachableWithImeOpen' 1
+              done
+              adb emu kill
+              wait "$emulator_pid" || true
+              continue
+            fi
+            adb shell run-as "$package" touch files_sandbox_check
+            adb install -t app/build/outputs/apk/beta/app-beta.apk
+            beta="$package.beta"
+            adb shell "run-as $beta sh -c 'test ! -e files_sandbox_check'"
+            adb shell am start -W -n "$beta/app.rynpace.github.MainActivity"
+            sleep 3
+            adb shell pidof "$beta"
+            adb shell run-as "$beta" touch beta_only_check
+            adb shell "run-as $package sh -c 'test ! -e beta_only_check'"
+            adb install -t app/build/outputs/apk/androidTest/beta/app-beta-androidTest.apk
+            adb shell svc wifi disable
+            adb shell svc data disable
+            runner="$beta.test/androidx.test.runner.AndroidJUnitRunner"
+            check_class OfflineTrackingDeviceTest 2
+            adb uninstall "$beta.test"
+            adb shell am force-stop "$beta"
+            adb shell input keyevent KEYCODE_HOME
+            adb uninstall "$beta"
+            adb shell wm dismiss-keyguard
+            adb shell cmd statusbar collapse
+            adb shell run-as "$package" ls files_sandbox_check
+            adb shell pm clear "$package"
+            runner="$package.test/androidx.test.runner.AndroidJUnitRunner"
+            check_class OfflineTrackingDeviceTest 2
+            check_class PlatformCompatibilityTest 1
+            check_class DeviceWorkflowE2ETest 3
+            adb shell wm density 160
+            adb shell cmd overlay enable-exclusive --category com.android.internal.systemui.navbar.threebutton || true
+            adb shell wm size 800x1280
+            sleep 3
+            echo "Expanded navigation mode $(adb shell settings get secure navigation_mode)"
+            check_class DeviceInteractionTest 6
+            adb shell cmd overlay enable-exclusive --category com.android.internal.systemui.navbar.gestural || true
+            adb shell wm size 640x360
+            sleep 3
+            echo "Compact navigation mode $(adb shell settings get secure navigation_mode)"
+            check_class DeviceInteractionTest 6
+            adb emu kill
+            wait "$emulator_pid" || true
+          done
+          exit "$failed"
+  release:
+    if: github.event_name == 'push' || inputs.mode == 'full'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 32
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
+        with:
+          path: |
+            ~/.gradle/wrapper/dists
+            ~/.gradle/caches/modules-2/files-2.1
+            ~/.m2/repository/org/robolectric
+          key: android-${{ runner.os }}-${{ github.job }}-${{ hashFiles('gradle/libs.versions.toml', 'gradle/wrapper/gradle-wrapper.properties', '**/*.gradle.kts') }}
+      - name: Inspect optimized unsigned release and validate the bundle
+        shell: bash
+        run: |
+          set -euo pipefail
+          export JAVA_HOME="$JAVA_HOME_21_X64"
+          export PATH="$JAVA_HOME/bin:$ANDROID_HOME/cmdline-tools/latest/bin:$ANDROID_HOME/build-tools/37.0.0:$PATH"
+          sdkmanager 'platforms;android-37.1' 'build-tools;37.0.0' 'platform-tools'
+          cat >"$RUNNER_TEMP/inspect.gradle" <<'GRADLE'
+          allprojects { p ->
+            p.pluginManager.withPlugin("com.android.application") {
+              p.androidComponents.finalizeDsl { dsl ->
+                dsl.buildTypes.getByName("release").signingConfig = null
+              }
+            }
+          }
+          GRADLE
+          bash gradlew --max-workers=2 -I "$RUNNER_TEMP/inspect.gradle" :app:processDebugManifestForPackage :app:assembleRelease :app:bundleRelease
+          python3 tools/check_android_release.py
+          python3 tools/check_apk.py app/build/outputs/apk/release/app-release-unsigned.apk
+          python3 tools/check_ui_literals.py
+          python3 -m unittest discover -s tools
+          python3 - <<'PY'
+          import os, pathlib, subprocess
+          base=pathlib.Path(os.environ.get('GRADLE_USER_HOME') or pathlib.Path.home()/'.gradle')
+          jars=list((base/'caches/modules-2/files-2.1').glob('*/*/*/*/*.jar'))
+          jars.sort(key=lambda p:('bundletool' not in p.name,'-jre' not in p.name,'protobuf-java-' not in p.name,'kotlin-stdlib-2.5' not in p.name,p.name))
+          subprocess.run(['java', '-cp', ':'.join(map(str,jars)), 'com.android.tools.build.bundletool.BundleToolMain', 'validate','--bundle=app/build/outputs/bundle/release/app-release.aab'],check=True)
+          PY
+  lint:
+    if: github.event_name == 'pull_request' || github.event_name == 'push' || inputs.mode == 'full'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 32
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
+        with:
+          path: |
+            ~/.gradle/wrapper/dists
+            ~/.gradle/caches/modules-2/files-2.1
+            ~/.m2/repository/org/robolectric
+          key: android-${{ runner.os }}-${{ github.job }}-${{ hashFiles('gradle/libs.versions.toml', 'gradle/wrapper/gradle-wrapper.properties', '**/*.gradle.kts') }}
+      - name: Android Lint without a baseline
+        shell: bash
+        run: |
+          set -euo pipefail
+          export JAVA_HOME="$JAVA_HOME_21_X64"
+          export PATH="$JAVA_HOME/bin:$ANDROID_HOME/cmdline-tools/latest/bin:$PATH"
+          sdkmanager 'platforms;android-37.1' 'build-tools;37.0.0' 'platform-tools'
+          bash gradlew --max-workers=2 :app:lintDebug || failed=yes
+          python3 - <<'PY'
+          import xml.etree.ElementTree as ET,collections
+          issues=list(ET.parse('app/build/reports/lint-results-debug.xml').iter('issue'))
+          print('Results',collections.Counter((i.get('id'),i.get('severity')) for i in issues))
+          for i in issues[:60]:
+              print(i.get('id'), i.get('message')[:150], i.find('location').get('file').split('/')[-1], i.find('location').get('line'))
+          PY
+          [[ "${failed:-no}" == no ]]

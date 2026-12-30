@@ -1,0 +1,10 @@
+<resources>
+    <string name="profile_details_saved">Personal details saved. Your targets are unchanged.</string>
+    <string name="profile_heading">Profile</string>
+    <string name="profile_details">Personal details</string>
+    <string name="profile_kit">Equipment and time</string>
+    <string name="profile_connect">Connect an assistant</string>
+    <string name="profile_controls">Quiet hours and privacy</string>
+    <string name="profile_hidden">Hidden</string>
+    <string name="profile_export">Review export</string>
+</resources>

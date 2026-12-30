@@ -1,0 +1,97 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Localize the digits independently of invariant unit abbreviations and spoken scores. -->
+    <string name="tracking_whole_number" translatable="false">%1$d</string>
+    <string name="tracking_train">Train</string>
+    <string name="tracking_sessions">Sessions</string>
+    <string name="tracking_sets">Total Sets</string>
+    <string name="tracking_volume">Volume</string>
+    <string name="tracking_hypertrophy_badge">Hypertrophy &amp; PRs</string>
+    <string name="tracking_strength_title">Strength &amp; Overload</string>
+    <string name="tracking_strength_description">45–60 min • Auto RPE &amp; warm-ups</string>
+    <string name="tracking_conditioning_badge">Fat Loss &amp; Engine</string>
+    <string name="tracking_conditioning_title">Conditioning HIIT</string>
+    <string name="tracking_conditioning_description">20 min • Intervals, Tabata &amp; cardio</string>
+    <string name="tracking_recovery_badge">Active Recovery</string>
+    <string name="tracking_recovery_title">Mobility &amp; Core</string>
+    <string name="tracking_recovery_description">15 min • Joints, core &amp; recovery</string>
+    <string name="tracking_keep_workouts">Logged workouts will remain.</string>
+    <string name="tracking_keep_sets">Historical sets will remain.</string>
+    <string name="tracking_routine">routine %1$s</string>
+    <string name="tracking_custom_exercise">custom exercise %1$s</string>
+    <string name="tracking_share_workout_error">Could not share workout card: %1$s</string>
+    <string name="tracking_total_volume">VOLUME</string>
+    <string name="tracking_duration">DURATION</string>
+    <string name="tracking_total_sets">SETS</string>
+    <string name="tracking_estimate">EST. BURN</string>
+    <string name="tracking_duration_minutes">%1$d min</string>
+    <string name="tracking_estimated_calories">≈ %1$s kcal</string>
+    <string name="tracking_warmup">Warm-up</string>
+    <string name="tracking_heart_rate">" • %1$d bpm"</string>
+    <string name="tracking_estimated_burn">" • estimated %1$s kcal"</string>
+    <string name="tracking_estimated_max">1RM %1$s</string>
+    <string name="tracking_custom_group">Custom • %1$s</string>
+    <string name="tracking_fuel">Fuel</string>
+    <string name="tracking_diary">Diary</string>
+    <string name="tracking_recipes">Recipes</string>
+    <string name="tracking_collapse_hint">Tap to collapse coaching insights &amp; AI tools</string>
+    <string name="tracking_expand_hint">Adaptive TDEE, Macro Suggestions, Plate Scanner &amp; AI Planner</string>
+    <string name="tracking_collapse">Collapse insights</string>
+    <string name="tracking_expand">Expand insights</string>
+    <string name="tracking_vision_badge">Rynpace AI Vision</string>
+    <string name="tracking_vision_title">Scan Plate or Speak Meal</string>
+    <string name="tracking_vision_description">Snap a meal photo or describe it to auto-tag calories &amp; macros</string>
+    <string name="tracking_scan">Scan</string>
+    <string name="tracking_water_item">%1$d mL at %2$s</string>
+    <string name="tracking_yesterday">Yesterday</string>
+    <string name="tracking_collapse_slot">Collapse %1$s</string>
+    <string name="tracking_expand_slot">Expand %1$s</string>
+    <string name="tracking_edit_macros">Edit calories and macros of %1$s</string>
+    <string name="tracking_edit_serving">Edit serving size of %1$s</string>
+    <string name="tracking_remove_favorite">Remove %1$s from favorites</string>
+    <string name="tracking_add_favorite">Save %1$s to favorites</string>
+    <string name="tracking_protein">Protein</string>
+    <string name="tracking_carbs">Carbs</string>
+    <string name="tracking_fat">Fat</string>
+    <string name="tracking_goal">Goal</string>
+    <string name="tracking_eaten">Eaten</string>
+    <string name="tracking_estimated">Est. burn</string>
+    <string name="tracking_serving_preview">%1$s kcal • P %2$.1fg • C %3$.1fg • F %4$.1fg</string>
+    <string name="tracking_sleep">Sleep Quality</string>
+    <string name="tracking_energy">Energy Level</string>
+    <string name="tracking_soreness">Muscle Soreness (5 = very sore)</string>
+    <string name="tracking_stress">Stress (5 = high)</string>
+    <string name="tracking_today">Today</string>
+    <string name="tracking_overview">Overview</string>
+    <string name="tracking_recovery">Recovery</string>
+    <string name="tracking_hide_coaching">Collapse coaching and insights</string>
+    <string name="tracking_show_coaching">Expand coaching and insights</string>
+    <string name="tracking_lift">Ready to lift? Ask AI Coach to tailor today\'s session</string>
+    <string name="tracking_guest_meals">Log meals freely or set macro targets in Fuel whenever you\'re ready</string>
+    <string name="tracking_macro_tips">Great consistency! Tap for personalized recovery &amp; macro tips</string>
+    <string name="tracking_peak">Peak Readiness Tip</string>
+    <string name="tracking_nudge">AI Coach Nudge</string>
+    <string name="tracking_quick_oz">+8 oz Water</string>
+    <string name="tracking_quick_ml">+250 mL Water</string>
+    <string name="tracking_no_target">No target set</string>
+    <string name="tracking_sensor_active">Hardware step sensor active</string>
+    <string name="tracking_sensor_denied">Sensor access disabled — use manual logging or open App Settings</string>
+    <string name="tracking_sensor_optional">Optional live auto-tracking or log steps manually below</string>
+    <string name="tracking_sensor_manual">Manual &amp; Health Connect step tracking</string>
+    <string name="tracking_pending">Readiness score pending check-in</string>
+    <string name="tracking_estimated_diary">Estimated from recent diary records</string>
+    <string name="tracking_unlock">Log morning check-in or sync recent sleep to unlock</string>
+    <string name="tracking_clear_history">This also removes completion history. Review any linked reminders separately.</string>
+    <string name="tracking_protein_left">%1$dg protein left today — ask AI Coach for meal ideas</string>
+    <plurals name="tracking_kilocalories">
+        <item quantity="one">%1$d kilocalorie</item>
+        <item quantity="other">%1$d kilocalories</item>
+    </plurals>
+    <string name="tracking_calories">Calories: %1$s left, %2$d of %3$s consumed. Open Fuel.</string>
+    <string name="tracking_calories_guest">Calories: %1$s consumed. Tap to log.</string>
+    <string name="tracking_daily_percent">%1$s percent of daily target</string>
+    <string name="tracking_readiness">Readiness score: %1$s out of 100, %2$s</string>
+    <string name="tracking_check_in">Check-in logged • Sleep %1$d/5 • Energy %2$d/5</string>
+    <string name="tracking_habit">habit %1$s</string>
+    <string name="tracking_step_denied">Step sensor access not granted. Manual step logging remains available, or enable it in App Settings.</string>
+</resources>

@@ -1,0 +1,345 @@
+/* ============================================================================
+ * RYNPACE — Plasma Magenta & Forged Titanium Editorial Design System
+ * Bold architectural dark/light band rhythm inspired by editorial athletic clubs,
+ * built strictly from Rynpace's Color.kt tokens with WCAG AA+ contrast.
+ * ============================================================================ */
+
+:root {
+  color-scheme: dark light;
+
+  /* Rynpace Brand Palette (Color.kt) */
+  --plasma: #ff2a81;
+  --plasma-fill: #d80860;
+  --plasma-bright: #ff488e;
+  --plasma-light-ink: #c6065b;
+  --plasma-deep: #960039;
+  --plasma-container: #3a061b;
+
+  /* Telemetry Semantic Accents (purposeful data indicators only) */
+  --emerald: #49e2c1;
+  --emerald-light-ink: #006b4f;
+  --amber: #ffab64;
+  --ice: #6bcafa;
+
+  /* Forged Titanium Dark Surfaces */
+  --dark-canvas: #090a0e;
+  --dark-surface: #14151e;
+  --dark-surface-2: #17181f;
+  --dark-surface-3: #23252e;
+  --dark-border: #282c38;
+  --dark-border-strong: #373c4d;
+  --dark-ink: #f7f8fc;
+  --dark-muted: #b2b3bf;
+
+  /* Forged Chalk Light Surfaces */
+  --chalk-canvas: #f4f5f8;
+  --chalk-surface: #ffffff;
+  --chalk-surface-2: #e6e9f0;
+  --chalk-border: #d9dde6;
+  --chalk-ink: #14151e;
+  --chalk-muted: #555b6b;
+
+  /* Typography */
+  --font-display: 'Barlow Condensed', 'Impact', 'Arial Narrow', system-ui, sans-serif;
+  --font-sans: 'Plus Jakarta Sans', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  --font-mono: 'JetBrains Mono', ui-monospace, 'SFMono-Regular', Menlo, monospace;
+
+  /* Layout Rhythm */
+  --container-max: 1290px;
+  --gutter: clamp(18px, 4.5vw, 64px);
+  --section-pad: clamp(68px, 8vw, 116px);
+  --radius-sm: 4px;
+  --radius-md: 12px;
+  --radius-lg: 20px;
+
+  /* Motion */
+  --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html {
+  background: var(--dark-canvas);
+  color: var(--dark-ink);
+  font-family: var(--font-sans);
+  scroll-behavior: smooth;
+  accent-color: var(--plasma-fill);
+  -webkit-font-smoothing: antialiased;
+}
+
+body {
+  margin: 0;
+  background: var(--dark-canvas);
+  color: var(--dark-ink);
+  line-height: 1.6;
+  overflow-x: clip;
+}
+
+img {
+  max-width: 100%;
+  display: block;
+}
+
+a {
+  color: inherit;
+}
+
+:where(a, button, summary, [tabindex]):focus-visible {
+  outline: 3px solid var(--plasma);
+  outline-offset: 3px;
+}
+
+.band-light :where(a, button, summary, [tabindex]):focus-visible {
+  outline-color: var(--plasma-light-ink);
+}
+
+/* Skip Link */
+.skip-link:where(:not(:focus-within, :active)) {
+  position: absolute !important;
+  clip-path: inset(50%) !important;
+  overflow: hidden !important;
+  width: 1px !important;
+  height: 1px !important;
+  margin: -1px !important;
+  padding: 0 !important;
+  border: 0 !important;
+  white-space: nowrap !important;
+}
+
+.skip-link:focus-visible {
+  position: fixed;
+  top: 14px;
+  left: 14px;
+  z-index: 2000;
+  padding: 12px 18px;
+  background: var(--plasma-fill);
+  color: #ffffff;
+  font-weight: 700;
+  text-decoration: none;
+  border-radius: var(--radius-sm);
+}
+
+/* Shared Layout Primitives */
+.container {
+  width: 100%;
+  max-width: calc(var(--container-max) + var(--gutter) * 2);
+  margin-inline: auto;
+  padding-inline: var(--gutter);
+}
+
+.band-dark {
+  background: var(--dark-canvas);
+  color: var(--dark-ink);
+}
+
+.band-light {
+  background: var(--chalk-canvas);
+  color: var(--chalk-ink);
+}
+
+section[id] {
+  scroll-margin-top: 96px;
+}
+
+/* Eyebrow (ForgeGym signature dash + tracked mono label) */
+.eyebrow {
+  display: inline-flex;
+  align-items: center;
+  gap: 12px;
+  font-family: var(--font-mono);
+  font-size: 0.74rem;
+  font-weight: 700;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: var(--plasma-bright);
+  margin: 0 0 14px;
+}
+
+.eyebrow::before {
+  content: '';
+  width: 24px;
+  height: 2px;
+  background: var(--plasma);
+  flex-shrink: 0;
+}
+
+.band-light .eyebrow {
+  color: var(--plasma-light-ink);
+}
+
+.band-light .eyebrow::before {
+  background: var(--plasma-light-ink);
+}
+
+/* Section Header (Left stacked display H2 + Right intro copy) */
+.section-head {
+  display: grid;
+  grid-template-columns: minmax(0, 1.2fr) minmax(240px, 380px);
+  align-items: end;
+  gap: 24px 48px;
+  margin-bottom: clamp(36px, 5vw, 56px);
+  position: relative;
+}
+
+.section-title {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: clamp(2.8rem, 5.2vw, 4.5rem);
+  font-weight: 800;
+  line-height: 0.94;
+  letter-spacing: -0.015em;
+  text-transform: uppercase;
+}
+
+.section-lead {
+  margin: 0;
+  font-size: 0.98rem;
+  line-height: 1.6;
+  color: var(--dark-muted);
+}
+
+.band-light .section-lead {
+  color: var(--chalk-muted);
+}
+
+/* Buttons */
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  min-block-size: 50px;
+  padding: 13px 26px;
+  font-family: var(--font-mono);
+  font-size: 0.78rem;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  text-decoration: none;
+  border-radius: var(--radius-sm);
+  border: 1px solid transparent;
+  cursor: pointer;
+  transition: transform 0.22s var(--ease-out), background-color 0.2s ease, border-color 0.2s ease, color 0.2s ease;
+}
+
+.btn:hover {
+  transform: translateY(-2px);
+}
+
+.btn:active {
+  transform: translateY(0);
+}
+
+.btn-plasma {
+  background: var(--plasma-fill);
+  color: #ffffff;
+  border-color: var(--plasma-fill);
+}
+
+.btn-plasma:hover {
+  background: var(--plasma);
+  border-color: var(--plasma);
+}
+
+.btn-dark {
+  background: var(--dark-canvas);
+  color: var(--dark-ink);
+  border-color: var(--dark-canvas);
+}
+
+.btn-dark:hover {
+  background: var(--dark-surface-3);
+}
+
+.btn-outline {
+  background: transparent;
+  color: var(--dark-ink);
+  border-color: var(--dark-border-strong);
+}
+
+.btn-outline:hover {
+  border-color: var(--plasma);
+  color: #ffffff;
+}
+
+.btn-link-inline {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  min-block-size: 50px;
+  padding: 10px 6px;
+  font-family: var(--font-mono);
+  font-size: 0.78rem;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  text-decoration: none;
+  color: var(--dark-ink);
+  border-bottom: 1px solid var(--dark-border-strong);
+  transition: border-color 0.2s ease, color 0.2s ease, gap 0.2s var(--ease-out);
+}
+
+.btn-link-inline:hover {
+  color: var(--plasma-bright);
+  border-color: var(--plasma);
+  gap: 14px;
+}
+
+/* Hollow Display Text Stroke (ForgeGym signature motif) */
+.text-stroke {
+  color: transparent;
+  -webkit-text-stroke: 1.5px var(--dark-ink);
+  paint-order: stroke fill;
+}
+
+@supports not (-webkit-text-stroke: 1px white) {
+  .text-stroke {
+    color: var(--plasma-bright);
+  }
+}
+
+/* Subtle Scroll Reveal (Modern Web Guidance progressive enhancement) */
+@media (prefers-reduced-motion: no-preference) {
+  @supports ((animation-timeline: view()) and (animation-range: entry)) {
+    @keyframes reveal-up {
+      from {
+        opacity: 0.15;
+        transform: translateY(24px);
+      }
+      to {
+        opacity: 1;
+        transform: translateY(0);
+      }
+    }
+
+    .reveal {
+      animation: reveal-up linear both;
+      animation-timeline: view();
+      animation-range: entry 0% entry 28%;
+    }
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+
+@media (max-width: 900px) {
+  .section-head {
+    grid-template-columns: 1fr;
+    gap: 16px;
+  }
+}

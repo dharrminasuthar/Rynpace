@@ -1,0 +1,99 @@
+---
+const items = [
+  'ZERO ACCOUNTS',
+  '682 EXERCISE GUIDES',
+  '100% OFFLINE-FIRST',
+  'AES-GCM ENCRYPTED BACKUPS',
+  'HEALTH CONNECT READY',
+  'OPEN SOURCE AGPL-3.0',
+  '200% FONT TESTED',
+  'NO ADS EVER',
+];
+---
+
+<div class="marquee" role="region" aria-label="Rynpace core principles">
+  <div class="marquee-track">
+    <div class="marquee-group">
+      {items.map((text) => (
+        <span class="marquee-item">
+          {text}
+          <span class="dot" aria-hidden="true">•</span>
+        </span>
+      ))}
+    </div>
+    <div class="marquee-group" aria-hidden="true">
+      {items.map((text) => (
+        <span class="marquee-item">
+          {text}
+          <span class="dot">•</span>
+        </span>
+      ))}
+    </div>
+  </div>
+</div>
+
+<style>
+  .marquee {
+    background: var(--plasma-fill);
+    color: #ffffff;
+    overflow: hidden;
+    padding: 15px 0;
+    user-select: none;
+  }
+
+  .marquee-track {
+    display: flex;
+    width: max-content;
+    animation: ticker 34s linear infinite;
+  }
+
+  .marquee:hover .marquee-track {
+    animation-play-state: paused;
+  }
+
+  .marquee-group {
+    display: flex;
+    align-items: center;
+    flex-shrink: 0;
+  }
+
+  .marquee-item {
+    display: inline-flex;
+    align-items: center;
+    font-family: var(--font-display);
+    font-size: 1.3rem;
+    font-weight: 800;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    white-space: nowrap;
+  }
+
+  .dot {
+    margin-inline: 22px;
+    opacity: 0.72;
+  }
+
+  @keyframes ticker {
+    from {
+      transform: translateX(0);
+    }
+    to {
+      transform: translateX(-50%);
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .marquee-track {
+      animation: none;
+      flex-wrap: wrap;
+      width: 100%;
+      justify-content: center;
+      gap: 6px;
+      padding-inline: 16px;
+    }
+
+    .marquee-group[aria-hidden='true'] {
+      display: none;
+    }
+  }
+</style>

@@ -1,0 +1,384 @@
+---
+const capabilities = [
+  {
+    name: 'Workouts, Meals, Sleep & Photos',
+    local: 'Stored locally in app-private Room & DataStore files. Android cloud auto-backup is disabled.',
+    optional: 'Export password-encrypted AES-GCM backups or Family Packs only when you tap Export.',
+  },
+  {
+    name: 'Wearables & Health Connect',
+    local: 'Off by default. Manual step, sleep, and bodyweight tracking always runs offline.',
+    optional:
+      'Reads steps, sleep, HR, resting HR, and weight from Garmin, Samsung Health, Fitbit, Oura, or Google Fit. Writes only on export.',
+  },
+  {
+    name: '682-Exercise Form Library',
+    local: '49 core gym staple animations and rigs are bundled offline directly inside the APK.',
+    optional: 'Extra clips stream on demand (~150 KB each) from a pinned open-source commit and cache offline permanently.',
+  },
+  {
+    name: 'Barcode & Nutrition Lookup',
+    local: 'Manual logging, recipes, and favorites run 100% offline with zero camera permission.',
+    optional: 'On-device ML Kit barcode scan + optional Open Food Facts nutrition lookup.',
+  },
+  {
+    name: 'AI Coach & Local MCP Bridge',
+    local: 'Off by default; no subscription or API key required.',
+    optional:
+      'Bring your own API key, local Ollama server, or reviewed prompt handoff. Every suggested log requires explicit approval.',
+  },
+];
+---
+
+<section id="privacy" class="privacy-arch band-light">
+  <div class="container">
+    <div class="editorial-split">
+      <div class="editorial-copy">
+        <p class="eyebrow">Privacy Architecture</p>
+        <h2 class="section-title">Your Body Data Stays On Your Hardware</h2>
+        <p class="editorial-quote">
+          Most fitness apps lock your lift history behind monthly subscriptions and ad trackers. Rynpace keeps every
+          rep, macro, measurement, and progress photo <span class="accent-word">on-device first</span> — verifiable in
+          public AGPL-3.0 source code.
+        </p>
+
+        <div class="proof-strip">
+          <div class="proof-item">
+            <span class="proof-num">0</span>
+            <span class="proof-label">Analytics or Ad SDKs</span>
+          </div>
+          <div class="proof-item">
+            <span class="proof-num">9/9</span>
+            <span class="proof-label">Backup Domains Excluded</span>
+          </div>
+          <div class="proof-item">
+            <span class="proof-num">AES</span>
+            <span class="proof-label">Encrypted User Exports</span>
+          </div>
+        </div>
+
+        <a class="btn btn-dark" href="/privacy.html">Read Full Privacy Policy →</a>
+      </div>
+
+      <div class="editorial-visuals reveal">
+        <div class="portrait-frame">
+          <img
+            src="/images/athlete-portrait.jpg"
+            alt="Focused hybrid athlete wearing a sports watch in a minimalist dark concrete gym studio"
+            width="864"
+            height="1152"
+            loading="lazy"
+          />
+          <span class="float-badge badge-plasma">ZERO ACCOUNTS · ZERO ADS</span>
+          <span class="float-badge badge-chalk">AES-256-GCM BACKUPS</span>
+          <span class="float-badge badge-dark">★ AGPL-3.0 OPEN SOURCE</span>
+        </div>
+        <div class="plates-inset">
+          <img
+            src="/images/studio-plates.jpg"
+            alt="Matte black forged steel weight plates and knurled dumbbells in a dark studio"
+            width="1152"
+            height="864"
+            loading="lazy"
+          />
+        </div>
+      </div>
+    </div>
+
+    <div class="matrix-block">
+      <div class="table-wrap" tabindex="0" role="region" aria-labelledby="matrix-caption">
+        <table class="responsive-table" style="--col-2: 'Default (Offline)'; --col-3: 'Optional Integration';">
+          <caption id="matrix-caption">What stays on your phone vs. optional external integrations</caption>
+          <thead>
+            <tr>
+              <th scope="col">Capability</th>
+              <th scope="col">Default (Offline)</th>
+              <th scope="col">Optional Integration</th>
+            </tr>
+          </thead>
+          <tbody>
+            {capabilities.map((c) => (
+              <tr>
+                <th scope="row">{c.name}</th>
+                <td>{c.local}</td>
+                <td>{c.optional}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+</section>
+
+<style>
+  .privacy-arch {
+    padding-block: var(--section-pad);
+  }
+
+  .editorial-split {
+    display: grid;
+    grid-template-columns: minmax(0, 1.05fr) minmax(0, 0.95fr);
+    gap: clamp(32px, 5vw, 72px);
+    align-items: center;
+    margin-bottom: clamp(48px, 6vw, 76px);
+  }
+
+  .editorial-quote {
+    margin: 22px 0 30px;
+    font-size: clamp(1.06rem, 1.45vw, 1.24rem);
+    line-height: 1.65;
+    color: var(--chalk-muted);
+    max-width: 54ch;
+  }
+
+  .accent-word {
+    color: var(--plasma-light-ink);
+    font-weight: 700;
+  }
+
+  .proof-strip {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 16px;
+    padding: 20px 0;
+    margin-bottom: 30px;
+    border-top: 1px solid var(--chalk-border);
+    border-bottom: 1px solid var(--chalk-border);
+  }
+
+  .proof-item {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+  }
+
+  .proof-num {
+    font-family: var(--font-display);
+    font-size: 2.2rem;
+    font-weight: 800;
+    line-height: 1;
+    color: var(--plasma-light-ink);
+  }
+
+  .proof-label {
+    font-family: var(--font-mono);
+    font-size: 0.68rem;
+    font-weight: 700;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--chalk-muted);
+  }
+
+  .editorial-visuals {
+    position: relative;
+    padding-bottom: 44px;
+  }
+
+  .portrait-frame {
+    position: relative;
+    width: 86%;
+    margin-left: auto;
+    border-radius: var(--radius-sm);
+    overflow: visible;
+  }
+
+  .portrait-frame img {
+    width: 100%;
+    height: auto;
+    aspect-ratio: 4 / 5;
+    object-fit: cover;
+    border-radius: var(--radius-sm);
+    box-shadow: 0 24px 60px rgba(20, 21, 30, 0.22);
+  }
+
+  .plates-inset {
+    position: absolute;
+    left: 0;
+    bottom: 0;
+    width: 48%;
+    border: 4px solid var(--chalk-canvas);
+    border-radius: var(--radius-sm);
+    overflow: hidden;
+    box-shadow: 0 18px 42px rgba(20, 21, 30, 0.25);
+  }
+
+  .plates-inset img {
+    width: 100%;
+    height: auto;
+    aspect-ratio: 4 / 3;
+    object-fit: cover;
+  }
+
+  /* ForgeGym signature floating overlap badges */
+  .float-badge {
+    position: absolute;
+    font-family: var(--font-mono);
+    font-size: 0.68rem;
+    font-weight: 700;
+    letter-spacing: 0.11em;
+    text-transform: uppercase;
+    padding: 9px 14px;
+    border-radius: var(--radius-sm);
+    white-space: nowrap;
+    box-shadow: 0 14px 30px rgba(9, 10, 14, 0.28);
+  }
+
+  .badge-plasma {
+    top: 24px;
+    left: -28px;
+    background: var(--plasma-fill);
+    color: #ffffff;
+  }
+
+  .badge-chalk {
+    top: 46%;
+    right: -18px;
+    background: var(--chalk-surface);
+    color: var(--chalk-ink);
+    border: 1px solid var(--chalk-border);
+  }
+
+  .badge-dark {
+    bottom: 24px;
+    right: 16px;
+    background: var(--dark-canvas);
+    color: var(--dark-ink);
+    border: 1px solid var(--dark-border-strong);
+  }
+
+  /* Container-Query Responsive Table (Modern Web Guidance) */
+  .table-wrap {
+    overflow-x: auto;
+    max-inline-size: 100%;
+    container-type: inline-size;
+    background: var(--chalk-surface);
+    border: 1px solid var(--chalk-border);
+    border-radius: var(--radius-sm);
+  }
+
+  table {
+    width: 100%;
+    border-collapse: separate;
+    border-spacing: 0;
+    min-width: 600px;
+  }
+
+  caption {
+    text-align: left;
+    padding: 16px 20px;
+    font-family: var(--font-mono);
+    font-size: 0.78rem;
+    font-weight: 700;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--chalk-ink);
+    background: var(--chalk-surface);
+    border-bottom: 1px solid var(--chalk-border);
+  }
+
+  thead {
+    position: sticky;
+    inset-block-start: 0;
+    z-index: 1;
+  }
+
+  th,
+  td {
+    text-align: left;
+    padding: 15px 20px;
+    border-bottom: 1px solid var(--chalk-border);
+    vertical-align: top;
+    font-size: 0.92rem;
+    line-height: 1.55;
+  }
+
+  thead th {
+    background: var(--chalk-surface-2);
+    font-family: var(--font-mono);
+    font-size: 0.72rem;
+    font-weight: 700;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: var(--chalk-ink);
+  }
+
+  tbody th {
+    font-weight: 700;
+    color: var(--chalk-ink);
+    background: var(--chalk-surface);
+  }
+
+  tbody td {
+    color: var(--chalk-muted);
+  }
+
+  tr:last-child th,
+  tr:last-child td {
+    border-bottom: 0;
+  }
+
+  @container (width < 620px) {
+    table.responsive-table {
+      min-width: 0;
+    }
+
+    table.responsive-table,
+    table.responsive-table thead,
+    table.responsive-table tbody,
+    table.responsive-table tr,
+    table.responsive-table th,
+    table.responsive-table td {
+      display: block;
+    }
+
+    table.responsive-table thead {
+      display: none;
+    }
+
+    table.responsive-table tbody th {
+      background: var(--chalk-surface-2);
+    }
+
+    table.responsive-table td:nth-child(2)::before {
+      content: var(--col-2) ': ';
+      font-weight: 700;
+      color: var(--chalk-ink);
+    }
+
+    table.responsive-table td:nth-child(3)::before {
+      content: var(--col-3) ': ';
+      font-weight: 700;
+      color: var(--chalk-ink);
+    }
+  }
+
+  @media (max-width: 960px) {
+    .editorial-split {
+      grid-template-columns: 1fr;
+    }
+
+    .portrait-frame {
+      width: 100%;
+    }
+
+    .badge-plasma {
+      left: 12px;
+      top: 14px;
+    }
+
+    .badge-chalk {
+      right: 12px;
+      top: auto;
+      bottom: 68px;
+    }
+
+    .plates-inset {
+      display: none;
+    }
+
+    .editorial-visuals {
+      padding-bottom: 0;
+    }
+  }
+</style>

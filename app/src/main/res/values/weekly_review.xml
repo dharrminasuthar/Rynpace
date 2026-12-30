@@ -1,0 +1,45 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="weekly_badge_first_workout_title">Iron Starter</string>
+    <string name="weekly_badge_first_workout_subtitle">Log 1st workout</string>
+    <string name="weekly_badge_fuel_streak_title">Fuel Streak</string>
+    <string name="weekly_badge_fuel_streak_subtitle">3+ days logged</string>
+    <string name="weekly_badge_ten_k_steps_title">10K Mover</string>
+    <string name="weekly_badge_ten_k_steps_subtitle">10,000 steps today</string>
+    <string name="weekly_badge_hydration_hero_title">Hydration Hero</string>
+    <string name="weekly_badge_hydration_hero_subtitle">Hit daily water</string>
+    <string name="weekly_badge_habit_sweep_title">Clean Sweep</string>
+    <string name="weekly_badge_habit_sweep_subtitle">All habits done</string>
+    <string name="weekly_badge_pr_crusher_title">PR Crusher</string>
+    <string name="weekly_badge_pr_crusher_subtitle">Set a 1RM PR</string>
+    <string name="weekly_stat_workouts">Workouts</string>
+    <string name="weekly_stat_volume">Volume</string>
+    <string name="weekly_stat_calories">Avg kcal</string>
+    <string name="weekly_stat_weight">Weight</string>
+    <string name="weekly_earned">Earned</string>
+    <string name="weekly_locked">Not earned yet</string>
+    <string name="weekly_share_fallback">Consistent training and nutrition build lasting momentum.</string>
+    <string name="weekly_share_failure">Could not share weekly summary card.</string>
+    <string name="weekly_log_meals">Log meals in Fuel (or tap Copy Yesterday) to track daily calorie &amp; protein intake.</string>
+    <plurals name="weekly_guest_meals">
+        <item quantity="one">Logged %1$d day of meals averaging %2$d kcal and %3$d g protein. Configure targets in Fuel whenever you want goal-based coaching.</item>
+        <item quantity="other">Logged %1$d days of meals averaging %2$d kcal and %3$d g protein. Configure targets in Fuel whenever you want goal-based coaching.</item>
+    </plurals>
+    <string name="weekly_on_target">Average intake is %1$s kcal against a target of %2$s kcal.</string>
+    <string name="weekly_under_target">Averaging %1$s kcal under target. Add a balanced snack if training feels flat.</string>
+    <string name="weekly_over_target">Averaging %1$s kcal above target. Try reducing liquid calories or evening snacks.</string>
+    <string name="weekly_low_protein">Protein averages %1$s g/day, about %2$s g below target. Add lean protein or Greek yogurt.</string>
+    <string name="weekly_protein_goal">Protein averages %1$s g/day against your %2$s g goal.</string>
+    <plurals name="weekly_session_momentum">
+        <item quantity="one">You logged %1$d session this week. Prioritize sleep and recovery.</item>
+        <item quantity="other">You logged %1$d sessions this week. Prioritize sleep and recovery.</item>
+    </plurals>
+    <plurals name="weekly_session_progress">
+        <item quantity="one">%1$d workout logged in 7 days. Plan another session to build consistency.</item>
+        <item quantity="other">%1$d workouts logged in 7 days. Plan another session to build consistency.</item>
+    </plurals>
+    <string name="weekly_one_workout">1 workout logged this week. Schedule a quick 30-minute session in Train to build a routine.</string>
+    <string name="weekly_no_workouts">No workouts logged yet this week. Start a preset routine in Train.</string>
+    <string name="weekly_weight_up">Your recorded weight increased by %1$s over the last 7 days.</string>
+    <string name="weekly_weight_down">Your recorded weight decreased by %1$s over the last 7 days.</string>
+</resources>

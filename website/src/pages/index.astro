@@ -1,0 +1,36 @@
+---
+import Layout from '../layouts/Layout.astro';
+import Navbar from '../components/Navbar.astro';
+import Hero from '../components/Hero.astro';
+import MetricsStrip from '../components/MetricsStrip.astro';
+import MarqueeTicker from '../components/MarqueeTicker.astro';
+import CorePillars from '../components/CorePillars.astro';
+import InsideAppGallery from '../components/InsideAppGallery.astro';
+import DailyWorkflowTabs from '../components/DailyWorkflowTabs.astro';
+import PrivacyArchitecture from '../components/PrivacyArchitecture.astro';
+import InstallEditions from '../components/InstallEditions.astro';
+import OnboardingAndFaq from '../components/OnboardingAndFaq.astro';
+import FinalCta from '../components/FinalCta.astro';
+import Footer from '../components/Footer.astro';
+---
+
+<Layout
+  title="Rynpace 1.0.0 for Android | Offline-First Fitness, 682 Exercise Guides & Nutrition"
+  description="Rynpace 1.0.0 is a free, open-source (AGPL-3.0) offline-first Android fitness, strength, nutrition, and recovery tracker with 682 exercise form guides, encrypted backups, and zero accounts."
+  canonicalPath="/"
+>
+  <Navbar activePage="home" />
+  <main>
+    <Hero />
+    <MetricsStrip />
+    <MarqueeTicker />
+    <CorePillars />
+    <InsideAppGallery />
+    <DailyWorkflowTabs />
+    <PrivacyArchitecture />
+    <InstallEditions />
+    <OnboardingAndFaq />
+    <FinalCta />
+  </main>
+  <Footer />
+</Layout>

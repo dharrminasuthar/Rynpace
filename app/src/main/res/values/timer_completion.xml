@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="timer_complete">Rest complete</string>
+    <string name="timer_complete_exercise">Rest complete · %1$s</string>
+    <string name="timer_dismiss">Dismiss</string>
+    <string name="timer_next_set">Rest complete. Start your next set</string>
+    <string name="timer_next_exercise">Rest over. Ready for %1$s</string>
+    <string name="timer_interval_voice">%1$s complete. Great job.</string>
+</resources>

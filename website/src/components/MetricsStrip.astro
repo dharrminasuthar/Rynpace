@@ -1,0 +1,88 @@
+---
+const metrics = [
+  { value: '682', suffix: '+', label: 'EXERCISES & FORM GUIDES' },
+  { value: '49', suffix: '', label: 'OFFLINE-BUNDLED STAPLES' },
+  { value: '0', suffix: '', label: 'ADS · ACCOUNTS · TRACKERS' },
+  { value: '10–17', suffix: '', label: 'ANDROID VERSIONS (API 29+)' },
+];
+---
+
+<section class="metrics-strip band-dark" aria-label="Key platform metrics">
+  <div class="metrics-grid">
+    {metrics.map((m) => (
+      <div class="metric-cell">
+        <div class="metric-value">
+          <span class="num">{m.value}</span>
+          {m.suffix && <span class="suffix">{m.suffix}</span>}
+        </div>
+        <div class="metric-label">{m.label}</div>
+      </div>
+    ))}
+  </div>
+</section>
+
+<style>
+  .metrics-strip {
+    border-bottom: 1px solid var(--dark-border);
+  }
+
+  .metrics-grid {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+
+  .metric-cell {
+    padding: 28px 24px;
+    text-align: center;
+    border-right: 1px solid var(--dark-border);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+  }
+
+  .metric-cell:last-child {
+    border-right: 0;
+  }
+
+  .metric-value {
+    font-family: var(--font-display);
+    font-size: clamp(2.1rem, 3.4vw, 3rem);
+    font-weight: 800;
+    line-height: 1;
+    letter-spacing: 0.01em;
+  }
+
+  .num {
+    color: var(--plasma);
+  }
+
+  .suffix {
+    color: var(--dark-ink);
+  }
+
+  .metric-label {
+    font-family: var(--font-mono);
+    font-size: 0.68rem;
+    font-weight: 700;
+    letter-spacing: 0.14em;
+    color: var(--dark-muted);
+    text-transform: uppercase;
+  }
+
+  @media (max-width: 820px) {
+    .metrics-grid {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    .metric-cell:nth-child(2) {
+      border-right: 0;
+    }
+
+    .metric-cell:nth-child(1),
+    .metric-cell:nth-child(2) {
+      border-bottom: 1px solid var(--dark-border);
+    }
+  }
+</style>

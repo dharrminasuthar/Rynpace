@@ -1,0 +1,126 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="wellness_48h_load_fresh">48h Load: Fresh</string>
+    <string name="wellness_access_partially_denied">Access partially denied</string>
+    <string name="wellness_active_recovery">ACTIVE RECOVERY</string>
+    <plurals name="wellness_all_permissions">
+        <item quantity="one">Granted %1$d permission. Syncing wearable data…</item>
+        <item quantity="other">Granted all %1$d permissions. Syncing wearable data…</item>
+    </plurals>
+    <string name="wellness_check_health_connect_access_and_try">Check Health Connect access and try syncing again.</string>
+    <string name="wellness_check_how_you_feel_before_training">Check how you feel before training</string>
+    <string name="wellness_check_in_needed">CHECK-IN NEEDED</string>
+    <string name="wellness_complete_a_10_second_morning_check">Complete a 10-second morning check-in or sync recent sleep to unlock your personalized training verdict.</string>
+    <string name="wellness_connected_to_health_connect_no_wearable">Connected to Health Connect — no wearable records found for today.</string>
+    <string name="wellness_could_not_launch_health_connect_permissions">Could not launch Health Connect permissions. Open Health Connect settings and try again.</string>
+    <string name="wellness_could_not_open_the_health_connect">Could not open the Health Connect permission dialog on this device. Open Health Connect manually to grant access.</string>
+    <string name="wellness_could_not_write_to_health_connect">Could not write to Health Connect. %1$s</string>
+    <string name="wellness_deload_mobility_steps">Deload, Mobility &amp; Steps</string>
+    <string name="wellness_estimate_for">Estimate for %1$s.</string>
+    <plurals name="wellness_exported_count">
+        <item quantity="one">Exported %1$d record to Health Connect.</item>
+        <item quantity="other">Exported %1$d records to Health Connect.</item>
+    </plurals>
+    <string name="wellness_exported_to_health_connect">Exported to Health Connect</string>
+    <string name="wellness_fatigue_is_elevated_swap_heavy_top">Fatigue is elevated. Swap heavy top sets for mobility work, zone-2 walking, hydration, and early sleep.</string>
+    <string name="wellness_from_health_connect">From Health Connect.</string>
+    <string name="wellness_from_the_diary">From the diary.</string>
+    <string name="wellness_grant_steps_or_weight_write_permissions">Grant Steps or Weight write permissions in Health Connect to push today\'s logs.</string>
+    <string name="wellness_grant_write_access_for_the_logged">Grant write access for the logged metric type in Health Connect.</string>
+    <plurals name="wellness_granted">
+        <item quantity="one">Granted %2$d of %1$d permission. Syncing permitted metrics…</item>
+        <item quantity="other">Granted %2$d of %1$d permissions. Syncing permitted metrics…</item>
+    </plurals>
+    <string name="wellness_green_light">GREEN LIGHT</string>
+    <string name="wellness_health_connect_access_revoked">Health Connect access revoked</string>
+    <string name="wellness_health_connect_connected">Health Connect connected</string>
+    <string name="wellness_health_connect_is_not_supported_or">Health Connect is not supported or installed on this device. Manual tracking in Rynpace remains fully available.</string>
+    <string name="wellness_health_connect_permissions_are_not_granted">Health Connect permissions are not granted or were revoked. Tap Connect Health Connect to grant access.</string>
+    <string name="wellness_health_connect_permissions_were_not_granted">Health Connect permissions were not granted. Manual tracking in Rynpace remains fully available.</string>
+    <string name="wellness_health_connect_permissions_were_revoked_in">Health Connect permissions were revoked in system settings. Reconnect to resume syncing.</string>
+    <string name="wellness_health_connect_read_error">Health Connect read error</string>
+    <string name="wellness_health_connect_sync_failed">Health Connect sync failed — %1$s.</string>
+    <string name="wellness_sync_failed_title">Health Connect sync failed</string>
+    <string name="wellness_health_connect_sync_incomplete">Health Connect sync incomplete — %1$s.</string>
+    <string name="wellness_health_connect_unavailable">Health Connect unavailable</string>
+    <string name="wellness_health_connect_update_required">Health Connect update required</string>
+    <string name="wellness_heart_rate">Heart Rate</string>
+    <string name="wellness_hours_asleep">%1$.1f h sleep</string>
+    <string name="wellness_hours_nap">%1$.1f h nap</string>
+    <string name="wellness_if_you_feel_well_during_warm">If you feel well during warm-up, consider a gradual increase. Stop if you feel pain.</string>
+    <string name="wellness_limited_data">LIMITED DATA</string>
+    <plurals name="wellness_load_heavy">
+        <item quantity="one">2-day load: Heavy (%1$d set)</item>
+        <item quantity="other">2-day load: Heavy (%1$d sets)</item>
+    </plurals>
+    <plurals name="wellness_load_light">
+        <item quantity="one">2-day load: Light (%1$d set)</item>
+        <item quantity="other">2-day load: Light (%1$d sets)</item>
+    </plurals>
+    <plurals name="wellness_load_mod">
+        <item quantity="one">2-day load: Mod (%1$d set)</item>
+        <item quantity="other">2-day load: Mod (%1$d sets)</item>
+    </plurals>
+    <string name="wellness_log_recovery_to_unlock_readiness">Log Recovery to Unlock Readiness</string>
+    <string name="wellness_logged_water_is_an_incomplete_measure">Logged water is an incomplete measure of hydration. This estimate does not assess injury or illness.</string>
+    <string name="wellness_missing_workouts_can_understate_fatigue">Missing workouts can understate fatigue.</string>
+    <string name="wellness_moderate_load_rpe_7_8">Moderate Load (RPE 7–8)</string>
+    <string name="wellness_no_check_in_today">No check-in today.</string>
+    <string name="wellness_no_health_connect_permission_handler_was">No Health Connect permission handler was found on this device. Install or enable Health Connect to connect.</string>
+    <string name="wellness_no_hydration_target">No hydration target.</string>
+    <string name="wellness_no_local_steps_or_body_weight">No local steps or body weight entries logged for today yet.</string>
+    <string name="wellness_no_recent_sleep_record">No recent sleep record.</string>
+    <string name="wellness_no_sets_logged">No sets logged</string>
+    <string name="wellness_no_sleep_or_morning_check_in">No sleep or morning check-in recorded yet. Complete a 10-second check-in or sync last night\'s sleep before pushing top-set PRs.</string>
+    <string name="wellness_no_water_logged_today">No water logged today.</string>
+    <string name="wellness_nothing_to_push_yet">Nothing to push yet</string>
+    <plurals name="wellness_partial_count">
+        <item quantity="one">Exported %1$d record. %2$s</item>
+        <item quantity="other">Exported %1$d records. %2$s</item>
+    </plurals>
+    <string name="wellness_partial_export_to_health_connect">Partial export to Health Connect</string>
+    <string name="wellness_partial_health_connect_access">Partial Health Connect access</string>
+    <string name="wellness_partial_sync_complete">Partial sync complete</string>
+    <string name="wellness_permission_dialog_unavailable">Permission dialog unavailable</string>
+    <string name="wellness_permissions_needed">Permissions needed: %1$s</string>
+    <string name="wellness_permissions_not_granted">Permissions not granted</string>
+    <string name="wellness_permissions_required">Permissions required</string>
+    <string name="wellness_push_to_health_connect_failed">Push to Health Connect failed</string>
+    <string name="wellness_read_issues">Read issues: %1$s</string>
+    <string name="wellness_recovery_signals_look_favorable">Recovery signals look favorable</string>
+    <string name="wellness_resting_bpm">%1$d bpm resting HR</string>
+    <string name="wellness_resting_hr">Resting HR</string>
+    <string name="wellness_resting_hr_permission_not_granted">Resting HR permission not granted</string>
+    <string name="wellness_sleep">Sleep</string>
+    <string name="wellness_sleep_rating">Sleep: %1$d/5</string>
+    <string name="wellness_sleep_and_naps">%1$.1f h sleep + %2$.1f h naps (%3$.1f h in 24 h)</string>
+    <string name="wellness_sleep_from">Sleep from %1$s.</string>
+    <string name="wellness_sleep_hours">Sleep: %1$.1fh</string>
+    <string name="wellness_sleep_missing">Sleep: Missing</string>
+    <string name="wellness_sleep_records_disagree_by_at_least">Sleep records disagree by at least one hour. The diary entry was used.</string>
+    <string name="wellness_solid_baseline_readiness_stick_to_planned">Solid baseline readiness. Stick to planned working volume and keep 2–3 reps in reserve.</string>
+    <string name="wellness_steps">Steps</string>
+    <plurals name="wellness_steps_count">
+        <item quantity="one">%1$d step</item>
+        <item quantity="other">%1$d steps</item>
+    </plurals>
+    <string name="wellness_steps_write_failed_check_permissions_and">Steps write failed. Check permissions and try again.</string>
+    <string name="wellness_sync_complete">Sync complete</string>
+    <string name="wellness_synced_from_health_connect">Synced from Health Connect: %1$s</string>
+    <string name="wellness_sync_with_issues">Synced from Health Connect: %1$s (%2$s)</string>
+    <string name="wellness_this_estimate_uses_incomplete_or_conflicting">This estimate uses incomplete or conflicting records. Start gently and reassess before increasing effort.</string>
+    <string name="wellness_check_in_weight">Today’s check-in counts for 72% of the score.</string>
+    <string name="wellness_train_smart">TRAIN SMART</string>
+    <string name="wellness_up_to_date_no_new_records">Up to date — no new records</string>
+    <string name="wellness_update_or_install_the_health_connect">Update or install the Health Connect provider from Google Play to enable wearable sync.</string>
+    <string name="wellness_water">Water: —</string>
+    <string name="wellness_water_ml">Water: %1$d mL</string>
+    <string name="wellness_water_percent">Water: %1$d%%</string>
+    <string name="wellness_weight">Weight</string>
+    <string name="wellness_weight_write_failed_check_permissions_and">Weight write failed. Check permissions and try again.</string>
+    <plurals name="wellness_working_sets">
+        <item quantity="one">%1$d completed working set logged from %2$s through %3$s.</item>
+        <item quantity="other">%1$d completed working sets logged from %2$s through %3$s.</item>
+    </plurals>
+    <string name="wellness_write_permissions_required">Write permissions required</string>
+</resources>

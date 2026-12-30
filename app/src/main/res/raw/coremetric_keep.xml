@@ -1,0 +1,4 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Retain the licenses of the embedded font families in optimized APKs. -->
+<resources xmlns:tools="http://schemas.android.com/tools"
+    tools:keep="@raw/jetbrains_mono_license,@raw/outfit_license,@raw/plus_jakarta_sans_license" />

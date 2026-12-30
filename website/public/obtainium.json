@@ -1,0 +1,8 @@
+{
+  "id": "app.rynpace.github",
+  "url": "https://github.com/dharrminasuthar/Rynpace",
+  "author": "Rynpace",
+  "name": "Rynpace",
+  "preferredApkIndex": 0,
+  "additionalSettings": "{\"includePrereleases\":false,\"fallbackToOlderReleases\":true,\"filterReleaseTitlesByRegEx\":\"\",\"filterReleaseNotesByRegEx\":\"\",\"verifyLatestTag\":true,\"dontSortReleasesList\":false,\"useLatestAssetDateAsReleaseDate\":false,\"releaseTitleAsVersion\":false,\"trackOnly\":false,\"versionExtractionRegEx\":\"\",\"matchGroupToUse\":\"\",\"versionDetection\":true,\"releaseDateAsVersion\":false,\"useVersionCodeAsOSVersion\":false,\"apkFilterRegEx\":\"Rynpace-.*\\\\.apk$\",\"invertApkFilter\":false,\"autoApkFilterByArch\":true,\"appName\":\"Rynpace\",\"exemptFromBackgroundUpdates\":false,\"skipUpdateNotifications\":false,\"about\":\"Offline-first Android fitness, workout, nutrition, and recovery tracker.\"}"
+}

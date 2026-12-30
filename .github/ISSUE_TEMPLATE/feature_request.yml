@@ -1,0 +1,25 @@
+name: Feature Request
+description: Propose a new feature or UX improvement for Rynpace
+labels: ["enhancement"]
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: User problem or workflow gap
+      description: Describe the tracking, workout, nutrition, accessibility, or privacy problem this solves.
+    validations:
+      required: true
+  - type: textarea
+    id: proposal
+    attributes:
+      label: Proposed solution
+      description: Describe how it should work offline-first without requiring an account or cloud service.
+    validations:
+      required: true
+  - type: checkboxes
+    id: constraints
+    attributes:
+      label: Design Alignment
+      options:
+        - label: Works offline or degrades gracefully when optional integrations are disconnected
+        - label: Respects Light/Dark themes, TalkBack semantics, and 200% font scaling

@@ -1,0 +1,11 @@
+<resources>
+    <string name="verify_private_copy">Verify without restoring</string>
+    <string name="verifying_private_copy">Verifying a private copy…</string>
+    <string name="verification_partial">Partial check</string>
+    <string name="verification_complete">Verified in temporary storage</string>
+    <string name="verification_settings">Settings checked</string>
+    <string name="verification_no_settings">No settings included</string>
+    <string name="verification_counts">%1$s\nRecords %2$d · Verified photos %3$d · Unavailable photos %4$d\n%5$s. Your diary is unchanged.</string>
+    <string name="verification_space">More free storage is needed to verify this file.</string>
+    <string name="verification_failed">Verification failed. Check the file and free storage before restoring.</string>
+</resources>
