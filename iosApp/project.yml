@@ -23,6 +23,7 @@ targets:
       base:
         PRODUCT_NAME: Rynpace
         PRODUCT_BUNDLE_IDENTIFIER: app.rynpace.ios
+        "EXCLUDED_ARCHS[sdk=iphonesimulator*]": x86_64
         GENERATE_INFOPLIST_FILE: YES
         INFOPLIST_KEY_CFBundleDisplayName: Rynpace
         INFOPLIST_KEY_UIApplicationSceneManifest_Generation: YES
