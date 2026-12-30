@@ -5,6 +5,7 @@ on:
     branches: [main]
     paths:
       - 'shared/**'
+      - 'shared-ui/**'
       - 'iosApp/**'
       - 'gradle/**'
       - 'settings.gradle.kts'
@@ -14,6 +15,7 @@ on:
     branches: [main]
     paths:
       - 'shared/**'
+      - 'shared-ui/**'
       - 'iosApp/**'
       - 'gradle/**'
       - 'settings.gradle.kts'
@@ -36,7 +38,7 @@ concurrency:
 jobs:
   ios-kmp:
     runs-on: macos-15
-    timeout-minutes: 35
+    timeout-minutes: 40
     steps:
       - name: Checkout
         uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4
@@ -56,17 +58,17 @@ jobs:
             ~/.gradle/wrapper/dists
             ~/.gradle/caches/modules-2/files-2.1
             ~/.konan
-          key: kmp-ios-${{ runner.os }}-${{ hashFiles('gradle/libs.versions.toml', 'gradle/wrapper/gradle-wrapper.properties', 'shared/build.gradle.kts') }}
+          key: kmp-ios-${{ runner.os }}-${{ hashFiles('gradle/libs.versions.toml', 'gradle/wrapper/gradle-wrapper.properties', 'shared/build.gradle.kts', 'shared-ui/build.gradle.kts') }}
 
       - name: Install XcodeGen
         run: brew install xcodegen
 
-      - name: Run shared KMP unit tests (JVM + iOS Simulator)
+      - name: Run shared KMP tests & link Compose Multiplatform iOS framework
         run: |
           bash gradlew --no-configuration-cache --max-workers=2 \
             :shared:jvmTest \
             :shared:iosSimulatorArm64Test \
-            :shared:linkDebugFrameworkIosSimulatorArm64
+            :shared-ui:linkDebugFrameworkIosSimulatorArm64
 
       - name: Generate Xcode project and build iOS Simulator app
         working-directory: iosApp
@@ -87,7 +89,7 @@ jobs:
       - name: Build unsigned iOS device IPA (for AltStore / SideStore / Sideloadly)
         if: github.event_name == 'workflow_dispatch' && inputs.package_unsigned_ipa
         run: |
-          bash gradlew --no-configuration-cache --max-workers=2 :shared:linkReleaseFrameworkIosArm64
+          bash gradlew --no-configuration-cache --max-workers=2 :shared-ui:linkReleaseFrameworkIosArm64
           cd iosApp
           xcodebuild \
             -project Rynpace.xcodeproj \
@@ -95,6 +97,7 @@ jobs:
             -sdk iphoneos \
             -destination 'generic/platform=iOS' \
             -configuration Release \
+            ARCHS=arm64 \
             KOTLIN_IOS_TARGET=iosArm64 \
             KOTLIN_BUILD_CONFIG=release \
             CODE_SIGNING_ALLOWED=NO \

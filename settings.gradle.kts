@@ -25,4 +25,5 @@ dependencyResolutionManagement {
 rootProject.name = "Rynpace"
 
 include(":shared")
+include(":shared-ui")
 include(":app")
