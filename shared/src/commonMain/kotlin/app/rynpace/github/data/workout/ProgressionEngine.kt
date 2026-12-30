@@ -602,7 +602,7 @@ object ProgressionEngine {
         val total = secondsPerUnit.roundToInt().coerceAtLeast(0)
         val mins = total / 60
         val secs = total % 60
-        return "%d:%02d".format(mins, secs)
+        return "$mins:${secs.toString().padStart(2, '0')}"
     }
 
     private fun formatClock(totalSeconds: Int): String {
@@ -610,7 +610,11 @@ object ProgressionEngine {
         val h = s / 3600
         val m = (s % 3600) / 60
         val rem = s % 60
-        return if (h > 0) "%d:%02d:%02d".format(h, m, rem) else "%d:%02d".format(m, rem)
+        return if (h > 0) {
+            "$h:${m.toString().padStart(2, '0')}:${rem.toString().padStart(2, '0')}"
+        } else {
+            "$m:${rem.toString().padStart(2, '0')}"
+        }
     }
 
     private fun round1(v: Double): Double = (v * 10.0).roundToInt() / 10.0
