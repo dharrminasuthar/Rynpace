@@ -11,8 +11,9 @@ No accounts. No subscriptions. No tracking. Your health data stays on your devic
 [![Release](https://img.shields.io/badge/Release-v1.0.0-11131A?style=flat-square)](https://github.com/dharrminasuthar/Rynpace/releases/latest)
 [![Android](https://img.shields.io/badge/Android-10%E2%80%9317%20(API%2029%E2%80%9337)-3DDC84?style=flat-square&logo=android&logoColor=white)](#build-from-source)
 [![License](https://img.shields.io/badge/License-AGPL--3.0%20%2B%20CLA-blue?style=flat-square)](LICENSE)
+[![Buy Me a Coffee](https://img.shields.io/badge/Support-Buy%20Me%20a%20Coffee-FFDD00?style=flat-square&logo=buy-me-a-coffee&logoColor=black)](https://buymeacoffee.com/Rynpace)
 
-[Website](https://rynpace.pages.dev) · [Download APK](https://github.com/dharrminasuthar/Rynpace/releases/latest) · [Privacy Policy](https://rynpace.pages.dev/privacy) · [Obtainium Config](https://rynpace.pages.dev/obtainium.json)
+[Website](https://rynpace.pages.dev) · [Download APK](https://github.com/dharrminasuthar/Rynpace/releases/latest) · [Privacy Policy](https://rynpace.pages.dev/privacy) · [Obtainium Config](https://rynpace.pages.dev/obtainium.json) · [Donate](https://buymeacoffee.com/Rynpace)
 
 </div>
 
@@ -193,6 +194,14 @@ npm run build  # static build into website/dist/
 ├── PRIVACY.md               # Complete offline-first Privacy Policy
 └── SECURITY.md              # Security model & vulnerability reporting policy
 ```
+
+---
+
+## Support Rynpace
+
+Rynpace is built to stay free, offline-first, ad-free, and subscription-free. If the app helps your training or nutrition routine and you'd like to support ongoing development, donations are greatly appreciated:
+
+[![Buy Me a Coffee](https://img.shields.io/badge/Buy%20Me%20a%20Coffee-buymeacoffee.com%2FRynpace-FFDD00?style=for-the-badge&logo=buy-me-a-coffee&logoColor=black)](https://buymeacoffee.com/Rynpace)
 
 ---
 
