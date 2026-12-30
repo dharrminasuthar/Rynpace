@@ -43,9 +43,11 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import app.rynpace.github.data.workout.ProgressionEngine
 import app.rynpace.github.shared.RynpaceSharedApi
+import app.rynpace.github.shared.platform.RynpacePlatformBridge
 import app.rynpace.github.shared.store.RynpaceDiaryState
 import app.rynpace.github.shared.store.RynpaceDiaryStore
 import app.rynpace.github.shared.store.SharedExerciseCatalog
+import app.rynpace.github.sharedui.components.Interactive3DAnatomyCard
 import app.rynpace.github.sharedui.theme.LocalRynpaceColors
 import kotlinx.coroutines.delay
 import kotlin.math.roundToInt
@@ -96,6 +98,15 @@ fun TrainTab(
             }
         }
 
+        // Interactive 360-degree Muscle Anatomy & Rep Tempo Viewer
+        item {
+            Interactive3DAnatomyCard(
+                exerciseName = selectedExercise.name,
+                primaryMuscleLabel = selectedExercise.primaryMuscles.firstOrNull() ?: selectedExercise.split,
+                formCue = selectedExercise.formCue,
+            )
+        }
+
         // Active Set Logger + Live 1RM + Plate Loader
         item {
             RynpaceCard {
@@ -122,10 +133,7 @@ fun TrainTab(
                         )
                     }
                 }
-                Spacer(Modifier.height(6.dp))
-                Text(selectedExercise.formCue, fontSize = 12.sp, color = c.inkSecondary)
-
-                Spacer(Modifier.height(14.dp))
+                Spacer(Modifier.height(10.dp))
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.spacedBy(10.dp),
@@ -386,9 +394,13 @@ fun StatsTab(
 fun SettingsTab(
     state: RynpaceDiaryState,
     store: RynpaceDiaryStore,
+    bridge: RynpacePlatformBridge,
+    onLockNow: () -> Unit,
 ) {
     val c = LocalRynpaceColors.current
     var backupPreview by remember { mutableStateOf<String?>(null) }
+    var bridgeStatus by remember { mutableStateOf<String?>(null) }
+    val caps = bridge.capabilities
 
     LazyColumn(
         modifier = Modifier.fillMaxSize().background(c.canvas),
@@ -409,7 +421,7 @@ fun SettingsTab(
                     horizontalArrangement = Arrangement.SpaceBetween,
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    Column {
+                    Column(modifier = Modifier.weight(1f)) {
                         Text("Dark Theme (Forged Titanium)", fontWeight = FontWeight.Bold, color = c.inkPrimary)
                         Text("Switch between Dark and Forged Chalk Light", fontSize = 12.sp, color = c.inkSecondary)
                     }
@@ -421,11 +433,77 @@ fun SettingsTab(
                     horizontalArrangement = Arrangement.SpaceBetween,
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    Column {
+                    Column(modifier = Modifier.weight(1f)) {
                         Text("Use Pounds (lb)", fontWeight = FontWeight.Bold, color = c.inkPrimary)
                         Text("Currently displaying ${state.weightUnit.label}", fontSize = 12.sp, color = c.inkSecondary)
                     }
                     Switch(checked = state.usePounds, onCheckedChange = { store.setUsePounds(it) })
+                }
+            }
+        }
+
+        // Apple Health / Health Sync + Biometric Vault Security Card
+        item {
+            RynpaceCard {
+                Text("Native Device Bridges", fontWeight = FontWeight.Bold, color = c.inkPrimary)
+                Spacer(Modifier.height(4.dp))
+                Text(caps.platformLabel, fontSize = 12.sp, color = c.plasma, fontWeight = FontWeight.SemiBold)
+                Spacer(Modifier.height(10.dp))
+
+                Row(
+                    modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Column(modifier = Modifier.weight(1f)) {
+                        Text("Vault Biometric Lock", fontWeight = FontWeight.Bold, color = c.inkPrimary)
+                        Text("Protect local records with Face ID / Touch ID / Passcode", fontSize = 12.sp, color = c.inkSecondary)
+                    }
+                    Switch(
+                        checked = state.vaultLockEnabled,
+                        onCheckedChange = { desired ->
+                            bridge.authenticateVault(
+                                if (desired) "Enable Rynpace Vault Lock" else "Disable Rynpace Vault Lock",
+                            ) { outcome ->
+                                if (outcome.authenticated) {
+                                    store.setVaultLockEnabled(desired)
+                                    bridge.saveVaultSecret("vault_lock_marker", if (desired) "enabled" else "disabled")
+                                    bridgeStatus = "${outcome.biometryLabel}: Vault lock ${if (desired) "enabled" else "disabled"}."
+                                } else {
+                                    bridgeStatus = outcome.message
+                                }
+                            }
+                        },
+                    )
+                }
+
+                Spacer(Modifier.height(8.dp))
+                Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                    OutlinedButton(
+                        onClick = {
+                            bridge.requestHealthSync { summary ->
+                                store.applyHealthSync(summary)
+                                bridgeStatus = summary.statusMessage
+                            }
+                        },
+                        modifier = Modifier.weight(1f).heightIn(min = 48.dp),
+                        border = BorderStroke(1.dp, c.border),
+                    ) {
+                        Text("Sync Health", color = c.inkPrimary, fontSize = 12.sp, fontWeight = FontWeight.Bold)
+                    }
+                    if (state.vaultLockEnabled) {
+                        OutlinedButton(
+                            onClick = onLockNow,
+                            modifier = Modifier.weight(1f).heightIn(min = 48.dp),
+                            border = BorderStroke(1.dp, c.plasma.copy(alpha = 0.6f)),
+                        ) {
+                            Text("Lock Now", color = c.plasma, fontSize = 12.sp, fontWeight = FontWeight.Bold)
+                        }
+                    }
+                }
+                bridgeStatus?.let { msg ->
+                    Spacer(Modifier.height(8.dp))
+                    Text(msg, fontSize = 12.sp, color = c.proteinInk, fontWeight = FontWeight.SemiBold)
                 }
             }
         }

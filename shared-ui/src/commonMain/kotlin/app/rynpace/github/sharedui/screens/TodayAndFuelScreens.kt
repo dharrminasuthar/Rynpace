@@ -51,6 +51,9 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import app.rynpace.github.data.nutrition.MealTextParser
 import app.rynpace.github.shared.RynpaceSharedApi
+import app.rynpace.github.shared.platform.BarcodeLookupCatalog
+import app.rynpace.github.shared.platform.BarcodeScanOutcome
+import app.rynpace.github.shared.platform.RynpacePlatformBridge
 import app.rynpace.github.shared.store.RynpaceDiaryState
 import app.rynpace.github.shared.store.RynpaceDiaryStore
 import app.rynpace.github.sharedui.theme.LocalRynpaceColors
@@ -75,10 +78,12 @@ internal fun formatWeight(kg: Double, usePounds: Boolean): String {
 fun TodayTab(
     state: RynpaceDiaryState,
     store: RynpaceDiaryStore,
+    bridge: RynpacePlatformBridge,
     onJumpToTrain: () -> Unit,
     onJumpToFuel: () -> Unit,
 ) {
     val c = LocalRynpaceColors.current
+    var healthStatus by remember { mutableStateOf<String?>(null) }
     val calProgress = (state.consumedCalories.toFloat() / state.effectiveCalorieTarget.coerceAtLeast(1)).coerceIn(0f, 1f)
     val proteinProgress = (state.consumedProteinG.toFloat() / state.proteinTargetG.coerceAtLeast(1)).coerceIn(0f, 1f)
     val waterProgress = (state.waterMl.toFloat() / state.waterTargetMl.coerceAtLeast(1)).coerceIn(0f, 1f)
@@ -236,13 +241,53 @@ fun TodayTab(
                     Text("SLEEP & RHR", fontSize = 11.sp, fontWeight = FontWeight.Bold, color = c.inkSecondary)
                     Spacer(Modifier.height(4.dp))
                     Text("${formatOneDecimal(state.sleepHours)} h", fontSize = 22.sp, fontWeight = FontWeight.ExtraBold, color = c.inkPrimary)
-                    Text("${state.restingHrBpm} bpm resting", fontSize = 12.sp, color = c.proteinInk)
+                    Text("${state.restingHrBpm} bpm · ${state.healthSourceLabel}", fontSize = 12.sp, color = c.proteinInk)
                 }
                 RynpaceCard(modifier = Modifier.weight(1f)) {
                     Text("TODAY TRAINING", fontSize = 11.sp, fontWeight = FontWeight.Bold, color = c.inkSecondary)
                     Spacer(Modifier.height(4.dp))
                     Text("${state.workoutSets.size} sets", fontSize = 22.sp, fontWeight = FontWeight.ExtraBold, color = c.inkPrimary)
                     Text("${formatWeight(state.totalVolumeKg, state.usePounds)} vol", fontSize = 12.sp, color = c.plasma)
+                }
+            }
+        }
+
+        // HealthKit / Health Connect One-Tap Sync Card
+        item {
+            RynpaceCard {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Column(modifier = Modifier.weight(1f)) {
+                        Text("Health Sync", fontWeight = FontWeight.Bold, color = c.inkPrimary, fontSize = 15.sp)
+                        Text(
+                            text = if (state.healthSyncEnabled) {
+                                "Connected to ${state.healthSourceLabel}"
+                            } else {
+                                "Sync steps, sleep, resting HR & weight on demand"
+                            },
+                            fontSize = 12.sp,
+                            color = c.inkSecondary,
+                        )
+                    }
+                    OutlinedButton(
+                        onClick = {
+                            bridge.requestHealthSync { summary ->
+                                store.applyHealthSync(summary)
+                                healthStatus = summary.statusMessage
+                            }
+                        },
+                        modifier = Modifier.heightIn(min = 48.dp),
+                        border = BorderStroke(1.dp, c.plasma.copy(alpha = 0.55f)),
+                    ) {
+                        Text("Sync Now", color = c.plasma, fontWeight = FontWeight.Bold, fontSize = 12.sp)
+                    }
+                }
+                healthStatus?.let { msg ->
+                    Spacer(Modifier.height(6.dp))
+                    Text(msg, fontSize = 12.sp, color = c.proteinInk)
                 }
             }
         }
@@ -264,11 +309,15 @@ fun TodayTab(
 fun FuelTab(
     state: RynpaceDiaryState,
     store: RynpaceDiaryStore,
+    bridge: RynpacePlatformBridge,
 ) {
     val c = LocalRynpaceColors.current
     var mealText by rememberSaveable { mutableStateOf("2 eggs, a banana and 200g greek yogurt") }
     var selectedSlot by rememberSaveable { mutableStateOf("Breakfast") }
     var feedback by remember { mutableStateOf<String?>(null) }
+    var barcodeInput by rememberSaveable { mutableStateOf("") }
+    var barcodeResult by remember { mutableStateOf<BarcodeScanOutcome?>(null) }
+    var barcodeLoading by remember { mutableStateOf(false) }
 
     val previewItems = remember(mealText) { MealTextParser.parseMealDescription(mealText) }
     val previewKcal = previewItems.sumOf { it.calories }.roundToInt()
@@ -315,6 +364,124 @@ fun FuelTab(
                 MacroBarRow("Carbs", state.consumedCarbsG, state.carbsTargetG, c.carbsInk)
                 Spacer(Modifier.height(8.dp))
                 MacroBarRow("Fat", state.consumedFatG, state.fatTargetG, c.fatInk)
+            }
+        }
+
+        // Barcode Scanner & Packaged Food Lookup Card
+        item {
+            RynpaceCard {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Column(modifier = Modifier.weight(1f)) {
+                        Text(
+                            text = "Barcode Scanner",
+                            style = MaterialTheme.typography.titleSmall,
+                            fontWeight = FontWeight.Bold,
+                            color = c.inkPrimary,
+                        )
+                        Text(
+                            text = "Camera scan + offline staples + Open Food Facts",
+                            fontSize = 12.sp,
+                            color = c.inkSecondary,
+                        )
+                    }
+                    Button(
+                        onClick = {
+                            barcodeLoading = true
+                            bridge.launchBarcodeScanner { outcome ->
+                                barcodeLoading = false
+                                barcodeResult = outcome
+                                if (outcome.barcode.isNotBlank()) barcodeInput = outcome.barcode
+                            }
+                        },
+                        modifier = Modifier.heightIn(min = 48.dp),
+                        colors = ButtonDefaults.buttonColors(containerColor = c.plasma),
+                    ) {
+                        Text(if (barcodeLoading) "Scanning..." else "Scan Camera", fontWeight = FontWeight.Bold, fontSize = 12.sp)
+                    }
+                }
+                Spacer(Modifier.height(10.dp))
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    OutlinedTextField(
+                        value = barcodeInput,
+                        onValueChange = { barcodeInput = it.filter { ch -> ch.isDigit() }.take(14) },
+                        modifier = Modifier.weight(1f),
+                        label = { Text("EAN / UPC barcode") },
+                        singleLine = true,
+                    )
+                    OutlinedButton(
+                        onClick = {
+                            barcodeLoading = true
+                            bridge.lookupBarcode(barcodeInput) { outcome ->
+                                barcodeLoading = false
+                                barcodeResult = outcome
+                            }
+                        },
+                        enabled = barcodeInput.length >= 8 && !barcodeLoading,
+                        modifier = Modifier.heightIn(min = 52.dp),
+                        border = BorderStroke(1.dp, c.border),
+                    ) {
+                        Text("Lookup", color = c.inkPrimary, fontWeight = FontWeight.Bold, fontSize = 12.sp)
+                    }
+                }
+                Spacer(Modifier.height(8.dp))
+                LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    items(BarcodeLookupCatalog.sampleBarcodes().take(4), key = { it.barcode }) { staple ->
+                        FilterChip(
+                            selected = barcodeInput == staple.barcode,
+                            onClick = {
+                                barcodeInput = staple.barcode
+                                barcodeResult = staple
+                            },
+                            label = { Text(staple.productName, fontSize = 11.sp) },
+                        )
+                    }
+                }
+                barcodeResult?.let { res ->
+                    Spacer(Modifier.height(10.dp))
+                    if (res.found) {
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            Column(modifier = Modifier.weight(1f)) {
+                                Text(
+                                    text = if (res.brand.isNotBlank()) "${res.productName} · ${res.brand}" else res.productName,
+                                    fontWeight = FontWeight.Bold,
+                                    color = c.inkPrimary,
+                                    fontSize = 14.sp,
+                                )
+                                Text(
+                                    text = "${res.caloriesKcal} kcal · P ${res.proteinG.roundToInt()}g · C ${res.carbsG.roundToInt()}g · F ${res.fatG.roundToInt()}g (${res.servingLabel} · ${res.sourceLabel})",
+                                    fontSize = 12.sp,
+                                    color = c.proteinInk,
+                                )
+                            }
+                            Button(
+                                onClick = {
+                                    if (store.logBarcodeFood(res, mealSlot = selectedSlot)) {
+                                        feedback = "Logged ${res.productName} to $selectedSlot"
+                                        barcodeResult = null
+                                    }
+                                },
+                                modifier = Modifier.heightIn(min = 48.dp),
+                                colors = ButtonDefaults.buttonColors(containerColor = c.plasmaDeep),
+                            ) {
+                                Text("Add", fontWeight = FontWeight.Bold, fontSize = 12.sp)
+                            }
+                        }
+                    } else if (res.errorMessage.isNotBlank()) {
+                        Text(res.errorMessage, fontSize = 12.sp, color = c.inkSecondary)
+                    }
+                }
             }
         }
 

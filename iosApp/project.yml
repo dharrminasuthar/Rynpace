@@ -30,6 +30,10 @@ targets:
         INFOPLIST_KEY_UILaunchScreen_Generation: YES
         INFOPLIST_KEY_UISupportedInterfaceOrientations_iPhone: "UIInterfaceOrientationPortrait UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight"
         INFOPLIST_KEY_UISupportedInterfaceOrientations_iPad: "UIInterfaceOrientationPortrait UIInterfaceOrientationPortraitUpsideDown UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight"
+        INFOPLIST_KEY_NSCameraUsageDescription: "Rynpace uses the camera to scan food barcodes directly into your offline nutrition diary."
+        INFOPLIST_KEY_NSHealthShareUsageDescription: "Rynpace reads your steps, sleep, resting heart rate, and body weight from Apple Health to calculate daily readiness."
+        INFOPLIST_KEY_NSHealthUpdateUsageDescription: "Rynpace saves logged workouts and body weight entries to Apple Health when you choose to sync."
+        INFOPLIST_KEY_NSFaceIDUsageDescription: "Rynpace uses Face ID to unlock your private local fitness and nutrition vault."
         FRAMEWORK_SEARCH_PATHS:
           - "$(inherited)"
           - "$(SRCROOT)/../shared-ui/build/bin/$(KOTLIN_IOS_TARGET)/$(KOTLIN_BUILD_CONFIG)Framework"
@@ -37,3 +41,11 @@ targets:
           - "$(inherited)"
           - "-framework"
           - "RynpaceSharedUI"
+          - "-framework"
+          - "HealthKit"
+          - "-framework"
+          - "LocalAuthentication"
+          - "-framework"
+          - "AVFoundation"
+          - "-framework"
+          - "Security"

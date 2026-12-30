@@ -1,10 +1,18 @@
 package app.rynpace.github.shared
 
+import app.rynpace.github.shared.anatomy.Anatomy3DModel
+import app.rynpace.github.shared.anatomy.MuscleZone
+import app.rynpace.github.shared.anatomy.Vec3
+import app.rynpace.github.shared.platform.BarcodeLookupCatalog
+import app.rynpace.github.shared.platform.DefaultOfflinePlatformBridge
+import app.rynpace.github.shared.platform.HealthSyncSummary
 import app.rynpace.github.shared.store.InMemoryFileStorage
 import app.rynpace.github.shared.store.RynpaceDiaryStore
 import app.rynpace.github.shared.store.SharedExerciseCatalog
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
+import kotlin.test.assertNotNull
 import kotlin.test.assertTrue
 
 class RynpaceSharedEnginesTest {
@@ -75,5 +83,93 @@ class RynpaceSharedEnginesTest {
         assertEquals(78.4, state.latestWeightKg)
         assertEquals(false, state.darkTheme)
         assertEquals(true, state.usePounds)
+    }
+
+    @Test
+    fun barcodeCatalogSupportsOfflineStaplesAndOpenFoodFactsV2Json() {
+        val staple = BarcodeLookupCatalog.lookupOffline("748927028669")
+        assertNotNull(staple)
+        assertTrue(staple.found)
+        assertEquals(24.0, staple.proteinG)
+
+        val sampleJson = """
+            {
+              "status": 1,
+              "product": {
+                "product_name": "Organic Fairlife Milk",
+                "brands": "Fairlife, Coca-Cola",
+                "serving_size": "240 ml",
+                "nutriments": {
+                  "energy-kcal_serving": 120,
+                  "proteins_serving": 13.0,
+                  "carbohydrates_serving": 6.0,
+                  "fat_serving": 4.5,
+                  "fiber_serving": 0.0
+                }
+              }
+            }
+        """.trimIndent()
+        val parsed = BarcodeLookupCatalog.parseOpenFoodFactsJson("0811620020169", sampleJson)
+        assertTrue(parsed.found)
+        assertEquals("Organic Fairlife Milk", parsed.productName)
+        assertEquals("Fairlife", parsed.brand)
+        assertEquals(120, parsed.caloriesKcal)
+        assertEquals(13.0, parsed.proteinG)
+
+        val missing = BarcodeLookupCatalog.parseOpenFoodFactsJson("00000000", """{"status":0}""")
+        assertFalse(missing.found)
+    }
+
+    @Test
+    fun healthSyncBarcodeLoggingAndVaultLockPersistInDiaryStore() {
+        val storage = InMemoryFileStorage()
+        val store = RynpaceDiaryStore(storage)
+        val bridge = DefaultOfflinePlatformBridge("Test Runtime")
+
+        store.applyHealthSync(
+            HealthSyncSummary(
+                authorized = true,
+                stepsToday = 9420,
+                activeCaloriesKcal = 410,
+                sleepHours = 7.8,
+                restingHeartRateBpm = 54,
+                latestWeightKg = 76.2,
+                sourceLabel = "Apple Health",
+                statusMessage = "Synced",
+            ),
+        )
+        store.setVaultLockEnabled(true)
+        assertTrue(bridge.saveVaultSecret("demo_key", "secret_val"))
+        assertEquals("secret_val", bridge.readVaultSecret("demo_key"))
+        bridge.deleteVaultSecret("demo_key")
+        assertEquals("", bridge.readVaultSecret("demo_key"))
+
+        val staple = requireNotNull(BarcodeLookupCatalog.lookupOffline("0038000138416"))
+        assertTrue(store.logBarcodeFood(staple, mealSlot = "Breakfast"))
+
+        val reloaded = RynpaceDiaryStore(storage).state.value
+        assertTrue(reloaded.healthSyncEnabled)
+        assertEquals("Apple Health", reloaded.healthSourceLabel)
+        assertEquals(9420, reloaded.stepsToday)
+        assertEquals(76.2, reloaded.latestWeightKg)
+        assertTrue(reloaded.vaultLockEnabled)
+        assertEquals(1, reloaded.foods.size)
+        assertEquals(150, reloaded.consumedCalories)
+    }
+
+    @Test
+    fun anatomy3DModelMapsMusclesAndProjectsDepthCleanly() {
+        assertEquals(MuscleZone.CHEST, Anatomy3DModel.zoneFromMuscleLabel("Upper Chest"))
+        assertEquals(MuscleZone.BACK, Anatomy3DModel.zoneFromMuscleLabel("Lats & Upper Back"))
+        assertEquals(MuscleZone.QUADS, Anatomy3DModel.zoneFromMuscleLabel("Quadriceps"))
+
+        val rig = Anatomy3DModel.buildRig(MuscleZone.CHEST, repPhase = 0.25f)
+        assertTrue(rig.size >= 24)
+        assertTrue(rig.any { it.muscleZone == MuscleZone.CHEST })
+
+        val front = Anatomy3DModel.project(Vec3(0f, 0f, 0.5f), yawDeg = 0f, pitchDeg = 0f, zoom = 1f, viewportWidth = 300f, viewportHeight = 300f)
+        val back = Anatomy3DModel.project(Vec3(0f, 0f, -0.5f), yawDeg = 0f, pitchDeg = 0f, zoom = 1f, viewportWidth = 300f, viewportHeight = 300f)
+        assertTrue(front.depth > back.depth)
+        assertTrue(front.scale > back.scale)
     }
 }
