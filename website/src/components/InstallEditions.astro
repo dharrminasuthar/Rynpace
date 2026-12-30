@@ -93,6 +93,24 @@
         </div>
       </article>
     </div>
+
+    <div class="support-banner reveal">
+      <div class="support-copy">
+        <p class="support-kicker">100% INDEPENDENT · ZERO PAYWALLS</p>
+        <p class="support-text">
+          Rynpace stays free, offline-first, and ad-free. If it helps your training or nutrition routine, you can
+          support ongoing development.
+        </p>
+      </div>
+      <a
+        class="btn btn-outline support-btn"
+        href="https://buymeacoffee.com/Rynpace"
+        target="_blank"
+        rel="noopener noreferrer"
+      >
+        Buy Me a Coffee ↗
+      </a>
+    </div>
   </div>
 </section>
 
@@ -309,6 +327,40 @@
     flex-shrink: 0;
   }
 
+  .support-banner {
+    margin-top: 32px;
+    padding: 24px 28px;
+    background: var(--dark-surface);
+    border: 1px solid var(--dark-border);
+    border-radius: var(--radius-sm);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 24px;
+  }
+
+  .support-kicker {
+    margin: 0 0 6px;
+    font-family: var(--font-mono);
+    font-size: 0.7rem;
+    font-weight: 700;
+    letter-spacing: 0.14em;
+    color: var(--plasma-bright);
+  }
+
+  .support-text {
+    margin: 0;
+    font-size: 0.94rem;
+    line-height: 1.55;
+    color: var(--dark-muted);
+    max-width: 62ch;
+  }
+
+  .support-btn {
+    flex-shrink: 0;
+    white-space: nowrap;
+  }
+
   @media (max-width: 1024px) {
     .edition-grid {
       grid-template-columns: 1fr;
@@ -318,6 +370,17 @@
 
     .edition-card.is-featured {
       transform: none;
+    }
+
+    .support-banner {
+      max-width: 560px;
+      margin-inline: auto;
+      flex-direction: column;
+      align-items: flex-start;
+    }
+
+    .support-btn {
+      width: 100%;
     }
   }
 </style>
