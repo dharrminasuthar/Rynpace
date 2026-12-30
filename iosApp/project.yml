@@ -32,8 +32,8 @@ targets:
         INFOPLIST_KEY_UISupportedInterfaceOrientations_iPad: "UIInterfaceOrientationPortrait UIInterfaceOrientationPortraitUpsideDown UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight"
         FRAMEWORK_SEARCH_PATHS:
           - "$(inherited)"
-          - "$(SRCROOT)/../shared/build/bin/$(KOTLIN_IOS_TARGET)/$(KOTLIN_BUILD_CONFIG)Framework"
+          - "$(SRCROOT)/../shared-ui/build/bin/$(KOTLIN_IOS_TARGET)/$(KOTLIN_BUILD_CONFIG)Framework"
         OTHER_LDFLAGS:
           - "$(inherited)"
           - "-framework"
-          - "RynpaceShared"
+          - "RynpaceSharedUI"

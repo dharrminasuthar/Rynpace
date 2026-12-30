@@ -1,5 +1,8 @@
 package app.rynpace.github.shared
 
+import app.rynpace.github.shared.store.InMemoryFileStorage
+import app.rynpace.github.shared.store.RynpaceDiaryStore
+import app.rynpace.github.shared.store.SharedExerciseCatalog
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
@@ -40,9 +43,37 @@ class RynpaceSharedEnginesTest {
     }
 
     @Test
-    fun platformSummaryIsPopulatedOnEveryTarget() {
+    fun platformSummaryAndCoreCatalogArePopulated() {
         val summary = RynpaceSharedApi.platformSummary()
         assertTrue(summary.startsWith("Rynpace ${RynpaceSharedApi.APP_VERSION}"))
         assertTrue(RynpaceSharedApi.offlineFoodCount() >= 25)
+        assertEquals(49, SharedExerciseCatalog.CORE_STAPLES.size)
+        assertTrue(SharedExerciseCatalog.search("bench", "Push").isNotEmpty())
+        assertTrue(SharedExerciseCatalog.search("", "Legs").size >= 10)
+    }
+
+    @Test
+    fun diaryStorePersistsMealsWorkoutsWaterAndPreferencesAcrossRestarts() {
+        val storage = InMemoryFileStorage()
+        val store = RynpaceDiaryStore(storage)
+
+        val loggedCount = store.logMealFromText("2 eggs and 200g greek yogurt", mealSlot = "Breakfast")
+        assertEquals(2, loggedCount)
+        store.addWater(750)
+        store.logWorkoutSet("barbell-bench-press", "Barbell Bench Press", weightKg = 90.0, reps = 6, rpe = 8.5)
+        store.logBodyWeight(78.4, label = "Mon")
+        store.setDarkTheme(false)
+        store.setUsePounds(true)
+
+        // Reload a brand-new store instance from the same persisted storage
+        val reloaded = RynpaceDiaryStore(storage)
+        val state = reloaded.state.value
+        assertEquals(2, state.foods.size)
+        assertEquals(750, state.waterMl)
+        assertEquals(1, state.workoutSets.size)
+        assertTrue(state.bestSet1RmKg > 100.0)
+        assertEquals(78.4, state.latestWeightKg)
+        assertEquals(false, state.darkTheme)
+        assertEquals(true, state.usePounds)
     }
 }

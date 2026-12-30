@@ -31,5 +31,6 @@ website/node_modules/
 website/dist/
 website/.astro/
 shared/build/
+shared-ui/build/
 iosApp/Rynpace.xcodeproj/
 iosApp/build/
