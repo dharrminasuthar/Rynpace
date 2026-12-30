@@ -30,3 +30,6 @@ __pycache__/
 website/node_modules/
 website/dist/
 website/.astro/
+shared/build/
+iosApp/Rynpace.xcodeproj/
+iosApp/build/
