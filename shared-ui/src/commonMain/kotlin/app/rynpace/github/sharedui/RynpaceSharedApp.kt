@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -16,6 +17,9 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -23,14 +27,18 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import app.rynpace.github.shared.platform.DefaultOfflinePlatformBridge
+import app.rynpace.github.shared.platform.RynpacePlatformBridge
 import app.rynpace.github.shared.store.RynpaceDiaryStore
 import app.rynpace.github.sharedui.screens.FuelTab
 import app.rynpace.github.sharedui.screens.SettingsTab
@@ -52,12 +60,85 @@ private enum class SharedTab(val label: String) {
  * Shared 100%-Kotlin Compose Multiplatform Rynpace application root running on Android & iOS.
  */
 @Composable
-fun RynpaceSharedApp(store: RynpaceDiaryStore) {
+fun RynpaceSharedApp(
+    store: RynpaceDiaryStore,
+    bridge: RynpacePlatformBridge = remember { DefaultOfflinePlatformBridge() },
+) {
     val state by store.state.collectAsState()
     var activeTab by rememberSaveable { mutableStateOf(SharedTab.TODAY) }
+    var vaultUnlocked by rememberSaveable { mutableStateOf(!state.vaultLockEnabled) }
+    var vaultStatus by remember { mutableStateOf<String?>(null) }
 
     RynpaceSharedTheme(darkTheme = state.darkTheme) {
         val c = LocalRynpaceColors.current
+
+        if (state.vaultLockEnabled && !vaultUnlocked) {
+            Box(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .background(c.canvas)
+                    .statusBarsPadding()
+                    .navigationBarsPadding()
+                    .padding(24.dp),
+                contentAlignment = Alignment.Center,
+            ) {
+                Surface(
+                    modifier = Modifier.fillMaxWidth(),
+                    shape = RoundedCornerShape(22.dp),
+                    color = c.surface,
+                    border = BorderStroke(1.dp, c.border),
+                ) {
+                    Column(
+                        modifier = Modifier.padding(24.dp),
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        verticalArrangement = Arrangement.spacedBy(12.dp),
+                    ) {
+                        Text(
+                            text = "PRIVATE LOCAL VAULT",
+                            color = c.plasma,
+                            fontSize = 11.sp,
+                            fontWeight = FontWeight.Bold,
+                            letterSpacing = 1.2.sp,
+                        )
+                        Text(
+                            text = "Rynpace is Locked",
+                            style = MaterialTheme.typography.headlineSmall,
+                            fontWeight = FontWeight.ExtraBold,
+                            color = c.inkPrimary,
+                        )
+                        Text(
+                            text = "Authenticate with Face ID, Touch ID, or device passcode to open your local training and nutrition records.",
+                            fontSize = 13.sp,
+                            color = c.inkSecondary,
+                            textAlign = TextAlign.Center,
+                        )
+                        Spacer(Modifier.height(4.dp))
+                        Button(
+                            onClick = {
+                                bridge.authenticateVault("Unlock your Rynpace local fitness vault") { outcome ->
+                                    if (outcome.authenticated) {
+                                        vaultUnlocked = true
+                                        vaultStatus = null
+                                    } else {
+                                        vaultStatus = outcome.message
+                                    }
+                                }
+                            },
+                            modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp),
+                            shape = RoundedCornerShape(14.dp),
+                            colors = ButtonDefaults.buttonColors(containerColor = c.plasma),
+                        ) {
+                            Text("Unlock Vault", fontWeight = FontWeight.Bold)
+                        }
+                        vaultStatus?.let { err ->
+                            Text(err, fontSize = 12.sp, color = c.plasma, textAlign = TextAlign.Center)
+                        }
+                    }
+                }
+            }
+            return@RynpaceSharedTheme
+        }
+
         Scaffold(
             modifier = Modifier.fillMaxSize().background(c.canvas).statusBarsPadding(),
             containerColor = c.canvas,
@@ -110,13 +191,19 @@ fun RynpaceSharedApp(store: RynpaceDiaryStore) {
                     SharedTab.TODAY -> TodayTab(
                         state = state,
                         store = store,
+                        bridge = bridge,
                         onJumpToTrain = { activeTab = SharedTab.TRAIN },
                         onJumpToFuel = { activeTab = SharedTab.FUEL },
                     )
                     SharedTab.TRAIN -> TrainTab(state = state, store = store)
-                    SharedTab.FUEL -> FuelTab(state = state, store = store)
+                    SharedTab.FUEL -> FuelTab(state = state, store = store, bridge = bridge)
                     SharedTab.STATS -> StatsTab(state = state, store = store)
-                    SharedTab.SETTINGS -> SettingsTab(state = state, store = store)
+                    SharedTab.SETTINGS -> SettingsTab(
+                        state = state,
+                        store = store,
+                        bridge = bridge,
+                        onLockNow = { vaultUnlocked = false },
+                    )
                 }
             }
         }

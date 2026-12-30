@@ -3,7 +3,7 @@ import RynpaceSharedUI
 
 struct ComposeView: UIViewControllerRepresentable {
     func makeUIViewController(context: Context) -> UIViewController {
-        MainViewControllerKt.MainViewController()
+        MainViewControllerKt.MainViewController(bridge: IosPlatformBridge.shared)
     }
 
     func updateUIViewController(_ uiViewController: UIViewController, context: Context) {}

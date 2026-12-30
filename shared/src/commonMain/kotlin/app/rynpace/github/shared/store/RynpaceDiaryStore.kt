@@ -5,6 +5,8 @@ import app.rynpace.github.data.nutrition.MealTextParser
 import app.rynpace.github.data.preferences.ThemeMode
 import app.rynpace.github.data.preferences.WeightUnit
 import app.rynpace.github.data.workout.ProgressionEngine
+import app.rynpace.github.shared.platform.BarcodeScanOutcome
+import app.rynpace.github.shared.platform.HealthSyncSummary
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -61,6 +63,9 @@ data class RynpaceDiaryState(
     val readinessScore: Int = 84,
     val darkTheme: Boolean = true,
     val usePounds: Boolean = false,
+    val vaultLockEnabled: Boolean = false,
+    val healthSyncEnabled: Boolean = false,
+    val healthSourceLabel: String = "Local device",
     val foods: List<SharedFoodLog> = emptyList(),
     val workoutSets: List<SharedWorkoutSet> = emptyList(),
     val weightHistory: List<SharedWeightLog> = emptyList(),
@@ -264,6 +269,66 @@ class RynpaceDiaryStore(
 
     fun setUsePounds(usePounds: Boolean) {
         mutate { s -> s.copy(usePounds = usePounds) }
+    }
+
+    fun setVaultLockEnabled(enabled: Boolean) {
+        mutate { s -> s.copy(vaultLockEnabled = enabled) }
+    }
+
+    fun applyHealthSync(summary: HealthSyncSummary) {
+        mutate { s ->
+            val updatedSteps = if (summary.stepsToday > 0) summary.stepsToday.coerceIn(0, 100_000) else s.stepsToday
+            val updatedSleep = if (summary.sleepHours > 0.0) summary.sleepHours.coerceIn(0.0, 16.0) else s.sleepHours
+            val updatedHr = if (summary.restingHeartRateBpm in 32..140) summary.restingHeartRateBpm else s.restingHrBpm
+            val sleepPts = ((updatedSleep / 8.0) * 55.0).coerceIn(15.0, 55.0)
+            val hrPts = ((75 - updatedHr) * 1.1).coerceIn(5.0, 30.0)
+            val stepPts = ((updatedSteps.toDouble() / 10_000.0) * 15.0).coerceIn(0.0, 15.0)
+            val computedReadiness = (sleepPts + hrPts + stepPts).roundToInt().coerceIn(20, 100)
+
+            var nextId = s.nextId
+            var weights = s.weightHistory
+            if (summary.latestWeightKg in 25.0..350.0) {
+                val rounded = (summary.latestWeightKg * 10.0).roundToInt() / 10.0
+                if (weights.lastOrNull()?.weightKg != rounded) {
+                    weights = (weights + SharedWeightLog(nextId++, summary.sourceLabel, rounded)).takeLast(30)
+                }
+            }
+
+            s.copy(
+                nextId = nextId,
+                stepsToday = updatedSteps,
+                sleepHours = (updatedSleep * 10.0).roundToInt() / 10.0,
+                restingHrBpm = updatedHr,
+                readinessScore = computedReadiness,
+                healthSyncEnabled = summary.authorized,
+                healthSourceLabel = summary.sourceLabel.ifBlank { s.healthSourceLabel },
+                weightHistory = weights,
+            )
+        }
+    }
+
+    fun logBarcodeFood(outcome: BarcodeScanOutcome, mealSlot: String = "Snack"): Boolean {
+        if (!outcome.found || outcome.productName.isBlank()) return false
+        val displayName = if (outcome.brand.isNotBlank()) {
+            "${outcome.productName} (${outcome.brand})"
+        } else {
+            outcome.productName
+        }
+        mutate { s ->
+            val entry = SharedFoodLog(
+                id = s.nextId,
+                name = displayName,
+                mealSlot = mealSlot,
+                quantityLabel = outcome.servingLabel.ifBlank { "1 serving" },
+                calories = outcome.caloriesKcal.coerceAtLeast(0),
+                proteinG = outcome.proteinG.coerceAtLeast(0.0),
+                carbsG = outcome.carbsG.coerceAtLeast(0.0),
+                fatG = outcome.fatG.coerceAtLeast(0.0),
+                fiberG = outcome.fiberG.coerceAtLeast(0.0),
+            )
+            s.copy(nextId = s.nextId + 1, foods = listOf(entry) + s.foods)
+        }
+        return true
     }
 
     fun clearTodayLogs() {
