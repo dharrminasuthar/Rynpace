@@ -46,6 +46,11 @@ on:
         required: false
         default: "0.1"
         type: string
+      include_ios_ipa:
+        description: "Also build and attach unsigned Rynpace iOS .ipa on macos-15 (for AltStore / SideStore / Sideloadly)"
+        required: false
+        default: true
+        type: boolean
 
 permissions:
   contents: read
@@ -61,6 +66,11 @@ jobs:
     timeout-minutes: 40
     permissions:
       contents: write
+    outputs:
+      tag: ${{ steps.meta.outputs.tag }}
+      version_name: ${{ steps.meta.outputs.version_name }}
+      version_code: ${{ steps.meta.outputs.version_code }}
+      include_ios_ipa: ${{ steps.meta.outputs.include_ios_ipa }}
     steps:
       - name: Checkout clean source
         uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4
@@ -80,6 +90,7 @@ jobs:
           INPUT_PLAY_TRACK: ${{ inputs.play_track }}
           INPUT_PLAY_STATUS: ${{ inputs.play_status }}
           INPUT_ROLLOUT: ${{ inputs.rollout_fraction }}
+          INPUT_INCLUDE_IOS: ${{ inputs.include_ios_ipa }}
           HAS_PLAY_SECRET: ${{ secrets.GOOGLE_PLAY_SERVICE_ACCOUNT_JSON != '' }}
         run: |
           set -euo pipefail
@@ -99,6 +110,7 @@ jobs:
           play_track = "internal" if event == "push" else (os.environ.get("INPUT_PLAY_TRACK") or "none")
           play_status = "draft" if event == "push" else (os.environ.get("INPUT_PLAY_STATUS") or "draft")
           rollout = os.environ.get("INPUT_ROLLOUT") or "0.1"
+          include_ios = "true" if event == "push" else (os.environ.get("INPUT_INCLUDE_IOS") or "true")
           has_play_secret = os.environ.get("HAS_PLAY_SECRET", "false").lower() == "true"
 
           if app_id != "app.rynpace.github":
@@ -118,7 +130,7 @@ jobs:
                   sys.exit("GOOGLE_PLAY_SERVICE_ACCOUNT_JSON secret is missing in 'release' environment.")
               print("::notice::Skipping Play Store upload on tag push because GOOGLE_PLAY_SERVICE_ACCOUNT_JSON is not configured yet.")
 
-          print(f"Verified identity={app_id} versionName={v_name} versionCode={v_code} tag={tag} play_track={play_track} upload_play={should_upload_play}")
+          print(f"Verified identity={app_id} versionName={v_name} versionCode={v_code} tag={tag} play_track={play_track} upload_play={should_upload_play} include_ios={include_ios}")
           with open(os.environ["GITHUB_ENV"], "a", encoding="utf-8") as env:
               env.write(f"RYNPACE_TAG={tag}\n")
               env.write(f"RYNPACE_VERSION_NAME={v_name}\n")
@@ -128,6 +140,10 @@ jobs:
               env.write(f"RYNPACE_PLAY_STATUS={play_status}\n")
               env.write(f"RYNPACE_ROLLOUT_FRACTION={rollout}\n")
           with open(os.environ["GITHUB_OUTPUT"], "a", encoding="utf-8") as out:
+              out.write(f"tag={tag}\n")
+              out.write(f"version_name={v_name}\n")
+              out.write(f"version_code={v_code}\n")
+              out.write(f"include_ios_ipa={include_ios}\n")
               out.write(f"upload_play={'true' if should_upload_play else 'false'}\n")
               out.write(f"is_staged={'true' if play_status == 'inProgress' else 'false'}\n")
           PY
@@ -311,3 +327,79 @@ jobs:
           userFraction: ${{ env.RYNPACE_ROLLOUT_FRACTION }}
           releaseName: Rynpace ${{ env.RYNPACE_VERSION_NAME }} (v${{ env.RYNPACE_VERSION_CODE }})
           whatsNewDirectory: docs/play-store/whatsnew
+
+  build-and-attach-ios-ipa:
+    needs: [build-and-publish]
+    if: needs.build-and-publish.outputs.include_ios_ipa == 'true'
+    runs-on: macos-15
+    timeout-minutes: 45
+    permissions:
+      contents: write
+    env:
+      RYNPACE_TAG: ${{ needs.build-and-publish.outputs.tag }}
+      RYNPACE_VERSION_NAME: ${{ needs.build-and-publish.outputs.version_name }}
+      RYNPACE_VERSION_CODE: ${{ needs.build-and-publish.outputs.version_code }}
+    steps:
+      - name: Checkout clean source
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4
+        with:
+          persist-credentials: false
+
+      - name: Setup JDK 21
+        uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: '21'
+
+      - name: Restore Gradle & Kotlin/Native cache
+        uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
+        with:
+          path: |
+            ~/.gradle/wrapper/dists
+            ~/.gradle/caches/modules-2/files-2.1
+            ~/.konan
+          key: kmp-ios-${{ runner.os }}-${{ hashFiles('gradle/libs.versions.toml', 'gradle/wrapper/gradle-wrapper.properties', 'shared/build.gradle.kts', 'shared-ui/build.gradle.kts') }}
+          restore-keys: |
+            kmp-ios-${{ runner.os }}-
+
+      - name: Install XcodeGen
+        run: brew install xcodegen
+
+      - name: Link Release Compose Multiplatform iOS Framework & Package Unsigned IPA
+        run: |
+          set -euo pipefail
+          bash gradlew --no-configuration-cache --max-workers=2 :shared-ui:linkReleaseFrameworkIosArm64
+          cd iosApp
+          xcodegen generate
+          xcodebuild \
+            -project Rynpace.xcodeproj \
+            -scheme Rynpace \
+            -sdk iphoneos \
+            -destination 'generic/platform=iOS' \
+            -configuration Release \
+            ARCHS=arm64 \
+            KOTLIN_IOS_TARGET=iosArm64 \
+            KOTLIN_BUILD_CONFIG=release \
+            MARKETING_VERSION="$RYNPACE_VERSION_NAME" \
+            CURRENT_PROJECT_VERSION="$RYNPACE_VERSION_CODE" \
+            CODE_SIGNING_ALLOWED=NO \
+            CONFIGURATION_BUILD_DIR="$PWD/build/Release-iphoneos" \
+            build
+
+          IPA_NAME="Rynpace-iOS-${RYNPACE_VERSION_NAME}-v${RYNPACE_VERSION_CODE}-unsigned.ipa"
+          rm -rf "$PWD/build/Payload"
+          mkdir -p "$PWD/build/Payload"
+          cp -R "$PWD/build/Release-iphoneos/Rynpace.app" "$PWD/build/Payload/"
+          (cd "$PWD/build" && zip -r -q "$IPA_NAME" Payload)
+          (cd "$PWD/build" && shasum -a 256 "$IPA_NAME" | tee SHA256SUMS-iOS.txt)
+
+      - name: Attach unsigned iOS IPA and checksum to GitHub Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          IPA_NAME="Rynpace-iOS-${RYNPACE_VERSION_NAME}-v${RYNPACE_VERSION_CODE}-unsigned.ipa"
+          gh release upload "$RYNPACE_TAG" \
+            "iosApp/build/$IPA_NAME" \
+            "iosApp/build/SHA256SUMS-iOS.txt" \
+            --clobber

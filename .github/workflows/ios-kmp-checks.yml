@@ -59,6 +59,8 @@ jobs:
             ~/.gradle/caches/modules-2/files-2.1
             ~/.konan
           key: kmp-ios-${{ runner.os }}-${{ hashFiles('gradle/libs.versions.toml', 'gradle/wrapper/gradle-wrapper.properties', 'shared/build.gradle.kts', 'shared-ui/build.gradle.kts') }}
+          restore-keys: |
+            kmp-ios-${{ runner.os }}-
 
       - name: Install XcodeGen
         run: brew install xcodegen
@@ -89,6 +91,7 @@ jobs:
       - name: Build unsigned iOS device IPA (for AltStore / SideStore / Sideloadly)
         if: github.event_name == 'workflow_dispatch' && inputs.package_unsigned_ipa
         run: |
+          set -euo pipefail
           bash gradlew --no-configuration-cache --max-workers=2 :shared-ui:linkReleaseFrameworkIosArm64
           cd iosApp
           xcodebuild \
@@ -103,10 +106,11 @@ jobs:
             CODE_SIGNING_ALLOWED=NO \
             CONFIGURATION_BUILD_DIR="$PWD/build/Release-iphoneos" \
             build
+          rm -rf "$PWD/build/Payload"
           mkdir -p "$PWD/build/Payload"
           cp -R "$PWD/build/Release-iphoneos/Rynpace.app" "$PWD/build/Payload/"
-          (cd "$PWD/build" && zip -r -q Rynpace-iOS-1.0.0-unsigned.ipa Payload)
-          (cd "$PWD/build" && sha256sum Rynpace-iOS-1.0.0-unsigned.ipa | tee SHA256SUMS.txt)
+          (cd "$PWD/build" && zip -r -q Rynpace-iOS-1.0.0-v1-unsigned.ipa Payload)
+          (cd "$PWD/build" && shasum -a 256 Rynpace-iOS-1.0.0-v1-unsigned.ipa | tee SHA256SUMS-iOS.txt)
 
       - name: Upload unsigned iOS IPA artifact
         if: github.event_name == 'workflow_dispatch' && inputs.package_unsigned_ipa
@@ -114,6 +118,6 @@ jobs:
         with:
           name: Rynpace-iOS-Unsigned-IPA
           path: |
-            iosApp/build/Rynpace-iOS-1.0.0-unsigned.ipa
-            iosApp/build/SHA256SUMS.txt
+            iosApp/build/Rynpace-iOS-1.0.0-v1-unsigned.ipa
+            iosApp/build/SHA256SUMS-iOS.txt
           retention-days: 14

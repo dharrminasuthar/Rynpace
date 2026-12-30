@@ -4,16 +4,17 @@
 
 # Rynpace
 
-**Offline-first Android fitness, strength training, nutrition, and recovery tracker.**  
-No accounts. No subscriptions. No tracking. Your health data stays on your device.
+**Offline-first Android & iOS fitness, strength training, nutrition, and recovery tracker.**  
+No accounts. No subscriptions. No tracking. Built in 100% Kotlin from a single codebase.
 
 [![Website](https://img.shields.io/badge/Website-rynpace.pages.dev-D80860?style=flat-square)](https://rynpace.pages.dev)
 [![Release](https://img.shields.io/badge/Release-v1.0.0-11131A?style=flat-square)](https://github.com/dharrminasuthar/Rynpace/releases/latest)
 [![Android](https://img.shields.io/badge/Android-10%E2%80%9317%20(API%2029%E2%80%9337)-3DDC84?style=flat-square&logo=android&logoColor=white)](#build-from-source)
+[![iOS](https://img.shields.io/badge/iOS-17%2B%20(Compose%20Multiplatform)-000000?style=flat-square&logo=apple&logoColor=white)](docs/ios-release-process.md)
 [![License](https://img.shields.io/badge/License-AGPL--3.0%20%2B%20CLA-blue?style=flat-square)](LICENSE)
 [![Buy Me a Coffee](https://img.shields.io/badge/Support-Buy%20Me%20a%20Coffee-FFDD00?style=flat-square&logo=buy-me-a-coffee&logoColor=black)](https://buymeacoffee.com/Rynpace)
 
-[Website](https://rynpace.pages.dev) · [Download APK](https://github.com/dharrminasuthar/Rynpace/releases/latest) · [Privacy Policy](https://rynpace.pages.dev/privacy) · [Obtainium Config](https://rynpace.pages.dev/obtainium.json) · [Donate](https://buymeacoffee.com/Rynpace)
+[Website](https://rynpace.pages.dev) · [Download APK & IPA](https://github.com/dharrminasuthar/Rynpace/releases/latest) · [iOS Guide](docs/ios-release-process.md) · [Privacy Policy](https://rynpace.pages.dev/privacy) · [Obtainium Config](https://rynpace.pages.dev/obtainium.json) · [Donate](https://buymeacoffee.com/Rynpace)
 
 </div>
 
@@ -23,7 +24,7 @@ No accounts. No subscriptions. No tracking. Your health data stays on your devic
 
 Most fitness and nutrition apps force you to split your routine across two or three separate apps, lock basic logs behind a monthly subscription, and sync your body metrics to third-party servers.
 
-**Rynpace** brings strength training, meal and macro tracking, recovery insights, and household meal planning into one fast, native Jetpack Compose Android app that works **100% offline** out of the box. Every network integration — barcode food lookups, Health Connect sync, on-demand exercise clip downloads, and optional BYOK AI coaching — is opt-in and off until you choose to enable it.
+**Rynpace** brings strength training, meal and macro tracking, recovery insights, and household meal planning into one fast, native Kotlin Multiplatform + Compose app for **Android and iOS** that works **100% offline** out of the box. Every network integration — barcode food lookups, Health Connect / Apple Health sync, on-demand exercise clip downloads, and optional BYOK AI coaching — is opt-in and off until you choose to enable it.
 
 ---
 
@@ -106,6 +107,11 @@ Keep Rynpace updated directly from GitHub Releases without an app store:
 ### Option 3: Google Play
 Play Store Internal Testing and public listing preparation live under [`docs/play-store-listing.md`](docs/play-store-listing.md) and [`docs/first-play-submission.md`](docs/first-play-submission.md).
 
+### Option 4: iOS (iOS 17+ Unsigned IPA / AltStore / Xcode)
+1. Download `Rynpace-iOS-1.0.0-v1-unsigned.ipa` and `SHA256SUMS-iOS.txt` from [GitHub Releases](https://github.com/dharrminasuthar/Rynpace/releases/latest) (or trigger `Rynpace iOS & KMP Checks` in GitHub Actions).
+2. Sideload onto your iPhone with [AltStore](https://altstore.io/), [SideStore](https://sidestore.io/), or [Sideloadly](https://sideloadly.io/) using a free Apple ID — or build locally with Xcode 16+ and XcodeGen.
+3. See [`docs/ios-release-process.md`](docs/ios-release-process.md) for step-by-step iOS build, sideloading, and TestFlight instructions.
+
 ---
 
 ## Build From Source
@@ -116,6 +122,7 @@ No private keys, cloud accounts, or API keys are required to compile and run Ryn
 - **JDK 21** (`JAVA_HOME` configured)
 - **Android SDK** with Platform `37.1`, Build Tools `37.0.0`, and `platform-tools`
 - **Git** and **Bash** (the checked-in Gradle wrapper uses Gradle `9.9.4`)
+- *(Optional for iOS)* **macOS 15+**, **Xcode 16+**, and **XcodeGen** (`brew install xcodegen`)
 
 ```bash
 export ANDROID_HOME="/path/to/Android/Sdk"
@@ -127,10 +134,11 @@ sdkmanager "platforms;android-37.1" "build-tools;37.0.0" "platform-tools"
 
 | Variant | Application ID | Command | Purpose |
 | --- | --- | --- | --- |
-| **Debug** | `app.rynpace.github` | `./gradlew :app:assembleDebug` | Local development and debugging (auto-signed with local debug key) |
+| **Debug** | `app.rynpace.github` | `./gradlew :app:assembleDebug` | Local Android development and debugging (auto-signed with local debug key) |
 | **Beta** | `app.rynpace.github.beta` | `./gradlew :app:assembleBeta` | Side-by-side testing alongside an existing Rynpace install |
 | **Community (R8 Release)** | `app.rynpace.github.community` | `./gradlew :app:assembleCommunity` | Optimized release build for self-hosters; uses your own `keystore.properties` or falls back to debug signing |
-| **Official Release** | `app.rynpace.github` | `./gradlew :app:assembleRelease :app:bundleRelease` | Production signed APK/AAB built with your release keystore |
+| **Official Release** | `app.rynpace.github` | `./gradlew :app:assembleRelease :app:bundleRelease` | Production signed Android APK/AAB built with your release keystore |
+| **iOS Framework & App** | `app.rynpace.ios` | `./gradlew :shared-ui:linkDebugFrameworkIosSimulatorArm64` | Builds the Compose Multiplatform iOS framework consumed by `iosApp/` |
 
 To generate your own personal signing keystore for `community` builds:
 
@@ -140,16 +148,19 @@ bash tools/setup_signing.sh community-keystore
 adb install -r app/build/outputs/apk/community/app-community.apk
 ```
 
-See [docs/release-process.md](docs/release-process.md) for the full release signing and publishing runbook.
+See [docs/release-process.md](docs/release-process.md) and [docs/ios-release-process.md](docs/ios-release-process.md) for the full Android & iOS release runbooks.
 
 ---
 
 ## Running Tests & Quality Checks
 
-Rynpace includes an extensive JVM/Robolectric unit & Compose UI test suite, Android Lint, instrumented device tests, and static UI/release verification scripts:
+Rynpace includes an extensive JVM/Robolectric unit & Compose UI test suite, KMP common & iOS Simulator tests, Android Lint, instrumented device tests, and static UI/release verification scripts:
 
 ```bash
-# Fast smoke suite + Python tooling & UI quality guards
+# Shared Kotlin Multiplatform engine, persistence & 3D math tests
+./gradlew :shared:jvmTest
+
+# Fast Android smoke suite + Python tooling & UI quality guards
 bash tools/ci.sh quick
 
 # Full JVM/Robolectric regression test suite
@@ -178,14 +189,17 @@ npm run build  # static build into website/dist/
 
 ## Tech Stack & Project Layout
 
-- **Language & UI:** 100% Kotlin, Jetpack Compose, Material 3 (custom Forged Titanium Dark / Forged Chalk Light theme + WCAG AA contrast)
-- **Persistence:** Room (SQLite with exported schemas & migrations), Jetpack DataStore, Android Keystore AES-GCM encryption
-- **Media & Sensors:** CameraX + ML Kit Barcode Scanning, OpenGL ES 3 interactive exercise viewer, Health Connect Jetpack SDK
-- **Architecture:** Single-module Android app with constructor-injected MVVM (`ViewModel` + `StateFlow`), zero third-party analytics
+- **Single-Language Multiplatform Core:** 100% Kotlin across Android and iOS using **Kotlin Multiplatform (`:shared`)** and **Compose Multiplatform (`:shared-ui`)** with Material 3 (Forged Titanium Dark / Forged Chalk Light + WCAG AA contrast)
+- **Persistence & Security:** Room + DataStore + Android Keystore on Android; sandboxed `NSFileManager` JSON store + Face ID / Touch ID (`LocalAuthentication`) + iOS Keychain on iOS
+- **Native Device Bridges:** CameraX + ML Kit / `AVFoundation` barcode scanning with Open Food Facts lookup, OpenGL ES 3 + Skiko/Metal interactive 3D anatomy viewer, Health Connect & Apple HealthKit sync
+- **Architecture:** Constructor-injected MVVM (`ViewModel` + `StateFlow`) with zero third-party analytics or tracking SDKs
 
 ```text
-├── app/                     # Android application (Kotlin, Compose, Room, unit & device tests)
-├── docs/                    # Release process, licensing inventory, Play Store listing & assets
+├── app/                     # Android application (Kotlin, Compose, Room, Health Connect, unit & device tests)
+├── shared/                  # Kotlin Multiplatform core (progression, meal parser, diary store, 3D math, bridge contracts)
+├── shared-ui/               # Compose Multiplatform 5-tab UI + interactive 360° anatomy viewport (Android & iOS)
+├── iosApp/                  # Thin iOS host (XcodeGen project, SwiftUI container, Apple SDK bridge)
+├── docs/                    # Android & iOS release runbooks, licensing inventory, Play Store listing & assets
 ├── tools/                   # CI runners, signing setup, APK/release/UI quality verification scripts
 ├── website/                 # Astro static website & Privacy Policy (hosted on Cloudflare Pages)
 ├── CLA.md                   # Contributor License Agreement
