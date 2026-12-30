@@ -9,12 +9,20 @@ No accounts. No subscriptions. No tracking. Built in 100% Kotlin from a single c
 
 [![Website](https://img.shields.io/badge/Website-rynpace.pages.dev-D80860?style=flat-square)](https://rynpace.pages.dev)
 [![Release](https://img.shields.io/badge/Release-v1.0.0-11131A?style=flat-square)](https://github.com/dharrminasuthar/Rynpace/releases/latest)
-[![Android](https://img.shields.io/badge/Android-10%E2%80%9317%20(API%2029%E2%80%9337)-3DDC84?style=flat-square&logo=android&logoColor=white)](#build-from-source)
-[![iOS](https://img.shields.io/badge/iOS-17%2B%20(Compose%20Multiplatform)-000000?style=flat-square&logo=apple&logoColor=white)](docs/ios-release-process.md)
+[![Android](https://img.shields.io/badge/Android-10%E2%80%9317%20(API%2029%E2%80%9337)-3DDC84?style=flat-square&logo=android&logoColor=white)](#option-1-android--direct-signed-apk-github-releases)
+[![iOS](https://img.shields.io/badge/iOS-17%2B%20(Compose%20Multiplatform)-000000?style=flat-square&logo=apple&logoColor=white)](#option-4-ios--unsigned-ipa-altstore--sidestore--sideloadly)
 [![License](https://img.shields.io/badge/License-AGPL--3.0%20%2B%20CLA-blue?style=flat-square)](LICENSE)
 [![Buy Me a Coffee](https://img.shields.io/badge/Support-Buy%20Me%20a%20Coffee-FFDD00?style=flat-square&logo=buy-me-a-coffee&logoColor=black)](https://buymeacoffee.com/Rynpace)
 
-[Website](https://rynpace.pages.dev) · [Download APK & IPA](https://github.com/dharrminasuthar/Rynpace/releases/latest) · [iOS Guide](docs/ios-release-process.md) · [Privacy Policy](https://rynpace.pages.dev/privacy) · [Obtainium Config](https://rynpace.pages.dev/obtainium.json) · [Donate](https://buymeacoffee.com/Rynpace)
+<br />
+
+[![Download for Android](https://img.shields.io/badge/Download_for_Android-v1.0.0_APK-3DDC84?style=for-the-badge&logo=android&logoColor=white)](https://github.com/dharrminasuthar/Rynpace/releases/download/v1.0.0/Rynpace-1.0.0-v1.apk)
+&nbsp;
+[![Download for iOS](https://img.shields.io/badge/Download_for_iOS-v1.0.0_IPA-11131A?style=for-the-badge&logo=apple&logoColor=white)](https://github.com/dharrminasuthar/Rynpace/releases/download/v1.0.0/Rynpace-iOS-1.0.0-v1-unsigned.ipa)
+
+<br />
+
+[Website](https://rynpace.pages.dev) · [All Release Assets](https://github.com/dharrminasuthar/Rynpace/releases/latest) · [iOS Install Guide](docs/ios-release-process.md) · [Privacy Policy](https://rynpace.pages.dev/privacy) · [Obtainium Config](https://rynpace.pages.dev/obtainium.json) · [Donate](https://buymeacoffee.com/Rynpace)
 
 </div>
 
@@ -87,9 +95,15 @@ See [PRIVACY.md](PRIVACY.md) and [SECURITY.md](SECURITY.md) for full details.
 
 ---
 
-## Installation
+## Installation (Android & iOS)
 
-### Option 1: Direct Signed APK (GitHub Releases)
+Rynpace `v1.0.0` ships for **both Android and iOS** from a single Kotlin codebase:
+
+[![Download for Android](https://img.shields.io/badge/Download_for_Android-Rynpace_1.0.0_APK-3DDC84?style=for-the-badge&logo=android&logoColor=white)](https://github.com/dharrminasuthar/Rynpace/releases/download/v1.0.0/Rynpace-1.0.0-v1.apk)
+&nbsp;
+[![Download for iOS](https://img.shields.io/badge/Download_for_iOS-Rynpace_1.0.0_IPA-11131A?style=for-the-badge&logo=apple&logoColor=white)](https://github.com/dharrminasuthar/Rynpace/releases/download/v1.0.0/Rynpace-iOS-1.0.0-v1-unsigned.ipa)
+
+### Option 1: Android — Direct Signed APK (GitHub Releases)
 1. Download `Rynpace-1.0.0-v1.apk` and `SHA256SUMS.txt` from [GitHub Releases](https://github.com/dharrminasuthar/Rynpace/releases/latest).
 2. *(Optional)* Verify the download checksum:
    ```bash
@@ -97,20 +111,24 @@ See [PRIVACY.md](PRIVACY.md) and [SECURITY.md](SECURITY.md) for full details.
    ```
 3. Install the APK on any phone running **Android 10 (API 29) or newer**.
 
-### Option 2: Automatic Updates via Obtainium
+### Option 2: Android — Automatic Updates via Obtainium
 Keep Rynpace updated directly from GitHub Releases without an app store:
 - Import the pre-configured feed URL in [Obtainium](https://obtainium.imranr.dev/):
   ```text
   https://rynpace.pages.dev/obtainium.json
   ```
 
-### Option 3: Google Play
+### Option 3: Android — Google Play
 Play Store Internal Testing and public listing preparation live under [`docs/play-store-listing.md`](docs/play-store-listing.md) and [`docs/first-play-submission.md`](docs/first-play-submission.md).
 
-### Option 4: iOS (iOS 17+ Unsigned IPA / AltStore / Xcode)
-1. Download `Rynpace-iOS-1.0.0-v1-unsigned.ipa` and `SHA256SUMS-iOS.txt` from [GitHub Releases](https://github.com/dharrminasuthar/Rynpace/releases/latest) (or trigger `Rynpace iOS & KMP Checks` in GitHub Actions).
-2. Sideload onto your iPhone with [AltStore](https://altstore.io/), [SideStore](https://sidestore.io/), or [Sideloadly](https://sideloadly.io/) using a free Apple ID — or build locally with Xcode 16+ and XcodeGen.
-3. See [`docs/ios-release-process.md`](docs/ios-release-process.md) for step-by-step iOS build, sideloading, and TestFlight instructions.
+### Option 4: iOS — Unsigned IPA (AltStore / SideStore / Sideloadly)
+1. Download `Rynpace-iOS-1.0.0-v1-unsigned.ipa` and `SHA256SUMS-iOS.txt` from [GitHub Releases](https://github.com/dharrminasuthar/Rynpace/releases/latest).
+2. *(Optional)* Verify the checksum:
+   ```bash
+   sha256sum -c SHA256SUMS-iOS.txt
+   ```
+3. Sideload onto any iPhone running **iOS 17 or newer** with [AltStore](https://altstore.io/), [SideStore](https://sidestore.io/), or [Sideloadly](https://sideloadly.io/) using a free personal Apple ID — or build locally with Xcode 16+ and XcodeGen.
+4. See [`docs/ios-release-process.md`](docs/ios-release-process.md) for step-by-step iOS install, Xcode build, and TestFlight instructions.
 
 ---
 

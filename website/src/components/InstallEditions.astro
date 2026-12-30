@@ -1,16 +1,17 @@
 ---
+import PlatformIcon from './PlatformIcon.astro';
 ---
 
 <section id="install" class="install-editions band-dark">
   <div class="container">
     <div class="section-head">
       <div>
-        <p class="eyebrow">Free &amp; Open Source</p>
-        <h2 class="section-title">Three Ways To Install</h2>
+        <p class="eyebrow">Android &amp; iOS · Free &amp; Open Source</p>
+        <h2 class="section-title">Install On Android &amp; iOS</h2>
       </div>
       <p class="section-lead">
-        Rynpace is 100% free with zero subscriptions or paywalls. Install the signed GitHub APK directly, track
-        automatic updates with Obtainium, or compile your own community build.
+        Rynpace v1.0.0 is 100% free with zero subscriptions or paywalls on both Android and iOS. Download the signed
+        Android APK, sideload the iOS IPA, track updates via Obtainium, or build from source.
       </p>
     </div>
 
@@ -24,11 +25,11 @@
             <span class="amount">$0</span>
             <span class="unit">/ AGPL-3.0</span>
           </div>
-          <p class="edition-sub">Inspect every line of Kotlin, Room, and Compose and sign locally.</p>
+          <p class="edition-sub">Inspect every line of Kotlin, Room, and Compose across Android &amp; iOS.</p>
           <ul class="edition-list">
-            <li>Installs side-by-side as <code>app.rynpace.github.community</code></li>
+            <li>Single Kotlin Multiplatform repo (<code>:app</code>, <code>:shared</code>, <code>:shared-ui</code>, <code>iosApp/</code>)</li>
             <li>Reproducible Gradle build (<code>:app:assembleCommunity</code>)</li>
-            <li>523+ automated Robolectric &amp; emulator tests included</li>
+            <li>523+ automated Android, JVM &amp; iOS Simulator tests</li>
             <li>Zero proprietary binary blobs or telemetry SDKs</li>
           </ul>
           <a class="btn btn-plasma edition-btn" href="https://github.com/dharrminasuthar/Rynpace">
@@ -54,8 +55,12 @@
             <li>Preserves Room, DataStore &amp; photo vault across upgrades</li>
             <li>Consistent signing lineage ready for Play Internal Testing</li>
           </ul>
-          <a class="btn btn-dark edition-btn" href="https://github.com/dharrminasuthar/Rynpace/releases/latest">
-            Download APK v1.0.0
+          <a
+            class="btn btn-dark edition-btn platform-btn"
+            href="https://github.com/dharrminasuthar/Rynpace/releases/download/v1.0.0/Rynpace-1.0.0-v1.apk"
+          >
+            <PlatformIcon platform="android" size={18} />
+            <span>Download Android APK v1.0.0</span>
           </a>
           <div class="checksum-box">
             <code id="sha-cmd">sha256sum -c SHA256SUMS.txt</code>
@@ -96,21 +101,20 @@
 
     <div class="support-banner ios-banner reveal">
       <div class="support-copy">
-        <p class="support-kicker">IOS 17+ · SINGLE KOTLIN MULTIPLATFORM CODEBASE</p>
+        <p class="support-kicker">IOS 17+ · NOW LIVE IN v1.0.0 (SINGLE KOTLIN CODEBASE)</p>
         <p class="support-text">
-          Rynpace also builds natively for iPhone via Compose Multiplatform with Apple HealthKit, AVFoundation barcode
-          scanning, Face ID / Keychain vault lock, and an interactive 360° anatomy viewport. Sideload the unsigned
-          <code>.ipa</code> with AltStore, SideStore, or Sideloadly — or compile locally in Xcode.
+          Rynpace v1.0.0 also ships natively for iPhone via Compose Multiplatform with Apple HealthKit, AVFoundation
+          barcode scanning, Face ID / Keychain vault lock, and an interactive 360° anatomy viewport. Sideload
+          <code>Rynpace-iOS-1.0.0-v1-unsigned.ipa</code> with AltStore, SideStore, or Sideloadly — or build in Xcode.
         </p>
       </div>
       <div class="ios-actions">
         <a
-          class="btn btn-plasma support-btn"
-          href="https://github.com/dharrminasuthar/Rynpace/releases/latest"
-          target="_blank"
-          rel="noopener noreferrer"
+          class="btn btn-plasma support-btn platform-btn"
+          href="https://github.com/dharrminasuthar/Rynpace/releases/download/v1.0.0/Rynpace-iOS-1.0.0-v1-unsigned.ipa"
         >
-          Download iOS IPA ↗
+          <PlatformIcon platform="ios" size={18} />
+          <span>Download iOS IPA v1.0.0</span>
         </a>
         <a
           class="btn btn-outline support-btn"

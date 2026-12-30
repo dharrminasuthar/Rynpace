@@ -1,4 +1,6 @@
 ---
+import PlatformIcon from './PlatformIcon.astro';
+
 interface Props {
   activePage?: 'home' | 'privacy';
 }
@@ -64,7 +66,7 @@ const prefix = activePage === 'home' ? '' : '/';
     </nav>
 
     <div class="nav-actions">
-      <a class="btn btn-plasma nav-cta" href={`${prefix}#install`}>Download v1.0</a>
+      <a class="btn btn-plasma nav-cta" href={`${prefix}#install`}>Android &amp; iOS v1.0</a>
       <button
         type="button"
         class="nav-toggle"
@@ -85,13 +87,26 @@ const prefix = activePage === 'home' ? '' : '/';
         <li><a href={`${prefix}#system`}>System</a></li>
         <li><a href={`${prefix}#inside`}>Inside the App</a></li>
         <li><a href={`${prefix}#workflow`}>Daily Workflow</a></li>
-        <li><a href={`${prefix}#install`}>Install &amp; Obtainium</a></li>
+        <li><a href={`${prefix}#install`}>Install (Android &amp; iOS)</a></li>
         <li><a href="/privacy.html">Privacy Policy</a></li>
         <li><a href="https://github.com/dharrminasuthar/Rynpace">Source on GitHub</a></li>
       </ul>
-      <a class="btn btn-plasma mobile-cta" href="https://github.com/dharrminasuthar/Rynpace/releases/latest">
-        Download Rynpace 1.0.0 APK
-      </a>
+      <div class="mobile-cta-stack">
+        <a
+          class="btn btn-plasma mobile-cta platform-btn"
+          href="https://github.com/dharrminasuthar/Rynpace/releases/download/v1.0.0/Rynpace-1.0.0-v1.apk"
+        >
+          <PlatformIcon platform="android" size={17} />
+          <span>Download for Android (APK)</span>
+        </a>
+        <a
+          class="btn btn-outline mobile-cta platform-btn"
+          href="https://github.com/dharrminasuthar/Rynpace/releases/download/v1.0.0/Rynpace-iOS-1.0.0-v1-unsigned.ipa"
+        >
+          <PlatformIcon platform="ios" size={17} />
+          <span>Download for iOS (IPA)</span>
+        </a>
+      </div>
     </div>
   </div>
 </header>
@@ -265,6 +280,11 @@ const prefix = activePage === 'home' ? '' : '/';
     text-decoration: none;
     color: var(--dark-ink);
     border-bottom: 1px solid var(--dark-border);
+  }
+
+  .mobile-cta-stack {
+    display: grid;
+    gap: 10px;
   }
 
   .mobile-cta {
