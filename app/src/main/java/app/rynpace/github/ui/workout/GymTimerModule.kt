@@ -76,11 +76,10 @@ import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
-import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import app.rynpace.github.ui.theme.CarbsAmber
-import app.rynpace.github.ui.theme.ProteinEmerald
+import app.rynpace.github.ui.components.tabularNums
+import app.rynpace.github.ui.theme.RynpaceTheme
 import java.util.Locale
 
 fun formatRestTime(totalSeconds: Int): String {
@@ -124,9 +123,9 @@ fun GymTimerDockedBar(
     )
 
     val containerColor = when {
-        restTimer.isActive && restTimer.secondsLeft <= 3 -> CarbsAmber.copy(alpha = 0.18f)
+        restTimer.isActive && restTimer.secondsLeft <= 3 -> RynpaceTheme.colors.carbsInk.copy(alpha = 0.18f)
         restTimer.isActive -> MaterialTheme.colorScheme.primaryContainer
-        showStopwatchLive -> ProteinEmerald.copy(alpha = 0.14f)
+        showStopwatchLive -> RynpaceTheme.colors.proteinInk.copy(alpha = 0.14f)
         else -> MaterialTheme.colorScheme.surfaceVariant
     }
 
@@ -172,7 +171,7 @@ fun GymTimerDockedBar(
                     Icon(
                         imageVector = if (showStopwatchLive) Icons.Default.AvTimer else Icons.Default.Timer,
                         contentDescription = null,
-                        tint = if (showStopwatchLive) ProteinEmerald else MaterialTheme.colorScheme.primary,
+                        tint = if (showStopwatchLive) app.rynpace.github.ui.theme.RynpaceTheme.colors.proteinInk else MaterialTheme.colorScheme.primary,
                         modifier = Modifier.size(20.dp)
                     )
                     Column {
@@ -187,9 +186,8 @@ fun GymTimerDockedBar(
                                     else -> "Rest & Stopwatch"
                                 },
                                 style = MaterialTheme.typography.titleSmall.copy(
-                                    fontWeight = FontWeight.Bold,
-                                    fontFamily = if (restTimer.isActive || showStopwatchLive) FontFamily.Monospace else FontFamily.Default
-                                ),
+                                    fontWeight = FontWeight.Bold
+                                ).let { if (restTimer.isActive || showStopwatchLive) it.tabularNums() else it },
                                 color = MaterialTheme.colorScheme.onSurface
                             )
                             if (vibrationEnabled) {
@@ -256,7 +254,7 @@ fun GymTimerDockedBar(
                                 Icon(
                                     imageVector = if (stopwatch.isRunning) Icons.Default.Pause else Icons.Default.PlayArrow,
                                     contentDescription = if (stopwatch.isRunning) "Pause stopwatch" else "Resume stopwatch",
-                                    tint = ProteinEmerald
+                                    tint = RynpaceTheme.colors.proteinInk
                                 )
                             }
                             IconButton(
@@ -320,7 +318,7 @@ fun GymTimerDockedBar(
                         .height(5.dp)
                         .clip(RoundedCornerShape(4.dp))
                         .clearAndSetSemantics {},
-                    color = if (restTimer.secondsLeft <= 3) CarbsAmber else MaterialTheme.colorScheme.primary,
+                    color = if (restTimer.secondsLeft <= 3) RynpaceTheme.colors.carbsInk else MaterialTheme.colorScheme.primary,
                     trackColor = MaterialTheme.colorScheme.surface.copy(alpha = 0.6f),
                     drawStopIndicator = {}
                 )
@@ -347,10 +345,10 @@ fun RunningTimerMiniBanner(
             .clickable { onClick(if (showingRest) 0 else 1) }
             .testTag("running_timer_mini_banner"),
         shape = RoundedCornerShape(16.dp),
-        color = if (showingRest) MaterialTheme.colorScheme.primaryContainer else ProteinEmerald.copy(alpha = 0.14f),
+        color = if (showingRest) MaterialTheme.colorScheme.primaryContainer else RynpaceTheme.colors.proteinInk.copy(alpha = 0.14f),
         border = BorderStroke(
             1.dp,
-            if (showingRest) MaterialTheme.colorScheme.primary.copy(alpha = 0.35f) else ProteinEmerald.copy(alpha = 0.4f)
+            if (showingRest) MaterialTheme.colorScheme.primary.copy(alpha = 0.35f) else RynpaceTheme.colors.proteinInk.copy(alpha = 0.4f)
         )
     ) {
         Row(
@@ -367,7 +365,7 @@ fun RunningTimerMiniBanner(
                 Icon(
                     imageVector = if (showingRest) Icons.Default.Timer else Icons.Default.AvTimer,
                     contentDescription = null,
-                    tint = if (showingRest) MaterialTheme.colorScheme.primary else ProteinEmerald
+                    tint = if (showingRest) MaterialTheme.colorScheme.primary else RynpaceTheme.colors.proteinInk
                 )
                 Column {
                     Text(
@@ -376,9 +374,8 @@ fun RunningTimerMiniBanner(
                         } else {
                             "Gym Stopwatch • ${formatStopwatchTime(stopwatch.elapsedMs)}"
                         },
-                        style = MaterialTheme.typography.titleSmall.copy(
-                            fontWeight = FontWeight.Bold,
-                            fontFamily = FontFamily.Monospace
+                        style = MaterialTheme.typography.titleSmall.tabularNums().copy(
+                            fontWeight = FontWeight.Bold
                         )
                     )
                     Text(
@@ -391,7 +388,7 @@ fun RunningTimerMiniBanner(
             Text(
                 text = "Open",
                 style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Bold),
-                color = if (showingRest) MaterialTheme.colorScheme.primary else ProteinEmerald
+                color = if (showingRest) MaterialTheme.colorScheme.primary else RynpaceTheme.colors.proteinInk
             )
         }
     }
@@ -588,7 +585,7 @@ fun GymTimerPanelSheetContent(
                                         .size(8.dp)
                                         .clip(CircleShape)
                                         .clearAndSetSemantics {}
-                                        .background(if (idx == 0) MaterialTheme.colorScheme.primary else ProteinEmerald)
+                                        .background(if (idx == 0) MaterialTheme.colorScheme.primary else RynpaceTheme.colors.proteinInk)
                                 )
                             }
                         }
@@ -671,9 +668,8 @@ fun GymTimerPanelSheetContent(
                     Column(horizontalAlignment = Alignment.CenterHorizontally) {
                         Text(
                             text = formatRestTime(displaySeconds),
-                            style = MaterialTheme.typography.displaySmall.copy(
-                                fontWeight = FontWeight.Bold,
-                                fontFamily = FontFamily.Monospace
+                            style = MaterialTheme.typography.displaySmall.tabularNums().copy(
+                                fontWeight = FontWeight.Bold
                             ),
                             color = MaterialTheme.colorScheme.onSurface
                         )
@@ -812,7 +808,7 @@ fun GymTimerPanelSheetContent(
                 color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.55f),
                 border = BorderStroke(
                     1.dp,
-                    if (stopwatch.isRunning) ProteinEmerald.copy(alpha = 0.5f) else MaterialTheme.colorScheme.outlineVariant
+                    if (stopwatch.isRunning) RynpaceTheme.colors.proteinInk.copy(alpha = 0.5f) else MaterialTheme.colorScheme.outlineVariant
                 )
             ) {
                 Column(
@@ -824,11 +820,10 @@ fun GymTimerPanelSheetContent(
                 ) {
                     Text(
                         text = formatStopwatchTime(stopwatch.elapsedMs),
-                        style = MaterialTheme.typography.displayMedium.copy(
-                            fontWeight = FontWeight.Bold,
-                            fontFamily = FontFamily.Monospace
+                        style = MaterialTheme.typography.displayMedium.tabularNums().copy(
+                            fontWeight = FontWeight.Bold
                         ),
-                        color = if (stopwatch.isRunning) ProteinEmerald else MaterialTheme.colorScheme.onSurface
+                        color = if (stopwatch.isRunning) RynpaceTheme.colors.proteinInk else MaterialTheme.colorScheme.onSurface
                     )
                     Text(
                         text = when {
@@ -857,7 +852,7 @@ fun GymTimerPanelSheetContent(
                         .testTag("stopwatch_start_pause_button"),
                     shape = RoundedCornerShape(14.dp),
                     colors = ButtonDefaults.buttonColors(
-                        containerColor = if (stopwatch.isRunning) CarbsAmber else ProteinEmerald,
+                        containerColor = if (stopwatch.isRunning) RynpaceTheme.colors.carbsInk else RynpaceTheme.colors.proteinInk,
                         contentColor = Color.White
                     )
                 ) {
@@ -943,14 +938,13 @@ fun GymTimerPanelSheetContent(
                                 )
                                 Text(
                                     text = "+${formatStopwatchTime(lap.lapDurationMs)}",
-                                    style = MaterialTheme.typography.bodyMedium.copy(fontFamily = FontFamily.Monospace),
+                                    style = MaterialTheme.typography.bodyMedium.tabularNums(),
                                     color = MaterialTheme.colorScheme.onSurfaceVariant
                                 )
                                 Text(
                                     text = formatStopwatchTime(lap.totalElapsedMs),
-                                    style = MaterialTheme.typography.bodyMedium.copy(
-                                        fontWeight = FontWeight.SemiBold,
-                                        fontFamily = FontFamily.Monospace
+                                    style = MaterialTheme.typography.bodyMedium.tabularNums().copy(
+                                        fontWeight = FontWeight.SemiBold
                                     ),
                                     color = MaterialTheme.colorScheme.onSurface
                                 )

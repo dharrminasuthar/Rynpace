@@ -2,6 +2,7 @@ package app.rynpace.github.ui.wellness
 
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.tween
+import app.rynpace.github.ui.components.tabularNums
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -137,9 +138,17 @@ private fun ReadinessDial(verdict: CompositeReadinessVerdict, onOpen: () -> Unit
                 }
             }
         )
+        val animatedScore by androidx.compose.animation.core.animateIntAsState(
+            targetValue = score ?: 0,
+            animationSpec = if (score == null || reducedMotion) tween(0) else tween(260),
+            label = "readiness_dial_score"
+        )
         Column(Modifier.clearAndSetSemantics {}, horizontalAlignment = Alignment.CenterHorizontally) {
             Icon(Icons.Default.Bolt, null, tint = colors.primary)
-            Text(score?.toString() ?: "—", style = DashboardNumber.copy(fontSize = 56.sp, lineHeight = 62.sp))
+            Text(
+                text = if (score != null) animatedScore.toString() else "—",
+                style = DashboardNumber.tabularNums().copy(fontSize = 56.sp, lineHeight = 62.sp)
+            )
             Text(stringResource(R.string.rp_score), style = MaterialTheme.typography.labelMedium)
         }
         Text(tier, Modifier.align(Alignment.BottomCenter).clearAndSetSemantics {}, color = colors.primary,

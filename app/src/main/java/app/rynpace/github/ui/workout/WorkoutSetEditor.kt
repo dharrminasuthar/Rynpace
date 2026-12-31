@@ -487,13 +487,19 @@ internal fun ActiveExerciseCard(
                         }
                         if (useCompactTwoLine && !stackInputs) {
                             // Fast mid-set single-row tabular layout on standard phones (~58dp per set, #262)
+                            val reducedMotion = app.rynpace.github.ui.theme.RynpaceTheme.reducedMotion
+                            val rowBg by androidx.compose.animation.animateColorAsState(
+                                targetValue = if (set.completed) extendedColors.proteinInk.copy(alpha = 0.08f) else MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.24f),
+                                animationSpec = androidx.compose.animation.core.tween(if (reducedMotion) 0 else 180)
+                            )
+                            val rowBorder by androidx.compose.animation.animateColorAsState(
+                                targetValue = if (set.completed) extendedColors.proteinInk.copy(alpha = 0.45f) else MaterialTheme.colorScheme.outlineVariant,
+                                animationSpec = androidx.compose.animation.core.tween(if (reducedMotion) 0 else 180)
+                            )
                             Surface(
                                 shape = RoundedCornerShape(12.dp),
-                                color = if (set.completed) extendedColors.proteinInk.copy(alpha = 0.08f) else MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.24f),
-                                border = BorderStroke(
-                                    1.dp,
-                                    if (set.completed) extendedColors.proteinInk.copy(alpha = 0.45f) else MaterialTheme.colorScheme.outlineVariant
-                                ),
+                                color = rowBg,
+                                border = BorderStroke(1.dp, rowBorder),
                                 modifier = Modifier
                                     .fillMaxWidth()
                                     .testTag("compact_set_row_${set.localId}")

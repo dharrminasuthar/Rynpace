@@ -321,12 +321,8 @@ private fun AminoAcidBarRow(row: AminoAcidStatusRow) {
                 color = barColor
             )
         }
-        LinearProgressIndicator(
-            progress = { row.progressFraction },
-            modifier = Modifier
-                .fillMaxWidth()
-                .height(6.dp)
-                .clip(CircleShape),
+        app.rynpace.github.ui.components.RynpaceAnimatedBar(
+            progress = row.progressFraction,
             color = barColor,
             trackColor = MaterialTheme.colorScheme.surfaceVariant
         )
@@ -534,12 +530,8 @@ private fun MicroNutrientBarRow(spec: MicroRowSpec) {
                 color = barColor
             )
         }
-        LinearProgressIndicator(
-            progress = { progress },
-            modifier = Modifier
-                .fillMaxWidth()
-                .height(6.dp)
-                .clip(CircleShape),
+        app.rynpace.github.ui.components.RynpaceAnimatedBar(
+            progress = progress,
             color = barColor,
             trackColor = MaterialTheme.colorScheme.surfaceVariant
         )

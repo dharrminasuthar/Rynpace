@@ -3,6 +3,7 @@ package app.rynpace.github.ui.ai
 import app.rynpace.github.ui.confirmRemoval
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
@@ -13,6 +14,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -307,13 +309,15 @@ fun McpAgentBridgeTab(
                 Surface(
                     shape = RoundedCornerShape(12.dp),
                     color = ProteinEmerald.copy(alpha = 0.12f),
-                    border = BorderStroke(1.dp, ProteinEmerald.copy(alpha = 0.35f))
+                    border = BorderStroke(1.dp, ProteinEmerald.copy(alpha = 0.35f)),
+                    modifier = Modifier.fillMaxWidth()
                 ) {
+                    var showFullMcpNote by rememberSaveable { mutableStateOf(false) }
                     Row(
                         modifier = Modifier
                             .fillMaxWidth()
                             .padding(horizontal = 10.dp, vertical = 8.dp),
-                        verticalAlignment = Alignment.CenterVertically,
+                        verticalAlignment = Alignment.Top,
                         horizontalArrangement = Arrangement.spacedBy(8.dp)
                     ) {
                         Icon(
@@ -322,12 +326,24 @@ fun McpAgentBridgeTab(
                             tint = ProteinEmerald,
                             modifier = Modifier.size(16.dp)
                         )
-                        Text(
-                            text = androidx.compose.ui.res.stringResource(app.rynpace.github.R.string.privacy_mcp_bridge_disclosure),
-                            style = MaterialTheme.typography.labelSmall,
-                            color = HeroTextPrimary,
-                            modifier = Modifier.testTag("mcp_bridge_privacy_disclosure")
-                        )
+                        Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                            Text(
+                                text = androidx.compose.ui.res.stringResource(app.rynpace.github.R.string.privacy_mcp_bridge_disclosure),
+                                style = MaterialTheme.typography.labelSmall,
+                                color = HeroTextPrimary,
+                                maxLines = if (showFullMcpNote) Int.MAX_VALUE else 2,
+                                overflow = TextOverflow.Ellipsis,
+                                modifier = Modifier.testTag("mcp_bridge_privacy_disclosure")
+                            )
+                            Text(
+                                text = if (showFullMcpNote) "Show less" else "Read full bridge note",
+                                style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.SemiBold),
+                                color = ProteinEmerald,
+                                modifier = Modifier
+                                    .clickable { showFullMcpNote = !showFullMcpNote }
+                                    .padding(vertical = 4.dp)
+                            )
+                        }
                     }
                 }
 
@@ -348,7 +364,7 @@ fun McpAgentBridgeTab(
                         Surface(
                             modifier = Modifier
                                 .weight(1f)
-                                .height(48.dp)
+                                .heightIn(min = 48.dp)
                                 .selectable(
                                     selected = selected,
                                     onClick = { onSelectExposureMode(mode) },

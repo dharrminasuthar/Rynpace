@@ -15,6 +15,7 @@ import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -343,6 +344,7 @@ fun MonthlyStoryWrappedDialog(
         else -> Brush.verticalGradient(listOf(Color(0xFF0B2239), Color(0xFF0A0D14)))
     }
 
+    val haptic = androidx.compose.ui.platform.LocalHapticFeedback.current
     Dialog(
         onDismissRequest = onDismiss,
         properties = DialogProperties(usePlatformDefaultWidth = false)
@@ -352,6 +354,7 @@ fun MonthlyStoryWrappedDialog(
                 .fillMaxSize()
                 .background(gradient)
                 .clickable {
+                    haptic.performHapticFeedback(androidx.compose.ui.hapticfeedback.HapticFeedbackType.TextHandleMove)
                     if (slide < totalSlides - 1) slide += 1 else onDismiss()
                 }
                 .padding(24.dp)
@@ -392,6 +395,11 @@ fun MonthlyStoryWrappedDialog(
                     }
                 }
 
+                app.rynpace.github.ui.components.RynpaceTabAnimatedContent(
+                    targetState = slide,
+                    modifier = Modifier.fillMaxWidth(),
+                    label = "wrapped_story_slide"
+                ) { activeSlide ->
                 Column(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalAlignment = Alignment.CenterHorizontally,
@@ -400,7 +408,7 @@ fun MonthlyStoryWrappedDialog(
                     Icon(
                         imageVector = Icons.Default.EmojiEvents,
                         contentDescription = null,
-                        tint = when (slide) {
+                        tint = when (activeSlide) {
                             0 -> PlasmaMagenta
                             1 -> ProteinEmerald
                             2 -> CarbsAmber
@@ -408,7 +416,7 @@ fun MonthlyStoryWrappedDialog(
                         },
                         modifier = Modifier.size(56.dp)
                     )
-                    when (slide) {
+                    when (activeSlide) {
                         0 -> {
                             Text(
                                 text = "${volumeKg.roundToInt()} kg",
@@ -484,10 +492,14 @@ fun MonthlyStoryWrappedDialog(
                         }
                     }
                 }
+                }
 
                 Button(
-                    onClick = { if (slide < totalSlides - 1) slide += 1 else onDismiss() },
-                    modifier = Modifier.fillMaxWidth()
+                    onClick = {
+                        haptic.performHapticFeedback(androidx.compose.ui.hapticfeedback.HapticFeedbackType.TextHandleMove)
+                        if (slide < totalSlides - 1) slide += 1 else onDismiss()
+                    },
+                    modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)
                 ) {
                     Text(if (slide < totalSlides - 1) "Next Slide (${slide + 1}/$totalSlides)" else "Done")
                 }

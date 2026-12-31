@@ -157,7 +157,7 @@ fun AiMealLoggerSheet(
             if (vault.activeProfile == null) {
                 Button(
                     onClick = onOpenModelsSetup,
-                    modifier = Modifier.fillMaxWidth().height(48.dp),
+                    modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
                     shape = RoundedCornerShape(14.dp)
                 ) {
                     Text("Configure Your AI Key / Ollama First")
@@ -209,7 +209,7 @@ fun AiMealLoggerSheet(
                             viewModel.parseFoodFromText(mealPrompt, selectedSlot)
                         },
                         enabled = mealPrompt.isNotBlank() && !uiState.isParsingFood,
-                        modifier = Modifier.weight(1f).height(48.dp).testTag("ai_parse_meal_text_btn"),
+                        modifier = Modifier.weight(1f).heightIn(min = 48.dp).testTag("ai_parse_meal_text_btn"),
                         shape = RoundedCornerShape(14.dp)
                     ) {
                         Text("Parse Text")
@@ -232,7 +232,7 @@ fun AiMealLoggerSheet(
                             }
                         },
                         enabled = !uiState.isParsingFood,
-                        modifier = Modifier.weight(1f).height(48.dp).testTag("ai_take_meal_photo_btn"),
+                        modifier = Modifier.weight(1f).heightIn(min = 48.dp).testTag("ai_take_meal_photo_btn"),
                         shape = RoundedCornerShape(14.dp)
                     ) {
                         Icon(Icons.Default.CameraAlt, contentDescription = null, modifier = Modifier.size(18.dp))
@@ -245,7 +245,7 @@ fun AiMealLoggerSheet(
                         photoPicker.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly))
                     },
                     enabled = !uiState.isParsingFood,
-                    modifier = Modifier.fillMaxWidth().height(44.dp).testTag("ai_pick_meal_photo_btn"),
+                    modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp).testTag("ai_pick_meal_photo_btn"),
                     shape = RoundedCornerShape(14.dp)
                 ) {
                     Text("Pick Meal Photo from Gallery")
@@ -366,7 +366,7 @@ fun AiWorkoutLoggerSheet(
             }
 
             if (vault.activeProfile == null) {
-                Button(onClick = onOpenModelsSetup, modifier = Modifier.fillMaxWidth().height(48.dp)) {
+                Button(onClick = onOpenModelsSetup, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) {
                     Text("Configure Your AI Key / Ollama First")
                 }
             } else {
@@ -399,7 +399,7 @@ fun AiWorkoutLoggerSheet(
                 Button(
                     onClick = { viewModel.parseWorkoutFromText(workoutText, prefs) },
                     enabled = workoutText.isNotBlank() && !uiState.isParsingWorkout,
-                    modifier = Modifier.fillMaxWidth().height(48.dp).testTag("ai_parse_workout_btn"),
+                    modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp).testTag("ai_parse_workout_btn"),
                     shape = RoundedCornerShape(14.dp)
                 ) {
                     if (uiState.isParsingWorkout) {
@@ -499,7 +499,7 @@ fun AiSplitArchitectSheet(
             }
 
             if (vault.activeProfile == null) {
-                Button(onClick = onOpenModelsSetup, modifier = Modifier.fillMaxWidth().height(48.dp)) {
+                Button(onClick = onOpenModelsSetup, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) {
                     Text("Configure Your AI Key / Ollama First")
                 }
             } else {
@@ -667,7 +667,7 @@ fun AiTomorrowMealPlanSheet(
             if (vault.activeProfile == null) {
                 Button(
                     onClick = onOpenModelsSetup,
-                    modifier = Modifier.fillMaxWidth().height(48.dp),
+                    modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
                     shape = RoundedCornerShape(14.dp)
                 ) {
                     Text("Configure Your AI Key / Ollama First")

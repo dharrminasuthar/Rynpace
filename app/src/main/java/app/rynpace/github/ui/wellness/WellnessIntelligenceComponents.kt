@@ -99,13 +99,14 @@ internal fun StreakRecoveryPauseBanner(
     untilDateKey: String,
     onResumeNormal: () -> Unit
 ) {
+    val sleepInk = app.rynpace.github.ui.theme.RynpaceTheme.colors.sleepInk
     Surface(
         modifier = Modifier
             .fillMaxWidth()
             .testTag("streak_pause_banner"),
         shape = RoundedCornerShape(22.dp),
-        color = SleepViolet.copy(alpha = 0.14f),
-        border = BorderStroke(1.dp, SleepViolet.copy(alpha = 0.45f))
+        color = sleepInk.copy(alpha = 0.14f),
+        border = BorderStroke(1.dp, sleepInk.copy(alpha = 0.45f))
     ) {
         Row(
             modifier = Modifier
@@ -117,7 +118,7 @@ internal fun StreakRecoveryPauseBanner(
             Icon(
                 imageVector = Icons.Default.PauseCircle,
                 contentDescription = null,
-                tint = SleepViolet,
+                tint = sleepInk,
                 modifier = Modifier.size(28.dp)
             )
             Column(modifier = Modifier.weight(1f)) {
@@ -127,7 +128,7 @@ internal fun StreakRecoveryPauseBanner(
                         fontWeight = FontWeight.Bold,
                         letterSpacing = 0.8.sp
                     ),
-                    color = SleepViolet
+                    color = sleepInk
                 )
                 Text(
                     text = "Guilt-free recovery active through $untilDateKey. Rest without losing momentum.",

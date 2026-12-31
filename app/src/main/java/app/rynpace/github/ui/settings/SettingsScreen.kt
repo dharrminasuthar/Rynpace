@@ -9,6 +9,7 @@ import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -1149,7 +1150,7 @@ fun SettingsScreen(
                             onClick = { aiController.onOpenAiHub(1) },
                             modifier = Modifier
                                 .weight(1f)
-                                .height(48.dp)
+                                .heightIn(min = 48.dp)
                                 .testTag("settings_open_ai_models_btn"),
                             shape = RoundedCornerShape(12.dp),
                             contentPadding = PaddingValues(horizontal = 10.dp)
@@ -1162,7 +1163,7 @@ fun SettingsScreen(
                             onClick = { aiController.onOpenAiHub(2) },
                             modifier = Modifier
                                 .weight(1f)
-                                .height(48.dp)
+                                .heightIn(min = 48.dp)
                                 .testTag("settings_open_mcp_bridge_btn"),
                             shape = RoundedCornerShape(12.dp),
                             contentPadding = PaddingValues(horizontal = 10.dp)
@@ -1210,7 +1211,7 @@ fun SettingsScreen(
                             },
                             modifier = Modifier
                                 .weight(1f)
-                                .height(48.dp)
+                                .heightIn(min = 48.dp)
                                 .testTag("preset_metric_button"),
                             shape = RoundedCornerShape(12.dp)
                         ) {
@@ -1226,7 +1227,7 @@ fun SettingsScreen(
                             },
                             modifier = Modifier
                                 .weight(1f)
-                                .height(48.dp)
+                                .heightIn(min = 48.dp)
                                 .testTag("preset_imperial_button"),
                             shape = RoundedCornerShape(12.dp)
                         ) {
@@ -1381,7 +1382,7 @@ fun SettingsScreen(
                         },
                         modifier = Modifier
                             .fillMaxWidth()
-                            .height(48.dp)
+                            .heightIn(min = 48.dp)
                             .testTag("save_targets_settings_button"),
                         shape = RoundedCornerShape(12.dp)
                     ) {
@@ -1552,7 +1553,7 @@ fun SettingsScreen(
                             },
                             modifier = Modifier
                                 .weight(1f)
-                                .height(48.dp)
+                                .heightIn(min = 48.dp)
                                 .testTag("settings_avatar_male")
                         )
                         FilterChip(
@@ -1568,7 +1569,7 @@ fun SettingsScreen(
                             },
                             modifier = Modifier
                                 .weight(1f)
-                                .height(48.dp)
+                                .heightIn(min = 48.dp)
                                 .testTag("settings_avatar_female")
                         )
                     }
@@ -1684,12 +1685,28 @@ fun SettingsScreen(
                         highlighted = highlightedSectionKey == SettingsSectionKeys.BACKUP_RESTORE,
                         modifier = Modifier.testTag("settings_section_${SettingsSectionKeys.BACKUP_RESTORE}")
                     ) {
-                    Text(
-                        text = androidx.compose.ui.res.stringResource(app.rynpace.github.R.string.privacy_backup_storage_disclosure),
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        modifier = Modifier.testTag("settings_backup_privacy_disclosure")
-                    )
+                    var showFullBackupNote by rememberSaveable { mutableStateOf(false) }
+                    Column(
+                        modifier = Modifier.fillMaxWidth(),
+                        verticalArrangement = Arrangement.spacedBy(2.dp)
+                    ) {
+                        Text(
+                            text = androidx.compose.ui.res.stringResource(app.rynpace.github.R.string.privacy_backup_storage_disclosure),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            maxLines = if (showFullBackupNote) Int.MAX_VALUE else 2,
+                            overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
+                            modifier = Modifier.testTag("settings_backup_privacy_disclosure")
+                        )
+                        Text(
+                            text = if (showFullBackupNote) stringResource(R.string.privacy_hide_details) else stringResource(R.string.privacy_show_details),
+                            style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.SemiBold),
+                            color = MaterialTheme.colorScheme.primary,
+                            modifier = Modifier
+                                .clickable { showFullBackupNote = !showFullBackupNote }
+                                .padding(vertical = 4.dp)
+                        )
+                    }
                     Button(
                         onClick = { showEncryptPasswordDialog = true },
                         enabled = !isTransferBusy,
@@ -1813,7 +1830,7 @@ fun SettingsScreen(
                             enabled = !isTransferBusy,
                             modifier = Modifier
                                 .weight(1f)
-                                .height(48.dp)
+                                .heightIn(min = 48.dp)
                                 .testTag("export_csv_button"),
                             shape = RoundedCornerShape(12.dp)
                         ) {
@@ -1826,7 +1843,7 @@ fun SettingsScreen(
                             enabled = !isTransferBusy,
                             modifier = Modifier
                                 .weight(1f)
-                                .height(48.dp)
+                                .heightIn(min = 48.dp)
                                 .testTag("share_csv_button"),
                             shape = RoundedCornerShape(12.dp)
                         ) {
@@ -1858,7 +1875,7 @@ fun SettingsScreen(
                             enabled = !isTransferBusy,
                             modifier = Modifier
                                 .weight(1f)
-                                .height(48.dp)
+                                .heightIn(min = 48.dp)
                                 .testTag("import_strong_hevy_csv_btn"),
                             shape = RoundedCornerShape(12.dp),
                             contentPadding = PaddingValues(horizontal = 8.dp)
@@ -1872,7 +1889,7 @@ fun SettingsScreen(
                             enabled = !isTransferBusy,
                             modifier = Modifier
                                 .weight(1f)
-                                .height(48.dp)
+                                .heightIn(min = 48.dp)
                                 .testTag("import_mfp_csv_btn"),
                             shape = RoundedCornerShape(12.dp),
                             contentPadding = PaddingValues(horizontal = 8.dp)
@@ -1888,7 +1905,7 @@ fun SettingsScreen(
                             onClick = { pasteCsvMode = "WORKOUTS" },
                             modifier = Modifier
                                 .weight(1f)
-                                .height(48.dp)
+                                .heightIn(min = 48.dp)
                                 .testTag("paste_workouts_csv_btn"),
                             shape = RoundedCornerShape(12.dp),
                             contentPadding = PaddingValues(horizontal = 8.dp)
@@ -1899,7 +1916,7 @@ fun SettingsScreen(
                             onClick = { pasteCsvMode = "NUTRITION" },
                             modifier = Modifier
                                 .weight(1f)
-                                .height(48.dp)
+                                .heightIn(min = 48.dp)
                                 .testTag("paste_nutrition_csv_btn"),
                             shape = RoundedCornerShape(12.dp),
                             contentPadding = PaddingValues(horizontal = 8.dp)
@@ -1981,7 +1998,7 @@ fun SettingsScreen(
                                 onClick = onConnectHealthConnect,
                                 modifier = Modifier
                                     .fillMaxWidth()
-                                    .height(48.dp)
+                                    .heightIn(min = 48.dp)
                                     .testTag("settings_connect_health_connect_btn"),
                                 shape = RoundedCornerShape(12.dp)
                             ) {
@@ -2034,7 +2051,7 @@ fun SettingsScreen(
                                     },
                                     modifier = Modifier
                                         .weight(1f)
-                                        .height(48.dp)
+                                        .heightIn(min = 48.dp)
                                         .testTag("settings_update_health_connect_btn"),
                                     shape = RoundedCornerShape(12.dp)
                                 ) {
@@ -2044,7 +2061,7 @@ fun SettingsScreen(
                                     onClick = onRefreshHealthConnectStatus,
                                     modifier = Modifier
                                         .weight(1f)
-                                        .height(48.dp)
+                                        .heightIn(min = 48.dp)
                                         .testTag("settings_recheck_health_connect_btn"),
                                     shape = RoundedCornerShape(12.dp)
                                 ) {
@@ -2058,7 +2075,7 @@ fun SettingsScreen(
                                     onClick = onConnectHealthConnect,
                                     modifier = Modifier
                                         .fillMaxWidth()
-                                        .height(48.dp)
+                                        .heightIn(min = 48.dp)
                                         .testTag("settings_connect_health_connect_btn"),
                                     shape = RoundedCornerShape(12.dp)
                                 ) {
@@ -2076,7 +2093,7 @@ fun SettingsScreen(
                                         enabled = !isSyncingHealthConnect,
                                         modifier = Modifier
                                             .weight(1f)
-                                            .height(48.dp)
+                                            .heightIn(min = 48.dp)
                                             .testTag("settings_sync_health_connect_btn"),
                                         shape = RoundedCornerShape(12.dp)
                                     ) {
@@ -2087,7 +2104,7 @@ fun SettingsScreen(
                                         enabled = !isSyncingHealthConnect,
                                         modifier = Modifier
                                             .weight(1f)
-                                            .height(48.dp)
+                                            .heightIn(min = 48.dp)
                                             .testTag("settings_push_health_connect_btn"),
                                         shape = RoundedCornerShape(12.dp)
                                     ) {
@@ -2099,7 +2116,7 @@ fun SettingsScreen(
                                         onClick = onConnectHealthConnect,
                                         modifier = Modifier
                                             .fillMaxWidth()
-                                            .height(48.dp)
+                                            .heightIn(min = 48.dp)
                                             .testTag("settings_grant_remaining_hc_btn"),
                                         shape = RoundedCornerShape(12.dp)
                                     ) {
@@ -2129,7 +2146,7 @@ fun SettingsScreen(
                             },
                             modifier = Modifier
                                 .weight(1f)
-                                .height(48.dp)
+                                .heightIn(min = 48.dp)
                                 .testTag("settings_open_hc_app_btn"),
                             shape = RoundedCornerShape(12.dp),
                             contentPadding = PaddingValues(horizontal = 8.dp)
@@ -2142,7 +2159,7 @@ fun SettingsScreen(
                             onClick = onShowHealthConnectRationale,
                             modifier = Modifier
                                 .weight(1f)
-                                .height(48.dp)
+                                .heightIn(min = 48.dp)
                                 .testTag("settings_hc_rationale_btn"),
                             shape = RoundedCornerShape(12.dp),
                             contentPadding = PaddingValues(horizontal = 8.dp)
@@ -2390,7 +2407,7 @@ fun SettingsScreen(
                         },
                         modifier = Modifier
                             .fillMaxWidth()
-                            .height(48.dp)
+                            .heightIn(min = 48.dp)
                             .testTag("send_test_notification_button"),
                         shape = RoundedCornerShape(12.dp)
                     ) {
@@ -2489,7 +2506,7 @@ fun SettingsScreen(
                             onClick = { showSetPinDialog = true },
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .height(48.dp)
+                                .heightIn(min = 48.dp)
                                 .testTag("change_privacy_pin_button"),
                             shape = RoundedCornerShape(12.dp)
                         ) {
@@ -2563,7 +2580,7 @@ fun SettingsScreen(
                                     onClick = { multiPermLauncher.launch(missing.toTypedArray()) },
                                     modifier = Modifier
                                         .weight(1f)
-                                        .height(48.dp),
+                                        .heightIn(min = 48.dp),
                                     shape = RoundedCornerShape(12.dp)
                                 ) {
                                     Text(stringResource(R.string.ui_grant_missing))
@@ -2579,7 +2596,7 @@ fun SettingsScreen(
                                 },
                                 modifier = Modifier
                                     .weight(1f)
-                                    .height(48.dp),
+                                    .heightIn(min = 48.dp),
                                 shape = RoundedCornerShape(12.dp)
                             ) {
                                 Icon(Icons.AutoMirrored.Filled.OpenInNew, contentDescription = null, modifier = Modifier.size(16.dp))

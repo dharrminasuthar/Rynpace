@@ -160,6 +160,8 @@ internal fun SettingsSwitchRow(
 
 @Composable
 internal fun PermissionStatusRow(label: String, granted: Boolean) {
+    val inks = app.rynpace.github.ui.theme.RynpaceTheme.colors
+    val statusColor = if (granted) inks.proteinInk else inks.carbsInk
     Row(
         modifier = Modifier.fillMaxWidth(),
         verticalAlignment = Alignment.CenterVertically,
@@ -168,7 +170,7 @@ internal fun PermissionStatusRow(label: String, granted: Boolean) {
         Text(label, style = MaterialTheme.typography.bodySmall)
         Surface(
             shape = RoundedCornerShape(8.dp),
-            color = if (granted) ProteinEmerald.copy(alpha = 0.14f) else CarbsAmber.copy(alpha = 0.16f)
+            color = statusColor.copy(alpha = 0.14f)
         ) {
             Row(
                 modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
@@ -178,13 +180,13 @@ internal fun PermissionStatusRow(label: String, granted: Boolean) {
                 Icon(
                     imageVector = if (granted) Icons.Default.CheckCircle else Icons.Default.Warning,
                     contentDescription = null,
-                    tint = if (granted) ProteinEmerald else CarbsAmber,
+                    tint = statusColor,
                     modifier = Modifier.size(14.dp)
                 )
                 Text(
                     text = stringResource(if (granted) R.string.permission_allowed else R.string.permission_not_granted),
                     style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.SemiBold),
-                    color = if (granted) ProteinEmerald else CarbsAmber
+                    color = statusColor
                 )
             }
         }
