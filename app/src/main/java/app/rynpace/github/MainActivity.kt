@@ -1379,10 +1379,31 @@ private fun CoreMetricAppShell(
                         }
                     }
                 }
+                val dockHaptic = androidx.compose.ui.platform.LocalHapticFeedback.current
+                val reducedMotion = app.rynpace.github.ui.theme.RynpaceTheme.reducedMotion
+                val overlayEnter = if (reducedMotion) {
+                    androidx.compose.animation.fadeIn(androidx.compose.animation.core.tween(0))
+                } else {
+                    androidx.compose.animation.slideInVertically(androidx.compose.animation.core.tween(220)) { it / 2 } +
+                        androidx.compose.animation.fadeIn(androidx.compose.animation.core.tween(200))
+                }
+                val overlayExit = if (reducedMotion) {
+                    androidx.compose.animation.fadeOut(androidx.compose.animation.core.tween(0))
+                } else {
+                    androidx.compose.animation.slideOutVertically(androidx.compose.animation.core.tween(180)) { it / 2 } +
+                        androidx.compose.animation.fadeOut(androidx.compose.animation.core.tween(160))
+                }
                 Column(modifier = Modifier.fillMaxWidth()) {
-                    if (liveWorkoutClock != null && selectedTab != CoreMetricTab.TRAIN) {
+                    androidx.compose.animation.AnimatedVisibility(
+                        visible = liveWorkoutClock != null && selectedTab != CoreMetricTab.TRAIN,
+                        enter = overlayEnter,
+                        exit = overlayExit
+                    ) {
                         Surface(
-                            onClick = { selectedTab = CoreMetricTab.TRAIN },
+                            onClick = {
+                                dockHaptic.performHapticFeedback(androidx.compose.ui.hapticfeedback.HapticFeedbackType.TextHandleMove)
+                                selectedTab = CoreMetricTab.TRAIN
+                            },
                             color = Color(0xFFF59E0B),
                             contentColor = Color(0xFF1A1100),
                             shape = RoundedCornerShape(16.dp),
@@ -1419,16 +1440,30 @@ private fun CoreMetricAppShell(
                             }
                         }
                     }
-                    if (selectedTab != CoreMetricTab.TRAIN && (restTimer.isActive || restTimer.completed)) {
+                    androidx.compose.animation.AnimatedVisibility(
+                        visible = selectedTab != CoreMetricTab.TRAIN && (restTimer.isActive || restTimer.completed),
+                        enter = overlayEnter,
+                        exit = overlayExit
+                    ) {
                         app.rynpace.github.ui.components.DockedRestTimerPill(
                             restState = restTimer,
-                            onAdjustSeconds = workoutViewModel::adjustRestTimer,
-                            onTogglePause = workoutViewModel::togglePauseRestTimer,
+                            onAdjustSeconds = { delta ->
+                                dockHaptic.performHapticFeedback(androidx.compose.ui.hapticfeedback.HapticFeedbackType.TextHandleMove)
+                                workoutViewModel.adjustRestTimer(delta)
+                            },
+                            onTogglePause = {
+                                dockHaptic.performHapticFeedback(androidx.compose.ui.hapticfeedback.HapticFeedbackType.TextHandleMove)
+                                workoutViewModel.togglePauseRestTimer()
+                            },
                             onDismiss = {
+                                dockHaptic.performHapticFeedback(androidx.compose.ui.hapticfeedback.HapticFeedbackType.TextHandleMove)
                                 if (restTimer.completed) workoutViewModel.acknowledgeRest()
                                 workoutViewModel.stopRestTimer()
                             },
-                            onOpenFullTimer = { selectedTab = CoreMetricTab.TRAIN }
+                            onOpenFullTimer = {
+                                dockHaptic.performHapticFeedback(androidx.compose.ui.hapticfeedback.HapticFeedbackType.TextHandleMove)
+                                selectedTab = CoreMetricTab.TRAIN
+                            }
                         )
                     }
                     if (!useNavRail) {
@@ -1438,10 +1473,16 @@ private fun CoreMetricAppShell(
                             showQuickLog = true,
                             activeWorkoutClock = null,
                             onSelect = { tab ->
+                                if (tab != selectedTab) {
+                                    dockHaptic.performHapticFeedback(androidx.compose.ui.hapticfeedback.HapticFeedbackType.TextHandleMove)
+                                }
                                 if (tab == CoreMetricTab.TRAIN && selectedTab == CoreMetricTab.TODAY) requestedTrainDate = planDate
                                 selectedTab = tab
                             },
-                            onQuickLog = { showQuickLogSheet = true }
+                            onQuickLog = {
+                                dockHaptic.performHapticFeedback(androidx.compose.ui.hapticfeedback.HapticFeedbackType.LongPress)
+                                showQuickLogSheet = true
+                            }
                         )
                     }
                 }

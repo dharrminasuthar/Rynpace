@@ -394,10 +394,14 @@ fun WorkoutScreen(
                         Text(stringResource(R.string.tr_undo))
                     }
                 }
-                when (selectedSubTab) {
+                app.rynpace.github.ui.components.RynpaceTabAnimatedContent(
+                    targetState = selectedSubTab,
+                    modifier = Modifier.weight(1f)
+                ) { activeSubTab ->
+                when (activeSubTab) {
                     0, 3 -> WorkoutsSubTab(
                         sessions = sessions,
-                        history = selectedSubTab == 3,
+                        history = activeSubTab == 3,
                         header = {
                             if (prefs.weeklySplitScheduleJson.isBlank()) {
                                 Text(stringResource(R.string.ux_suggested_week), style = MaterialTheme.typography.labelMedium)
@@ -476,6 +480,7 @@ fun WorkoutScreen(
                         onSaveIntervalSession = viewModel::saveIntervalSessionAndReset,
                         onDeleteCardio = viewModel::deleteCardio
                     )
+                }
                 }
             }
         }

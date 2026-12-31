@@ -2,6 +2,7 @@ package app.rynpace.github.ui.ai
 
 import app.rynpace.github.ui.confirmRemoval
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -10,6 +11,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -51,6 +53,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.foundation.selection.toggleable
@@ -112,34 +115,50 @@ fun AiModelsStudioTab(
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
         item {
+            val inks = app.rynpace.github.ui.theme.RynpaceTheme.colors
+            var showFullDisclosure by rememberSaveable { mutableStateOf(false) }
+            val fullDisclosure = androidx.compose.ui.res.stringResource(app.rynpace.github.R.string.privacy_ai_models_disclosure)
             Surface(
                 shape = RoundedCornerShape(16.dp),
-                color = ProteinEmerald.copy(alpha = 0.10f),
-                border = BorderStroke(1.dp, ProteinEmerald.copy(alpha = 0.35f)),
+                color = inks.proteinInk.copy(alpha = 0.10f),
+                border = BorderStroke(1.dp, inks.proteinInk.copy(alpha = 0.35f)),
                 modifier = Modifier.fillMaxWidth()
             ) {
                 Row(
                     modifier = Modifier.padding(12.dp),
-                    verticalAlignment = Alignment.CenterVertically,
+                    verticalAlignment = Alignment.Top,
                     horizontalArrangement = Arrangement.spacedBy(10.dp)
                 ) {
-                    Icon(Icons.Default.Lock, contentDescription = null, tint = ProteinEmerald, modifier = Modifier.size(18.dp))
-                    Text(
-                        text = androidx.compose.ui.res.stringResource(app.rynpace.github.R.string.privacy_ai_models_disclosure),
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurface,
-                        modifier = Modifier.testTag("ai_models_privacy_disclosure")
-                    )
+                    Icon(Icons.Default.Lock, contentDescription = null, tint = inks.proteinInk, modifier = Modifier.size(18.dp))
+                    Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                        Text(
+                            text = fullDisclosure,
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurface,
+                            maxLines = if (showFullDisclosure) Int.MAX_VALUE else 2,
+                            overflow = TextOverflow.Ellipsis,
+                            modifier = Modifier.testTag("ai_models_privacy_disclosure")
+                        )
+                        Text(
+                            text = if (showFullDisclosure) "Show less" else "Read full security note",
+                            style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.SemiBold),
+                            color = inks.proteinInk,
+                            modifier = Modifier
+                                .clickable { showFullDisclosure = !showFullDisclosure }
+                                .padding(vertical = 4.dp)
+                        )
+                    }
                 }
             }
         }
 
         if (!vaultStorageStatus.isHealthy && !vaultStorageStatus.userMessage.isNullOrBlank()) {
             item {
+                val inks = app.rynpace.github.ui.theme.RynpaceTheme.colors
                 Card(
                     shape = RoundedCornerShape(16.dp),
-                    colors = CardDefaults.cardColors(containerColor = FatRose.copy(alpha = 0.12f)),
-                    border = BorderStroke(1.dp, FatRose.copy(alpha = 0.5f)),
+                    colors = CardDefaults.cardColors(containerColor = inks.fatInk.copy(alpha = 0.12f)),
+                    border = BorderStroke(1.dp, inks.fatInk.copy(alpha = 0.5f)),
                     modifier = Modifier
                         .fillMaxWidth()
                         .testTag("ai_vault_storage_error_card")
@@ -151,7 +170,7 @@ fun AiModelsStudioTab(
                         Text(
                             text = "Protected Storage Action Required",
                             style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold),
-                            color = FatRose
+                            color = inks.fatInk
                         )
                         Text(
                             text = vaultStorageStatus.userMessage,
@@ -162,14 +181,14 @@ fun AiModelsStudioTab(
                             onClick = onResetVaultSecrets,
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .height(48.dp)
+                                .heightIn(min = 48.dp)
                                 .testTag("reset_ai_vault_keys_button"),
                             shape = RoundedCornerShape(12.dp),
-                            border = BorderStroke(1.dp, FatRose)
+                            border = BorderStroke(1.dp, inks.fatInk)
                         ) {
-                            Icon(Icons.Default.Refresh, contentDescription = null, tint = FatRose, modifier = Modifier.size(18.dp))
+                            Icon(Icons.Default.Refresh, contentDescription = null, tint = inks.fatInk, modifier = Modifier.size(18.dp))
                             Spacer(Modifier.width(6.dp))
-                            Text("Reset AI Vault Credentials", color = FatRose, fontWeight = FontWeight.Bold)
+                            Text("Reset AI Vault Credentials", color = inks.fatInk, fontWeight = FontWeight.Bold)
                         }
                     }
                 }

@@ -9,6 +9,7 @@ import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.rememberCoroutineScope
 import kotlinx.coroutines.launch
 import androidx.compose.runtime.snapshotFlow
@@ -122,6 +123,8 @@ internal fun JourneyTabs(
             }
         }
     }
+    val haptic = androidx.compose.ui.platform.LocalHapticFeedback.current
+    val reducedMotion = app.rynpace.github.ui.theme.RynpaceTheme.reducedMotion
     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
         LazyRow(
             Modifier.weight(1f).selectableGroup().testTag(tag),
@@ -130,15 +133,30 @@ internal fun JourneyTabs(
         ) {
             itemsIndexed(labels) { i, name ->
                 val active = selected == ids[i]
+                val chipBg by androidx.compose.animation.animateColorAsState(
+                    targetValue = if (active) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surface,
+                    animationSpec = androidx.compose.animation.core.tween(if (reducedMotion) 0 else 160),
+                    label = "journey_tab_bg_$i"
+                )
+                val chipInk by androidx.compose.animation.animateColorAsState(
+                    targetValue = if (active) MaterialTheme.colorScheme.onPrimaryContainer else MaterialTheme.colorScheme.onSurfaceVariant,
+                    animationSpec = androidx.compose.animation.core.tween(if (reducedMotion) 0 else 160),
+                    label = "journey_tab_ink_$i"
+                )
                 Surface(
                     modifier = Modifier
                         .testTag("${tag}_${ids[i]}")
-                        .selectable(active, role = Role.Tab) { onSelect(ids[i]) }
+                        .selectable(active, role = Role.Tab) {
+                            if (!active) {
+                                haptic.performHapticFeedback(androidx.compose.ui.hapticfeedback.HapticFeedbackType.TextHandleMove)
+                            }
+                            onSelect(ids[i])
+                        }
                         .heightIn(min = 48.dp)
                         .wrapContentHeight(),
                     shape = RoundedCornerShape(22.dp),
-                    color = if (active) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surface,
-                    contentColor = if (active) MaterialTheme.colorScheme.onPrimaryContainer else MaterialTheme.colorScheme.onSurfaceVariant,
+                    color = chipBg,
+                    contentColor = chipInk,
                     border = BorderStroke(
                         1.dp,
                         if (active) MaterialTheme.colorScheme.primary.copy(alpha = 0.45f)

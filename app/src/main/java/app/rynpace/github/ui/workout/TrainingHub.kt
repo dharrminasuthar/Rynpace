@@ -145,8 +145,8 @@ internal fun DayHeader(
             Column(Modifier.fillMaxWidth(.78f).padding(16.dp), verticalArrangement = Arrangement.spacedBy(9.dp)) {
             Text(label(R.string.tr_today_info, if (day == today) label(R.string.tr_today) else day.caption(),
                     label(if (slot.rest) R.string.tr_pause else R.string.tr_strength)).uppercase(),
-                    color = Color.White, style = MaterialTheme.typography.labelMedium, fontFamily = FontFamily.Monospace)
-                Text(title.substringBefore(" ("), fontFamily = FontFamily.SansSerif, fontWeight = FontWeight.Bold, color = Color.White, fontSize = 29.sp, lineHeight = 30.sp, maxLines = 3,
+                    color = Color.White, style = MaterialTheme.typography.labelMedium)
+                Text(title.substringBefore(" ("), style = MaterialTheme.typography.headlineMedium.copy(fontWeight = FontWeight.Bold, fontSize = 28.sp, lineHeight = 34.sp), color = Color.White, maxLines = 3,
                     overflow = TextOverflow.Ellipsis)
                 Text(routine?.details() ?: label(if (slot.rest) R.string.tr_rest_tip else R.string.tr_missing),
                     color = Color.White, style = MaterialTheme.typography.bodySmall)

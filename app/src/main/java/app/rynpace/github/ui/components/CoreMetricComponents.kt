@@ -240,6 +240,8 @@ fun SegmentedSubTabBar(
     modifier: Modifier = Modifier
 ) {
     val reducedMotion = RynpaceTheme.reducedMotion
+    val haptic = androidx.compose.ui.platform.LocalHapticFeedback.current
+    val accentInk = RynpaceTheme.colors.accentInk
     Surface(
         modifier = modifier
             .fillMaxWidth()
@@ -274,13 +276,18 @@ fun SegmentedSubTabBar(
                         .clip(RoundedCornerShape(999.dp))
                         .selectable(
                             selected = selected,
-                            onClick = { onSelect(index) },
+                            onClick = {
+                                if (!selected) {
+                                    haptic.performHapticFeedback(androidx.compose.ui.hapticfeedback.HapticFeedbackType.TextHandleMove)
+                                }
+                                onSelect(index)
+                            },
                             role = Role.Tab
                         )
                         .testTag("subtab_${label.lowercase().replace(" ", "_")}"),
                     shape = RoundedCornerShape(999.dp),
                     color = bgColor,
-                    border = if (selected) BorderStroke(1.dp, PlasmaMagenta.copy(alpha = 0.28f)) else null,
+                    border = if (selected) BorderStroke(1.dp, accentInk.copy(alpha = 0.30f)) else null,
                     shadowElevation = if (selected) 3.dp else 0.dp
                 ) {
                     Box(

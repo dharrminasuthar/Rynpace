@@ -1,5 +1,6 @@
 package app.rynpace.github.ui.nutrition
 
+import androidx.compose.animation.animateContentSize
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -78,8 +79,19 @@ fun DailyDietQualityAndMicrosCard(
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
         border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
     ) {
+        val reducedMotion = app.rynpace.github.ui.theme.RynpaceTheme.reducedMotion
         Column(
-            modifier = Modifier.padding(14.dp),
+            modifier = Modifier
+                .padding(14.dp)
+                .then(
+                    if (reducedMotion) Modifier
+                    else Modifier.animateContentSize(
+                        androidx.compose.animation.core.spring(
+                            dampingRatio = androidx.compose.animation.core.Spring.DampingRatioNoBouncy,
+                            stiffness = androidx.compose.animation.core.Spring.StiffnessMediumLow
+                        )
+                    )
+                ),
             verticalArrangement = Arrangement.spacedBy(10.dp)
         ) {
             Row(
@@ -194,14 +206,11 @@ fun DailyDietQualityAndMicrosCard(
                                     color = barColor
                                 )
                             }
-                            LinearProgressIndicator(
-                                progress = { bar.progressFraction },
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .height(5.dp)
-                                    .clip(RoundedCornerShape(999.dp)),
+                            app.rynpace.github.ui.components.RynpaceAnimatedBar(
+                                progress = bar.progressFraction,
                                 color = barColor,
-                                trackColor = barColor.copy(alpha = 0.14f)
+                                trackColor = barColor.copy(alpha = 0.14f),
+                                height = 5.dp
                             )
                             Text(
                                 text = "${bar.consumed} / ${bar.target.toString().removeSuffix(".0")} ${bar.unit}",

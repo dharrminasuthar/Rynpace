@@ -539,18 +539,26 @@ fun NutritionScreen(
 
                     // 8. Core Daily Logs: Hydration & Supplements
                     item(key = "diary_hydration") {
+                        val fuelHaptic = androidx.compose.ui.platform.LocalHapticFeedback.current
                         HydrationTrackerCard(
                             state = state,
                             waterUnit = prefs.waterUnit,
-                            onAddWater = viewModel::addHydration,
+                            onAddWater = { ml ->
+                                fuelHaptic.performHapticFeedback(androidx.compose.ui.hapticfeedback.HapticFeedbackType.TextHandleMove)
+                                viewModel.addHydration(ml)
+                            },
                             onDeleteWater = viewModel::deleteHydration
                         )
                     }
 
                     item(key = "diary_supplements") {
+                        val fuelHaptic = androidx.compose.ui.platform.LocalHapticFeedback.current
                         SupplementStackCard(
                             supplements = supplements,
-                            onToggleSupplement = viewModel::toggleSupplement,
+                            onToggleSupplement = { item ->
+                                fuelHaptic.performHapticFeedback(androidx.compose.ui.hapticfeedback.HapticFeedbackType.TextHandleMove)
+                                viewModel.toggleSupplement(item)
+                            },
                             onAddPresetSupplement = viewModel::addSupplementHabit,
                             onDeleteSupplement = viewModel::deleteSupplementHabit,
                             onEdit = viewModel::editSupplement

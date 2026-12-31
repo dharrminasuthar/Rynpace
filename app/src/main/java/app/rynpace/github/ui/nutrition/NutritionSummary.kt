@@ -3,6 +3,7 @@ import app.rynpace.github.data.local.MacroField
 import app.rynpace.github.data.local.hasEnergy
 
 import app.rynpace.github.R
+import app.rynpace.github.ui.components.tabularNums
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import app.rynpace.github.data.DailyEnergy
@@ -190,8 +191,8 @@ private fun NutritionPanel(modifier: Modifier = Modifier, content: @Composable (
 private fun EnergyBanner(title: String, energy: String, balance: String) {
     Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
         Text(title, color = MaterialTheme.colorScheme.primary, style = MaterialTheme.typography.labelMedium)
-        Text(energy, color = MaterialTheme.colorScheme.onSurface, style = MaterialTheme.typography.headlineMedium)
-        Text(balance, color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodyMedium)
+        Text(energy, color = MaterialTheme.colorScheme.onSurface, style = MaterialTheme.typography.headlineMedium.tabularNums())
+        Text(balance, color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodyMedium.tabularNums())
     }
 }
 
@@ -223,14 +224,13 @@ private fun MacroMeter(label: String, grams: Int, target: Int?, accent: Color, m
         Text(label, color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.labelMedium)
         Text(if (incomplete) stringResource(R.string.ux_incomplete) else if (target == null) stringResource(R.string.rynpace_grams, grams)
                 else stringResource(R.string.feature_macro_progress, grams, target),
-            style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurface)
+            style = MaterialTheme.typography.labelLarge.tabularNums(), color = MaterialTheme.colorScheme.onSurface)
         if (!incomplete && target != null && target > 0) {
-            LinearProgressIndicator(
-                progress = { (grams.toFloat() / target).coerceIn(0f, 1f) },
-                modifier = Modifier.fillMaxWidth().height(7.dp).clip(CircleShape),
+            app.rynpace.github.ui.components.RynpaceAnimatedBar(
+                progress = (grams.toFloat() / target).coerceIn(0f, 1f),
                 color = accent,
                 trackColor = MaterialTheme.colorScheme.outlineVariant,
-                drawStopIndicator = {}
+                height = 7.dp
             )
         }
     }

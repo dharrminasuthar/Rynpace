@@ -278,7 +278,12 @@ fun AiHubScreen(
 
             Spacer(Modifier.height(8.dp))
 
-            when (selectedTab) {
+            app.rynpace.github.ui.components.RynpaceTabAnimatedContent(
+                targetState = selectedTab,
+                modifier = Modifier.weight(1f),
+                label = "ai_hub_subtabs"
+            ) { activeSubTab ->
+            when (activeSubTab) {
                 0 -> AiCoachChatTab(
                     activeProfile = vaultState.activeProfile,
                     allProfiles = vaultState.profiles,
@@ -377,6 +382,7 @@ fun AiHubScreen(
                     },
                     onShowMessage = showHubMessage
                 )
+            }
             }
         }
     }
@@ -1044,7 +1050,7 @@ private fun AiQuickToolChip(
 ) {
     Surface(
         onClick = onClick,
-        modifier = modifier.height(48.dp),
+        modifier = modifier.heightIn(min = 48.dp),
         shape = RoundedCornerShape(14.dp),
         color = accent.copy(alpha = 0.12f),
         border = BorderStroke(1.dp, accent.copy(alpha = 0.35f))
@@ -1138,8 +1144,8 @@ private fun ChatBubbleCard(msg: AiChatMessage) {
                                 clipboard.setText(androidx.compose.ui.text.AnnotatedString(msg.content))
                                 copied = true
                             },
-                            contentPadding = PaddingValues(horizontal = 6.dp, vertical = 0.dp),
-                            modifier = Modifier.heightIn(min = 28.dp)
+                            contentPadding = PaddingValues(horizontal = 8.dp, vertical = 4.dp),
+                            modifier = Modifier.heightIn(min = 48.dp)
                         ) {
                             Text(
                                 text = if (copied) "Copied" else "Copy",
@@ -1335,7 +1341,7 @@ fun PendingWriteApprovalCard(
                     onClick = onReject,
                     modifier = Modifier
                         .weight(1f)
-                        .height(48.dp)
+                        .heightIn(min = 48.dp)
                         .testTag("reject_write_${item.id}"),
                     shape = RoundedCornerShape(12.dp)
                 ) {
@@ -1347,7 +1353,7 @@ fun PendingWriteApprovalCard(
                     onClick = onApprove,
                     modifier = Modifier
                         .weight(1f)
-                        .height(48.dp)
+                        .heightIn(min = 48.dp)
                         .testTag("approve_write_${item.id}"),
                     shape = RoundedCornerShape(12.dp)
                 ) {
