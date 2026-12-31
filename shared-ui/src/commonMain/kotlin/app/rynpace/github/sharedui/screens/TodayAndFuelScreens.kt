@@ -51,6 +51,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import app.rynpace.github.data.nutrition.MealTextParser
 import app.rynpace.github.shared.RynpaceSharedApi
+import app.rynpace.github.shared.engines.SharedCsvMigrationParser
 import app.rynpace.github.shared.platform.BarcodeLookupCatalog
 import app.rynpace.github.shared.platform.BarcodeScanOutcome
 import app.rynpace.github.shared.platform.RynpacePlatformBridge
@@ -299,7 +300,14 @@ fun TodayTab(
                 shape = RoundedCornerShape(14.dp),
                 colors = ButtonDefaults.buttonColors(containerColor = c.plasmaDeep),
             ) {
-                Text("Open Workout Logger & 49-Exercise Catalog", fontWeight = FontWeight.Bold)
+                Text(
+                    text = if (state.cardioMinutes > 0) {
+                        "Train · ${state.workoutSets.size} sets · ${state.cardioMinutes}m cardio · 682 Exercises"
+                    } else {
+                        "Open Workout Logger & 682-Exercise Library"
+                    },
+                    fontWeight = FontWeight.Bold,
+                )
             }
         }
     }
@@ -554,6 +562,123 @@ fun FuelTab(
                 feedback?.let { msg ->
                     Spacer(Modifier.height(6.dp))
                     Text(msg, fontSize = 12.sp, color = c.proteinInk, fontWeight = FontWeight.SemiBold)
+                }
+            }
+        }
+
+        // Frequent & Recent 1-Tap Re-Log Strip
+        if (state.frequentFoods.isNotEmpty()) {
+            item {
+                RynpaceCard {
+                    Text(
+                        text = "Frequent & Recent (1-Tap Re-Log)",
+                        style = MaterialTheme.typography.titleSmall,
+                        fontWeight = FontWeight.Bold,
+                        color = c.inkPrimary,
+                    )
+                    Spacer(Modifier.height(8.dp))
+                    LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        items(state.frequentFoods, key = { "freq_${it.id}" }) { recent ->
+                            OutlinedButton(
+                                onClick = {
+                                    store.logCustomFood(
+                                        name = recent.name,
+                                        mealSlot = selectedSlot,
+                                        calories = recent.calories,
+                                        proteinG = recent.proteinG,
+                                        carbsG = recent.carbsG,
+                                        fatG = recent.fatG,
+                                    )
+                                    feedback = "Re-logged ${recent.name} to $selectedSlot"
+                                },
+                                modifier = Modifier.heightIn(min = 48.dp),
+                                border = BorderStroke(1.dp, c.border),
+                                contentPadding = PaddingValues(horizontal = 12.dp),
+                            ) {
+                                Text(
+                                    text = "+ ${recent.name} (${recent.calories})",
+                                    fontSize = 12.sp,
+                                    color = c.inkPrimary,
+                                    fontWeight = FontWeight.SemiBold,
+                                )
+                            }
+                        }
+                    }
+                }
+            }
+        }
+
+        // Nutrition Facts Label Quick Parser (Paste / Live Text OCR)
+        item {
+            var labelText by rememberSaveable { mutableStateOf("") }
+            var labelName by rememberSaveable { mutableStateOf("") }
+            val parsedLabel = remember(labelText) {
+                if (labelText.isBlank()) null else SharedCsvMigrationParser.parseNutritionLabelText(labelText)
+            }
+            RynpaceCard {
+                Text(
+                    text = "Nutrition Label Quick Parser",
+                    style = MaterialTheme.typography.titleSmall,
+                    fontWeight = FontWeight.Bold,
+                    color = c.inkPrimary,
+                )
+                Text(
+                    text = "Paste Live Text from iOS Camera / Nutrition Facts panel to auto-extract macros",
+                    fontSize = 12.sp,
+                    color = c.inkSecondary,
+                )
+                Spacer(Modifier.height(8.dp))
+                OutlinedTextField(
+                    value = labelText,
+                    onValueChange = { labelText = it },
+                    modifier = Modifier.fillMaxWidth(),
+                    label = { Text("Paste e.g. Calories 210, Protein 18g, Carbs 22g, Fat 6g") },
+                    maxLines = 4,
+                )
+                if (parsedLabel != null && parsedLabel.hasMacros) {
+                    Spacer(Modifier.height(8.dp))
+                    OutlinedTextField(
+                        value = labelName.ifBlank { parsedLabel.productName },
+                        onValueChange = { labelName = it },
+                        modifier = Modifier.fillMaxWidth(),
+                        label = { Text("Food name") },
+                        singleLine = true,
+                    )
+                    Spacer(Modifier.height(6.dp))
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Text(
+                            text = "${parsedLabel.calories ?: 0} kcal · P ${(parsedLabel.proteinG ?: 0.0).roundToInt()}g · C ${(parsedLabel.carbsG ?: 0.0).roundToInt()}g · F ${(parsedLabel.fatG ?: 0.0).roundToInt()}g",
+                            fontSize = 12.sp,
+                            color = c.proteinInk,
+                            fontWeight = FontWeight.Bold,
+                        )
+                        Button(
+                            onClick = {
+                                val resolvedName = labelName.trim()
+                                    .ifBlank { parsedLabel.productName }
+                                    .ifBlank { "Scanned Label" }
+                                store.logCustomFood(
+                                    name = resolvedName,
+                                    mealSlot = selectedSlot,
+                                    calories = parsedLabel.calories ?: 0,
+                                    proteinG = parsedLabel.proteinG ?: 0.0,
+                                    carbsG = parsedLabel.carbsG ?: 0.0,
+                                    fatG = parsedLabel.fatG ?: 0.0,
+                                )
+                                feedback = "Logged $resolvedName from label to $selectedSlot"
+                                labelText = ""
+                                labelName = ""
+                            },
+                            modifier = Modifier.heightIn(min = 48.dp),
+                            colors = ButtonDefaults.buttonColors(containerColor = c.plasmaDeep),
+                        ) {
+                            Text("Save Label", fontWeight = FontWeight.Bold, fontSize = 12.sp)
+                        }
+                    }
                 }
             }
         }

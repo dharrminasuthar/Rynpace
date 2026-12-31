@@ -1,6 +1,7 @@
 package app.rynpace.github.sharedui.screens
 
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -24,6 +25,7 @@ import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -38,11 +40,20 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.StrokeJoin
+import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import app.rynpace.github.data.workout.ProgressionEngine
 import app.rynpace.github.shared.RynpaceSharedApi
+import app.rynpace.github.shared.engines.GoalMode
+import app.rynpace.github.shared.engines.SharedAdaptiveTdeeEngine
+import app.rynpace.github.shared.engines.SharedTrendPoint
 import app.rynpace.github.shared.platform.RynpacePlatformBridge
 import app.rynpace.github.shared.store.RynpaceDiaryState
 import app.rynpace.github.shared.store.RynpaceDiaryStore
@@ -56,6 +67,7 @@ import kotlin.math.roundToInt
 fun TrainTab(
     state: RynpaceDiaryState,
     store: RynpaceDiaryStore,
+    bridge: RynpacePlatformBridge,
 ) {
     val c = LocalRynpaceColors.current
     var selectedExerciseId by rememberSaveable { mutableStateOf(SharedExerciseCatalog.CORE_STAPLES.first().id) }
@@ -63,7 +75,16 @@ fun TrainTab(
     var reps by rememberSaveable { mutableIntStateOf(8) }
     var searchQuery by rememberSaveable { mutableStateOf("") }
     var selectedSplit by rememberSaveable { mutableStateOf("All") }
+    var selectedEquipment by rememberSaveable { mutableStateOf("All") }
+    var activeRoutineId by rememberSaveable { mutableStateOf<Long?>(null) }
+    var showWarmups by rememberSaveable { mutableStateOf(false) }
     var restSecondsRemaining by rememberSaveable { mutableIntStateOf(0) }
+
+    // Cardio logger state
+    var cardioModality by rememberSaveable { mutableStateOf("Run") }
+    var cardioMinutes by rememberSaveable { mutableIntStateOf(25) }
+    var cardioDistanceKm by rememberSaveable { mutableDoubleStateOf(4.0) }
+    var cardioIntervals by rememberSaveable { mutableIntStateOf(0) }
 
     LaunchedEffect(restSecondsRemaining) {
         if (restSecondsRemaining > 0) {
@@ -73,8 +94,7 @@ fun TrainTab(
     }
 
     val selectedExercise = remember(selectedExerciseId) {
-        SharedExerciseCatalog.CORE_STAPLES.firstOrNull { it.id == selectedExerciseId }
-            ?: SharedExerciseCatalog.CORE_STAPLES.first()
+        SharedExerciseCatalog.findById(selectedExerciseId) ?: SharedExerciseCatalog.CORE_STAPLES.first()
     }
     val oneRm = remember(workingWeightKg, reps) {
         ProgressionEngine.estimateEnsemble1Rm(workingWeightKg, reps)
@@ -82,8 +102,19 @@ fun TrainTab(
     val plates = remember(workingWeightKg, state.usePounds) {
         ProgressionEngine.calculatePlates(workingWeightKg, state.weightUnit, barWeightKg = 20.0)
     }
-    val filteredCatalog = remember(searchQuery, selectedSplit) {
-        SharedExerciseCatalog.search(searchQuery, selectedSplit)
+    val warmups = remember(workingWeightKg, state.usePounds) {
+        SharedAdaptiveTdeeEngine.generateWarmupSets(workingWeightKg, state.usePounds)
+    }
+    val filteredCatalog = remember(searchQuery, selectedSplit, selectedEquipment) {
+        SharedExerciseCatalog.search(
+            query = searchQuery,
+            splitFilter = selectedSplit,
+            equipmentFilter = selectedEquipment,
+            includeFullCatalog = true,
+        )
+    }
+    val activeRoutine = remember(activeRoutineId, state.routines) {
+        state.routines.firstOrNull { it.id == activeRoutineId }
     }
 
     LazyColumn(
@@ -93,8 +124,79 @@ fun TrainTab(
     ) {
         item {
             Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                Text("STRENGTH & FORM LIBRARY", color = c.plasma, fontSize = 11.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.2.sp)
+                Text("STRENGTH, CARDIO & FORM LIBRARY", color = c.plasma, fontSize = 11.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.2.sp)
                 Text("Train", style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.ExtraBold, color = c.inkPrimary)
+            }
+        }
+
+        // PR Celebration Banner
+        if (state.lastPrBanner.isNotBlank()) {
+            item {
+                Surface(
+                    modifier = Modifier.fillMaxWidth(),
+                    shape = RoundedCornerShape(16.dp),
+                    color = c.proteinInk.copy(alpha = 0.14f),
+                    border = BorderStroke(1.dp, c.proteinInk.copy(alpha = 0.55f)),
+                ) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 10.dp),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Column(modifier = Modifier.weight(1f)) {
+                            Text("PERSONAL RECORD", fontSize = 10.sp, fontWeight = FontWeight.ExtraBold, color = c.proteinInk, letterSpacing = 1.sp)
+                            Text(state.lastPrBanner, fontSize = 13.sp, fontWeight = FontWeight.Bold, color = c.inkPrimary)
+                        }
+                        TextButton(onClick = { store.dismissPrBanner() }) {
+                            Text("Dismiss", fontSize = 12.sp, color = c.proteinInk, fontWeight = FontWeight.Bold)
+                        }
+                    }
+                }
+            }
+        }
+
+        // Saved Routines / Split Templates
+        item {
+            RynpaceCard {
+                Text("Training Splits & Routines", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold, color = c.inkPrimary)
+                Spacer(Modifier.height(8.dp))
+                LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    items(state.routines, key = { it.id }) { routine ->
+                        FilterChip(
+                            selected = activeRoutineId == routine.id,
+                            onClick = {
+                                if (activeRoutineId == routine.id) {
+                                    activeRoutineId = null
+                                } else {
+                                    activeRoutineId = routine.id
+                                    routine.exerciseIds.firstOrNull()?.let { selectedExerciseId = it }
+                                }
+                            },
+                            label = { Text("${routine.name} (${routine.dayLabel})", fontSize = 12.sp) },
+                            colors = FilterChipDefaults.filterChipColors(
+                                selectedContainerColor = c.plasma.copy(alpha = 0.2f),
+                                selectedLabelColor = c.inkPrimary,
+                            ),
+                        )
+                    }
+                }
+                activeRoutine?.let { routine ->
+                    Spacer(Modifier.height(8.dp))
+                    Text("Tap exercise in ${routine.name}:", fontSize = 11.sp, color = c.inkSecondary, fontWeight = FontWeight.SemiBold)
+                    Spacer(Modifier.height(6.dp))
+                    LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        items(routine.exerciseIds, key = { "${routine.id}_$it" }) { exId ->
+                            val item = SharedExerciseCatalog.findById(exId)
+                            if (item != null) {
+                                FilterChip(
+                                    selected = selectedExerciseId == item.id,
+                                    onClick = { selectedExerciseId = item.id },
+                                    label = { Text(item.name, fontSize = 11.sp) },
+                                )
+                            }
+                        }
+                    }
+                }
             }
         }
 
@@ -107,7 +209,7 @@ fun TrainTab(
             )
         }
 
-        // Active Set Logger + Live 1RM + Plate Loader
+        // Active Set Logger + Live 1RM + Plate Loader + Warm-up Generator + Rest Timer
         item {
             RynpaceCard {
                 Row(
@@ -118,7 +220,7 @@ fun TrainTab(
                     Column(modifier = Modifier.weight(1f)) {
                         Text(selectedExercise.name, fontWeight = FontWeight.ExtraBold, fontSize = 18.sp, color = c.inkPrimary)
                         Text(
-                            text = "${selectedExercise.split} · ${selectedExercise.equipment} · ${selectedExercise.primaryMuscles.joinToString()}",
+                            text = "${selectedExercise.muscleGroup} · ${selectedExercise.equipment} · ${selectedExercise.difficulty}",
                             fontSize = 12.sp,
                             color = c.plasma,
                             fontWeight = FontWeight.SemiBold,
@@ -158,6 +260,7 @@ fun TrainTab(
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically,
                 ) {
                     Text(
                         text = "Est. 1RM: ${formatWeight(oneRm.estimated1RmKg, state.usePounds)}",
@@ -173,8 +276,33 @@ fun TrainTab(
                     )
                 }
 
-                Spacer(Modifier.height(12.dp))
-                Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                Spacer(Modifier.height(8.dp))
+                TextButton(
+                    onClick = { showWarmups = !showWarmups },
+                    contentPadding = PaddingValues(horizontal = 4.dp, vertical = 2.dp),
+                ) {
+                    Text(
+                        text = if (showWarmups) "Hide Warm-Up Ramp (${warmups.size} sets)" else "Show Warm-Up Set Ramp (${warmups.size} sets)",
+                        color = c.hydrationInk,
+                        fontWeight = FontWeight.Bold,
+                        fontSize = 12.sp,
+                    )
+                }
+                if (showWarmups) {
+                    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                        warmups.forEach { w ->
+                            Text(
+                                text = "W${w.setNumber}: ${formatWeight(w.weightKg, state.usePounds)} × ${w.reps} (${w.percentOfWorking}%) — ${w.note}",
+                                fontSize = 12.sp,
+                                color = c.inkSecondary,
+                            )
+                        }
+                    }
+                    Spacer(Modifier.height(8.dp))
+                }
+
+                Spacer(Modifier.height(8.dp))
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     Button(
                         onClick = {
                             store.logWorkoutSet(
@@ -184,18 +312,34 @@ fun TrainTab(
                                 reps = reps,
                             )
                             restSecondsRemaining = 90
+                            bridge.scheduleRestTimerAlert(90, selectedExercise.name)
                         },
                         modifier = Modifier.weight(1f).heightIn(min = 48.dp),
                         colors = ButtonDefaults.buttonColors(containerColor = c.plasma),
                     ) {
-                        Text("Log Set + 90s Rest", fontWeight = FontWeight.Bold)
+                        Text("Log Set + 90s Rest", fontWeight = FontWeight.Bold, fontSize = 13.sp)
                     }
                     if (restSecondsRemaining > 0) {
                         OutlinedButton(
-                            onClick = { restSecondsRemaining = 0 },
+                            onClick = {
+                                val next = (restSecondsRemaining + 30).coerceAtMost(600)
+                                restSecondsRemaining = next
+                                bridge.scheduleRestTimerAlert(next, selectedExercise.name)
+                            },
                             modifier = Modifier.heightIn(min = 48.dp),
+                            contentPadding = PaddingValues(horizontal = 10.dp),
                         ) {
-                            Text("Skip", color = c.inkPrimary)
+                            Text("+30s", color = c.proteinInk, fontWeight = FontWeight.Bold, fontSize = 12.sp)
+                        }
+                        OutlinedButton(
+                            onClick = {
+                                restSecondsRemaining = 0
+                                bridge.cancelRestTimerAlert()
+                            },
+                            modifier = Modifier.heightIn(min = 48.dp),
+                            contentPadding = PaddingValues(horizontal = 10.dp),
+                        ) {
+                            Text("Skip", color = c.inkPrimary, fontSize = 12.sp)
                         }
                     }
                 }
@@ -212,7 +356,7 @@ fun TrainTab(
                     color = c.inkPrimary,
                 )
             }
-            items(state.workoutSets.take(6), key = { it.id }) { set ->
+            items(state.workoutSets.take(8), key = { it.id }) { set ->
                 RynpaceCard {
                     Row(
                         modifier = Modifier.fillMaxWidth(),
@@ -238,11 +382,109 @@ fun TrainTab(
             }
         }
 
-        // 49 Core Exercise Catalog Picker
+        // Cardio & HIIT Conditioning Logger
+        item {
+            RynpaceCard {
+                Text("Cardio & HIIT Conditioning", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold, color = c.inkPrimary)
+                Spacer(Modifier.height(8.dp))
+                LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    items(listOf("Run", "Cycle", "Row", "HIIT", "Walk")) { mode ->
+                        FilterChip(
+                            selected = cardioModality == mode,
+                            onClick = {
+                                cardioModality = mode
+                                if (mode == "HIIT" && cardioIntervals == 0) cardioIntervals = 8
+                            },
+                            label = { Text(mode) },
+                        )
+                    }
+                }
+                Spacer(Modifier.height(10.dp))
+                Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                    StepperControl(
+                        label = "Minutes",
+                        value = "${cardioMinutes}m",
+                        onMinus = { cardioMinutes = (cardioMinutes - 5).coerceAtLeast(5) },
+                        onPlus = { cardioMinutes = (cardioMinutes + 5).coerceAtMost(240) },
+                        modifier = Modifier.weight(1f),
+                    )
+                    if (cardioModality == "HIIT") {
+                        StepperControl(
+                            label = "Intervals",
+                            value = "${cardioIntervals}x",
+                            onMinus = { cardioIntervals = (cardioIntervals - 1).coerceAtLeast(1) },
+                            onPlus = { cardioIntervals = (cardioIntervals + 1).coerceAtMost(40) },
+                            modifier = Modifier.weight(1f),
+                        )
+                    } else {
+                        StepperControl(
+                            label = "Distance",
+                            value = "${formatOneDecimal(cardioDistanceKm)} km",
+                            onMinus = { cardioDistanceKm = (cardioDistanceKm - 0.5).coerceAtLeast(0.0) },
+                            onPlus = { cardioDistanceKm = (cardioDistanceKm + 0.5).coerceAtMost(100.0) },
+                            modifier = Modifier.weight(1f),
+                        )
+                    }
+                }
+                Spacer(Modifier.height(10.dp))
+                val pacePreview = if (cardioModality != "HIIT" && cardioDistanceKm > 0.2) {
+                    val p = ProgressionEngine.calculateRunningPace(cardioDistanceKm, cardioMinutes * 60)
+                    "Pace ${p.paceMinPerKm}/km"
+                } else if (cardioModality == "HIIT") {
+                    "$cardioIntervals rounds · high-output conditioning"
+                } else {
+                    "Steady cardio session"
+                }
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Text(pacePreview, fontSize = 12.sp, color = c.hydrationInk, fontWeight = FontWeight.SemiBold)
+                    Button(
+                        onClick = {
+                            store.logCardio(
+                                modality = cardioModality,
+                                durationMinutes = cardioMinutes,
+                                distanceKm = if (cardioModality == "HIIT") 0.0 else cardioDistanceKm,
+                                intervals = if (cardioModality == "HIIT") cardioIntervals else 0,
+                            )
+                        },
+                        modifier = Modifier.heightIn(min = 48.dp),
+                        colors = ButtonDefaults.buttonColors(containerColor = c.plasmaDeep),
+                    ) {
+                        Text("Log $cardioModality", fontWeight = FontWeight.Bold, fontSize = 12.sp)
+                    }
+                }
+                if (state.cardioLogs.isNotEmpty()) {
+                    Spacer(Modifier.height(10.dp))
+                    state.cardioLogs.take(3).forEach { log ->
+                        Row(
+                            modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            val dist = if (log.distanceKm > 0.0) " · ${formatOneDecimal(log.distanceKm)} km" else ""
+                            val iv = if (log.intervals > 0) " · ${log.intervals} rounds" else ""
+                            Text(
+                                text = "${log.modality} · ${log.durationMinutes}m$dist$iv (~${log.caloriesKcal} kcal)",
+                                fontSize = 12.sp,
+                                color = c.inkPrimary,
+                            )
+                            TextButton(onClick = { store.deleteCardio(log.id) }) {
+                                Text("Remove", fontSize = 11.sp, color = c.inkSecondary)
+                            }
+                        }
+                    }
+                }
+            }
+        }
+
+        // Complete 682-Exercise Offline Catalog Picker
         item {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Text(
-                    text = "Core Exercise Library (${filteredCatalog.size} / 49 Offline Staples)",
+                    text = "Exercise Library (${filteredCatalog.size} / ${SharedExerciseCatalog.ALL_EXERCISES.size} Offline)",
                     style = MaterialTheme.typography.titleMedium,
                     fontWeight = FontWeight.Bold,
                     color = c.inkPrimary,
@@ -251,11 +493,11 @@ fun TrainTab(
                     value = searchQuery,
                     onValueChange = { searchQuery = it },
                     modifier = Modifier.fillMaxWidth(),
-                    label = { Text("Search muscle, movement, or equipment") },
+                    label = { Text("Search 682 exercises by name, muscle, or equipment") },
                     singleLine = true,
                 )
                 LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    items(listOf("All", "Push", "Pull", "Legs", "Core")) { split ->
+                    items(listOf("All", "Push", "Pull", "Legs", "Core", "Chest", "Back", "Shoulders", "Arms", "Glutes")) { split ->
                         FilterChip(
                             selected = selectedSplit == split,
                             onClick = { selectedSplit = split },
@@ -267,10 +509,19 @@ fun TrainTab(
                         )
                     }
                 }
+                LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    items(SharedExerciseCatalog.EQUIPMENT_FILTERS) { eq ->
+                        FilterChip(
+                            selected = selectedEquipment == eq,
+                            onClick = { selectedEquipment = eq },
+                            label = { Text(eq, fontSize = 11.sp) },
+                        )
+                    }
+                }
             }
         }
 
-        items(filteredCatalog, key = { it.id }) { ex ->
+        items(filteredCatalog.take(60), key = { it.id }) { ex ->
             val isSelected = ex.id == selectedExerciseId
             RynpaceCard(
                 modifier = Modifier.clickable { selectedExerciseId = ex.id },
@@ -288,7 +539,7 @@ fun TrainTab(
                             fontSize = 15.sp,
                         )
                         Text(
-                            text = "${ex.split} · ${ex.equipment} · ${ex.primaryMuscles.joinToString()}",
+                            text = "${ex.muscleGroup} · ${ex.equipment} · ${ex.difficulty} · ${ex.primaryMuscles.joinToString()}",
                             fontSize = 12.sp,
                             color = c.inkSecondary,
                         )
@@ -312,11 +563,15 @@ fun StatsTab(
 ) {
     val c = LocalRynpaceColors.current
     var weightInputKg by rememberSaveable { mutableDoubleStateOf(state.latestWeightKg ?: 76.0) }
+    var targetFeedback by remember { mutableStateOf<String?>(null) }
+    val adaptive = state.adaptiveTdee
     val dots = remember(weightInputKg, state.bestSet1RmKg) {
         val total = (state.bestSet1RmKg * 3.0).coerceAtLeast(300.0)
         ProgressionEngine.calculatePowerliftingScores(totalKg = total, bodyWeightKg = weightInputKg, isFemale = false)
     }
-    val pace = remember { ProgressionEngine.calculateRunningPace(distanceKm = 5.0, durationSeconds = 24 * 60 + 30) }
+    val topLifts = remember(state.best1RmByExercise) {
+        state.best1RmByExercise.entries.sortedByDescending { it.value }.take(5)
+    }
 
     LazyColumn(
         modifier = Modifier.fillMaxSize().background(c.canvas),
@@ -325,21 +580,80 @@ fun StatsTab(
     ) {
         item {
             Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                Text("ANALYTICS & STRENGTH INDEX", color = c.plasma, fontSize = 11.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.2.sp)
+                Text("ADAPTIVE TDEE, TRENDS & STRENGTH", color = c.plasma, fontSize = 11.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.2.sp)
                 Text("Stats", style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.ExtraBold, color = c.inkPrimary)
             }
         }
 
+        // Adaptive TDEE Coaching Card (100% Offline)
         item {
             RynpaceCard {
-                Text("Body Weight Tracker", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold, color = c.inkPrimary)
-                Spacer(Modifier.height(6.dp))
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Text("Adaptive Expenditure (TDEE)", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold, color = c.inkPrimary)
+                    Text(adaptive.confidence.label, fontSize = 11.sp, color = c.proteinInk, fontWeight = FontWeight.SemiBold)
+                }
+                Spacer(Modifier.height(8.dp))
+                LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    items(GoalMode.entries) { mode ->
+                        FilterChip(
+                            selected = state.goalMode == mode,
+                            onClick = { store.setGoalMode(mode) },
+                            label = { Text(mode.label, fontSize = 12.sp) },
+                        )
+                    }
+                }
+                Spacer(Modifier.height(10.dp))
+                Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                    StatColumn("Est. TDEE", "${adaptive.estimatedTdeeKcal}", c.plasma)
+                    StatColumn("Target", "${adaptive.recommendedCalories}", c.proteinInk)
+                    StatColumn("Protein", "${adaptive.recommendedProteinG}g", c.hydrationInk)
+                    StatColumn("Carbs / Fat", "${adaptive.recommendedCarbsG}/${adaptive.recommendedFatG}", c.carbsInk)
+                }
+                Spacer(Modifier.height(8.dp))
+                Text(adaptive.summary, fontSize = 12.sp, color = c.inkSecondary)
+                Spacer(Modifier.height(10.dp))
+                Button(
+                    onClick = {
+                        store.applyAdaptiveTargets()
+                        targetFeedback = "Applied ${adaptive.recommendedCalories} kcal · ${adaptive.recommendedProteinG}g P targets."
+                    },
+                    modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
+                    colors = ButtonDefaults.buttonColors(containerColor = c.plasma),
+                ) {
+                    Text("Apply Recommended Calorie & Macro Targets", fontWeight = FontWeight.Bold, fontSize = 12.sp)
+                }
+                targetFeedback?.let { msg ->
+                    Spacer(Modifier.height(6.dp))
+                    Text(msg, fontSize = 12.sp, color = c.proteinInk, fontWeight = FontWeight.SemiBold)
+                }
+            }
+        }
+
+        // Body Weight Tracker + Live Trend Line Chart
+        item {
+            RynpaceCard {
+                Text("Scale vs. Trend Weight", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold, color = c.inkPrimary)
+                Spacer(Modifier.height(4.dp))
                 Text(
-                    text = state.latestWeightKg?.let { "Latest weigh-in: ${formatWeight(it, state.usePounds)}" }
-                        ?: "No weigh-in logged yet",
-                    fontSize = 13.sp,
+                    text = state.latestWeightKg?.let {
+                        "Latest: ${formatWeight(it, state.usePounds)} · Trend: ${formatWeight(adaptive.trendEndKg, state.usePounds)}"
+                    } ?: "Log daily weigh-ins to plot your smoothed trend line",
+                    fontSize = 12.sp,
                     color = c.inkSecondary,
                 )
+                if (adaptive.trendSeries.size >= 2) {
+                    Spacer(Modifier.height(12.dp))
+                    WeightTrendCanvasChart(
+                        points = adaptive.trendSeries,
+                        scaleColor = c.inkSecondary,
+                        trendColor = c.plasma,
+                        modifier = Modifier.fillMaxWidth().height(120.dp),
+                    )
+                }
                 Spacer(Modifier.height(10.dp))
                 Row(
                     modifier = Modifier.fillMaxWidth(),
@@ -364,9 +678,28 @@ fun StatsTab(
             }
         }
 
+        // Per-Exercise Best Est. 1RM
+        if (topLifts.isNotEmpty()) {
+            item {
+                RynpaceCard {
+                    Text("Per-Exercise Estimated 1RM Leaders", fontSize = 13.sp, fontWeight = FontWeight.Bold, color = c.inkPrimary)
+                    Spacer(Modifier.height(8.dp))
+                    topLifts.forEach { (name, est1Rm) ->
+                        Row(
+                            modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                        ) {
+                            Text(name, fontSize = 13.sp, color = c.inkPrimary, fontWeight = FontWeight.Medium)
+                            Text(formatWeight(est1Rm, state.usePounds), fontSize = 13.sp, color = c.proteinInk, fontWeight = FontWeight.Bold)
+                        }
+                    }
+                }
+            }
+        }
+
         item {
             RynpaceCard {
-                Text("Strength Classification (Shared ProgressionEngine)", fontSize = 13.sp, fontWeight = FontWeight.Bold, color = c.inkPrimary)
+                Text("Strength Classification (DOTS / Wilks)", fontSize = 13.sp, fontWeight = FontWeight.Bold, color = c.inkPrimary)
                 Spacer(Modifier.height(8.dp))
                 Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
                     StatColumn("DOTS", formatOneDecimal(dots.dots), c.plasma)
@@ -375,18 +708,50 @@ fun StatsTab(
                 }
             }
         }
+    }
+}
 
-        item {
-            RynpaceCard {
-                Text("Running Pace Predictor (5K @ 24:30)", fontSize = 13.sp, fontWeight = FontWeight.Bold, color = c.inkPrimary)
-                Spacer(Modifier.height(8.dp))
-                Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                    StatColumn("Pace / km", pace.paceMinPerKm, c.hydrationInk)
-                    StatColumn("10K Est.", pace.predicted10k, c.inkPrimary)
-                    StatColumn("Half Est.", pace.predictedHalf, c.inkPrimary)
-                }
+@Composable
+private fun WeightTrendCanvasChart(
+    points: List<SharedTrendPoint>,
+    scaleColor: Color,
+    trendColor: Color,
+    modifier: Modifier = Modifier,
+) {
+    val allVals = points.flatMap { listOf(it.scaleKg, it.trendKg) }
+    val minV = (allVals.minOrNull() ?: 60.0) - 0.5
+    val maxV = (allVals.maxOrNull() ?: 80.0) + 0.5
+    val span = (maxV - minV).coerceAtLeast(1.0)
+
+    Canvas(modifier = modifier) {
+        val padX = 16f
+        val padY = 14f
+        val chartW = (size.width - padX * 2).coerceAtLeast(1f)
+        val chartH = (size.height - padY * 2).coerceAtLeast(1f)
+        val stepX = if (points.size > 1) chartW / (points.size - 1) else chartW
+
+        val trendPath = Path()
+        points.forEachIndexed { idx, pt ->
+            val x = padX + idx * stepX
+            val scaleY = padY + chartH - (((pt.scaleKg - minV) / span).toFloat() * chartH)
+            val trendY = padY + chartH - (((pt.trendKg - minV) / span).toFloat() * chartH)
+
+            drawCircle(
+                color = scaleColor.copy(alpha = 0.65f),
+                radius = 5f,
+                center = Offset(x, scaleY),
+            )
+            if (idx == 0) {
+                trendPath.moveTo(x, trendY)
+            } else {
+                trendPath.lineTo(x, trendY)
             }
         }
+        drawPath(
+            path = trendPath,
+            color = trendColor,
+            style = Stroke(width = 5f, cap = StrokeCap.Round, join = StrokeJoin.Round),
+        )
     }
 }
 
@@ -398,7 +763,10 @@ fun SettingsTab(
     onLockNow: () -> Unit,
 ) {
     val c = LocalRynpaceColors.current
-    var backupPreview by remember { mutableStateOf<String?>(null) }
+    var backupText by remember { mutableStateOf("") }
+    var backupStatus by remember { mutableStateOf<String?>(null) }
+    var csvInput by remember { mutableStateOf("") }
+    var csvStatus by remember { mutableStateOf<String?>(null) }
     var bridgeStatus by remember { mutableStateOf<String?>(null) }
     val caps = bridge.capabilities
 
@@ -409,7 +777,7 @@ fun SettingsTab(
     ) {
         item {
             Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                Text("LOCAL VAULT & PREFERENCES", color = c.plasma, fontSize = 11.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.2.sp)
+                Text("LOCAL VAULT, MIGRATION & PREFERENCES", color = c.plasma, fontSize = 11.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.2.sp)
                 Text("Settings", style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.ExtraBold, color = c.inkPrimary)
             }
         }
@@ -531,9 +899,52 @@ fun SettingsTab(
             }
         }
 
+        // CSV Migration Importer (Strong, Hevy, FitNotes, MyFitnessPal, Cronometer)
         item {
             RynpaceCard {
-                Text("Privacy & Local Backup", fontWeight = FontWeight.Bold, color = c.inkPrimary)
+                Text("Import CSV History", fontWeight = FontWeight.Bold, color = c.inkPrimary)
+                Spacer(Modifier.height(4.dp))
+                Text(
+                    text = "Paste CSV from Strong, Hevy, FitNotes, MyFitnessPal, or Cronometer to migrate workouts & meals offline.",
+                    fontSize = 12.sp,
+                    color = c.inkSecondary,
+                )
+                Spacer(Modifier.height(8.dp))
+                OutlinedTextField(
+                    value = csvInput,
+                    onValueChange = { csvInput = it },
+                    modifier = Modifier.fillMaxWidth(),
+                    label = { Text("Paste CSV rows including header") },
+                    maxLines = 4,
+                )
+                Spacer(Modifier.height(8.dp))
+                Button(
+                    onClick = {
+                        val res = store.importCsv(csvInput)
+                        csvStatus = if (res.errorMessage.isNotEmpty()) {
+                            res.errorMessage
+                        } else {
+                            csvInput = ""
+                            "${res.detectedFormat}: imported ${res.workouts.size} sets & ${res.foods.size} food entries."
+                        }
+                    },
+                    enabled = csvInput.isNotBlank(),
+                    modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
+                    colors = ButtonDefaults.buttonColors(containerColor = c.plasmaDeep),
+                ) {
+                    Text("Import CSV", fontWeight = FontWeight.Bold, fontSize = 12.sp)
+                }
+                csvStatus?.let { msg ->
+                    Spacer(Modifier.height(6.dp))
+                    Text(msg, fontSize = 12.sp, color = c.proteinInk, fontWeight = FontWeight.SemiBold)
+                }
+            }
+        }
+
+        // Full JSON Backup Export & Restore
+        item {
+            RynpaceCard {
+                Text("Privacy & Local Backup / Restore", fontWeight = FontWeight.Bold, color = c.inkPrimary)
                 Spacer(Modifier.height(6.dp))
                 Text(
                     text = "Zero accounts · Zero telemetry · Persisted locally in sandboxed app storage (${RynpaceSharedApi.platformSummary()}).",
@@ -541,29 +952,49 @@ fun SettingsTab(
                     color = c.inkSecondary,
                 )
                 Spacer(Modifier.height(10.dp))
-                Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                OutlinedTextField(
+                    value = backupText,
+                    onValueChange = { backupText = it },
+                    modifier = Modifier.fillMaxWidth(),
+                    label = { Text("JSON backup snapshot (export or paste to restore)") },
+                    maxLines = 4,
+                )
+                Spacer(Modifier.height(8.dp))
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     OutlinedButton(
                         onClick = {
-                            val json = store.exportJsonBackup()
-                            backupPreview = "Local JSON snapshot ready (${json.length} bytes)"
+                            backupText = store.exportJsonBackup()
+                            backupStatus = "Exported JSON snapshot (${backupText.length} bytes). Copy to save offline."
                         },
                         modifier = Modifier.weight(1f).heightIn(min = 48.dp),
                         border = BorderStroke(1.dp, c.border),
                     ) {
-                        Text("Inspect Backup", color = c.inkPrimary, fontSize = 12.sp)
+                        Text("Export JSON", color = c.inkPrimary, fontSize = 12.sp)
+                    }
+                    Button(
+                        onClick = {
+                            store.importJsonBackup(backupText)
+                                .onSuccess { backupStatus = it }
+                                .onFailure { backupStatus = it.message ?: "Invalid backup JSON." }
+                        },
+                        enabled = backupText.isNotBlank(),
+                        modifier = Modifier.weight(1f).heightIn(min = 48.dp),
+                        colors = ButtonDefaults.buttonColors(containerColor = c.plasma),
+                    ) {
+                        Text("Restore", fontWeight = FontWeight.Bold, fontSize = 12.sp)
                     }
                     OutlinedButton(
                         onClick = {
                             store.clearTodayLogs()
-                            backupPreview = "Cleared today's logs"
+                            backupStatus = "Cleared today's logs"
                         },
-                        modifier = Modifier.weight(1f).heightIn(min = 48.dp),
+                        modifier = Modifier.heightIn(min = 48.dp),
                         border = BorderStroke(1.dp, c.border),
                     ) {
-                        Text("Clear Today", color = c.plasma, fontSize = 12.sp)
+                        Text("Clear", color = c.plasma, fontSize = 12.sp)
                     }
                 }
-                backupPreview?.let { msg ->
+                backupStatus?.let { msg ->
                     Spacer(Modifier.height(8.dp))
                     Text(msg, fontSize = 12.sp, color = c.proteinInk, fontWeight = FontWeight.SemiBold)
                 }
@@ -617,10 +1048,10 @@ private fun StepperControl(
 }
 
 @Composable
-private fun StatColumn(label: String, value: String, color: androidx.compose.ui.graphics.Color) {
+private fun StatColumn(label: String, value: String, color: Color) {
     val c = LocalRynpaceColors.current
     Column {
         Text(label, fontSize = 11.sp, color = c.inkSecondary, fontWeight = FontWeight.SemiBold)
-        Text(value, fontSize = 18.sp, color = color, fontWeight = FontWeight.ExtraBold)
+        Text(value, fontSize = 17.sp, color = color, fontWeight = FontWeight.ExtraBold)
     }
 }

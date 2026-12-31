@@ -228,4 +228,97 @@ class RynpaceSharedEnginesTest {
             ).isFailure
         )
     }
+
+    @Test
+    fun full682ExerciseCatalogLoadsAndFiltersByMuscleAndEquipment() {
+        assertEquals(49, SharedExerciseCatalog.CORE_STAPLES.size)
+        assertTrue(SharedExerciseCatalog.ALL_EXERCISES.size >= 680)
+        val kettlebellLegs = SharedExerciseCatalog.search(query = "", splitFilter = "Legs", equipmentFilter = "Kettlebell")
+        assertTrue(kettlebellLegs.isNotEmpty())
+        assertTrue(kettlebellLegs.all { it.equipment.contains("Kettlebell", ignoreCase = true) })
+        assertNotNull(SharedExerciseCatalog.findById("barbell-squat"))
+    }
+
+    @Test
+    fun adaptiveTdeeAndWarmupGeneratorComputeOfflineRecommendations() {
+        val weights = listOf(
+            "D1" to 80.0, "D2" to 79.9, "D3" to 79.7, "D4" to 79.6,
+            "D5" to 79.4, "D6" to 79.3, "D7" to 79.1, "D8" to 79.0,
+        )
+        val calories = listOf(2100, 2150, 2050, 2100, 2120, 2080, 2100, 2100)
+        val res = app.rynpace.github.shared.engines.SharedAdaptiveTdeeEngine.estimate(
+            weighInsAsc = weights,
+            dailyCaloriesAsc = calories,
+            goalMode = app.rynpace.github.shared.engines.GoalMode.CUT,
+        )
+        assertEquals(app.rynpace.github.shared.engines.TdeeConfidence.MEDIUM, res.confidence)
+        assertTrue(res.estimatedTdeeKcal > 2100)
+        assertTrue(res.recommendedCalories < res.estimatedTdeeKcal)
+        assertTrue(res.recommendedProteinG >= 140)
+        assertEquals(8, res.trendSeries.size)
+
+        val warmups = app.rynpace.github.shared.engines.SharedAdaptiveTdeeEngine.generateWarmupSets(100.0)
+        assertEquals(3, warmups.size)
+        assertEquals(45.0, warmups[0].weightKg)
+        assertEquals(65.0, warmups[1].weightKg)
+        assertEquals(82.5, warmups[2].weightKg)
+    }
+
+    @Test
+    fun sharedCsvImporterHandlesFitNotesCronometerAndNutritionLabelsAndJsonRestore() {
+        val storage = InMemoryFileStorage()
+        val store = RynpaceDiaryStore(storage)
+
+        val fitNotesCsv = """
+            Date,Exercise,Category,Weight (kgs),Reps
+            2026-12-20,Barbell Squat,Legs,100,5
+            2026-12-20,Barbell Squat,Legs,110,5
+        """.trimIndent()
+        val workoutRes = store.importCsv(fitNotesCsv)
+        assertEquals("FitNotes CSV", workoutRes.detectedFormat)
+        assertEquals(2, workoutRes.workouts.size)
+
+        val cronometerCsv = """
+            Day,Group,Food Name,Energy (kcal),Protein (g),Carbs (g),Fat (g)
+            2026-12-20,Breakfast,Greek Yogurt Bowl,420,38,44,8
+            2026-12-20,Lunch,Salmon Rice,680,46,65,24
+        """.trimIndent()
+        val foodRes = store.importCsv(cronometerCsv)
+        assertEquals("Cronometer CSV", foodRes.detectedFormat)
+        assertEquals(2, foodRes.foods.size)
+        assertEquals(1100, store.state.value.consumedCalories)
+
+        val label = app.rynpace.github.shared.engines.SharedCsvMigrationParser.parseNutritionLabelText(
+            """
+            Protein Granola
+            Serving Size: 55g
+            Calories 240
+            Total Fat 8g
+            Total Carbohydrate 28g
+            Dietary Fiber 4g
+            Protein 14g
+            Sodium 190mg
+            """.trimIndent()
+        )
+        assertTrue(label.hasMacros)
+        assertEquals("Protein Granola", label.productName)
+        assertEquals(240, label.calories)
+        assertEquals(14.0, label.proteinG)
+        assertEquals(28.0, label.carbsG)
+        assertEquals(8.0, label.fatG)
+
+        // PR celebration detection + cardio + JSON backup round-trip
+        store.logWorkoutSet("barbell-bench-press", "Barbell Bench Press", 80.0, 5)
+        store.logWorkoutSet("barbell-bench-press", "Barbell Bench Press", 95.0, 5)
+        assertTrue(store.state.value.lastPrBanner.contains("New PR!"))
+        store.logCardio("HIIT", durationMinutes = 20, intervals = 10)
+        assertTrue(store.state.value.cardioKcal > 0)
+
+        val backup = store.exportJsonBackup()
+        val freshStore = RynpaceDiaryStore(InMemoryFileStorage())
+        assertTrue(freshStore.importJsonBackup(backup).isSuccess)
+        assertEquals(store.state.value.foods.size, freshStore.state.value.foods.size)
+        assertEquals(store.state.value.workoutSets.size, freshStore.state.value.workoutSets.size)
+        assertEquals(1, freshStore.state.value.cardioLogs.size)
+    }
 }

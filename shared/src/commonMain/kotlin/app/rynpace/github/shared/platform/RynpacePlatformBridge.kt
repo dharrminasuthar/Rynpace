@@ -80,6 +80,16 @@ interface RynpacePlatformBridge {
         body: String,
         onResult: (HttpPostOutcome) -> Unit,
     )
+
+    fun performHttpGet(
+        url: String,
+        headers: Map<String, String>,
+        onResult: (HttpPostOutcome) -> Unit,
+    )
+
+    fun scheduleRestTimerAlert(seconds: Int, exerciseName: String)
+
+    fun cancelRestTimerAlert()
 }
 
 /**
@@ -352,5 +362,27 @@ class DefaultOfflinePlatformBridge(
                 errorMessage = "Network bridge unavailable in offline runtime.",
             ),
         )
+    }
+
+    override fun performHttpGet(
+        url: String,
+        headers: Map<String, String>,
+        onResult: (HttpPostOutcome) -> Unit,
+    ) {
+        onResult(
+            HttpPostOutcome(
+                statusCode = 0,
+                responseBody = "",
+                errorMessage = "Network bridge unavailable in offline runtime.",
+            ),
+        )
+    }
+
+    override fun scheduleRestTimerAlert(seconds: Int, exerciseName: String) {
+        // No-op in headless/offline runtime.
+    }
+
+    override fun cancelRestTimerAlert() {
+        // No-op in headless/offline runtime.
     }
 }
