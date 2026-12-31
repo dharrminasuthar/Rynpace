@@ -113,7 +113,7 @@ jobs:
           include_ios = "true" if event == "push" else (os.environ.get("INPUT_INCLUDE_IOS") or "true")
           has_play_secret = os.environ.get("HAS_PLAY_SECRET", "false").lower() == "true"
 
-          if app_id != "app.rynpace.github":
+          if app_id != "app.rynpace.fitness":
               sys.exit(f"Unexpected applicationId: {app_id}")
           if tag != f"v{v_name}":
               sys.exit(f"Tag '{tag}' must match v{v_name} from app/build.gradle.kts")
@@ -265,14 +265,14 @@ jobs:
 
           ${WHATSNEW}
 
-          - **Application ID:** \`app.rynpace.github\`
+          - **Application ID:** \`app.rynpace.fitness\`
           - **Minimum Android:** Android 10 (API 29) · **Target SDK:** API 37
           - **License:** GNU AGPL-3.0 + CLA
           - **Commit:** \`${GITHUB_SHA}\`
 
           ### Installing or Compiling From Source
           - Official signed APK/AAB are attached below with \`SHA256SUMS.txt\`.
-          - Want to compile & sign yourself? Clone the repo and run \`./gradlew :app:assembleCommunity\` (installs side-by-side as \`app.rynpace.github.community\`) or configure your own \`keystore.properties\`.
+          - Want to compile & sign yourself? Clone the repo and run \`./gradlew :app:assembleCommunity\` (installs side-by-side as \`app.rynpace.fitness.community\`) or configure your own \`keystore.properties\`.
 
           ### SHA-256 Checksums
           \`\`\`
@@ -308,7 +308,7 @@ jobs:
         uses: r0adkll/upload-google-play@v1
         with:
           serviceAccountJsonPlainText: ${{ secrets.GOOGLE_PLAY_SERVICE_ACCOUNT_JSON }}
-          packageName: app.rynpace.github
+          packageName: app.rynpace.fitness
           releaseFiles: dist/Rynpace-*.aab
           track: ${{ env.RYNPACE_PLAY_TRACK }}
           status: ${{ env.RYNPACE_PLAY_STATUS }}
@@ -320,7 +320,7 @@ jobs:
         uses: r0adkll/upload-google-play@v1
         with:
           serviceAccountJsonPlainText: ${{ secrets.GOOGLE_PLAY_SERVICE_ACCOUNT_JSON }}
-          packageName: app.rynpace.github
+          packageName: app.rynpace.fitness
           releaseFiles: dist/Rynpace-*.aab
           track: ${{ env.RYNPACE_PLAY_TRACK }}
           status: inProgress

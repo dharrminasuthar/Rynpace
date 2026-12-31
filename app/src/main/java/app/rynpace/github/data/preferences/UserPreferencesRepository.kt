@@ -66,7 +66,7 @@ enum class HealthConnectSourcePriority(val label: String, val packageHint: Strin
     FITBIT("Fitbit", "com.fitbit.FitbitMobile"),
     OURA("Oura Ring", "com.ouraring.oura"),
     GOOGLE_FIT("Google Fit", "com.google.android.apps.fitness"),
-    COREMETRIC("Rynpace Only", "app.rynpace.github")
+    COREMETRIC("Rynpace Only", "app.rynpace.fitness")
 }
 
 data class UserPreferences(

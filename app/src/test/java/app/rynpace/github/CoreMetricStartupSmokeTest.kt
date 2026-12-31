@@ -113,7 +113,7 @@ class CoreMetricStartupSmokeTest {
         assertEquals(BuildConfig.APPLICATION_ID, appContext.packageName)
         assertTrue(
             "Expected Rynpace package identity, got ${appContext.packageName}",
-            appContext.packageName.startsWith("app.rynpace.github")
+            appContext.packageName.startsWith("app.rynpace.fitness")
         )
         assertEquals("Rynpace", appContext.getString(R.string.app_name))
     }

@@ -8,9 +8,9 @@ Anyone who clones `dharrminasuthar/Rynpace` can compile and install immediately 
 
 | Variant | Application ID | Command | Signing |
 | --- | --- | --- | --- |
-| Debug | `app.rynpace.github` | `./gradlew :app:assembleDebug` | Auto-generated disposable `debug.keystore` |
-| Beta | `app.rynpace.github.beta` | `./gradlew :app:assembleBeta` | Auto-generated disposable `debug.keystore` (side-by-side) |
-| Community (R8 Release) | `app.rynpace.github.community` | `./gradlew :app:assembleCommunity` | Uses your own `keystore.properties` / env vars, or falls back to local `debug.keystore` |
+| Debug | `app.rynpace.fitness` | `./gradlew :app:assembleDebug` | Auto-generated disposable `debug.keystore` |
+| Beta | `app.rynpace.fitness.beta` | `./gradlew :app:assembleBeta` | Auto-generated disposable `debug.keystore` (side-by-side) |
+| Community (R8 Release) | `app.rynpace.fitness.community` | `./gradlew :app:assembleCommunity` | Uses your own `keystore.properties` / env vars, or falls back to local `debug.keystore` |
 
 To create your own personal signing key for `community` builds:
 ```bash
@@ -33,9 +33,9 @@ This creates a local RSA-4096 (25-year) PKCS12 upload keystore (`my-upload-key.j
 - `KEY_PASSWORD`: Key password
 - `KEY_ALIAS`: Key alias (defaults to `upload`)
 - `EXPECTED_CERT_SHA256`: SHA-256 fingerprint of the expected signing certificate (verified via `apksigner verify --print-certs`)
-- `GOOGLE_PLAY_SERVICE_ACCOUNT_JSON`: Google Play Console API service account JSON granted **Release to testing tracks** (and **Release apps to production** for production track uploads) for `app.rynpace.github`
+- `GOOGLE_PLAY_SERVICE_ACCOUNT_JSON`: Google Play Console API service account JSON granted **Release to testing tracks** (and **Release apps to production** for production track uploads) for `app.rynpace.fitness`
 
-> **First Play Console Upload Rule:** Google Play's Developer API requires the very first `.aab` for `app.rynpace.github` to be uploaded once manually in Play Console (**Testing → Internal testing**). Every subsequent release can be uploaded automatically by GitHub Actions.
+> **First Play Console Upload Rule:** Google Play's Developer API requires the very first `.aab` for `app.rynpace.fitness` to be uploaded once manually in Play Console (**Testing → Internal testing**). Every subsequent release can be uploaded automatically by GitHub Actions.
 
 ## 3. Triggering an Automated Release (Tag Push or Manual Dispatch)
 
