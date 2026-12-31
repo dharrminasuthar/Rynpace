@@ -630,8 +630,10 @@ object FitnessMigrationImporter {
         }
 
         val isCoreMetricFormat = headers.contains("workouttitle") && headers.contains("weightkg")
+        val isFitNotesFormat = headers.contains("category") && headers.any { it.startsWith("weight (kg") || it.startsWith("weight (lb") }
         val formatLabel = when {
             isCoreMetricFormat -> "Rynpace CSV"
+            isFitNotesFormat -> "FitNotes CSV"
             headers.any { it.contains("start_time") || it == "title" } -> "Hevy CSV"
             else -> "Strong / Gym CSV"
         }
@@ -1036,10 +1038,10 @@ object FitnessMigrationImporter {
         val headers = rawHeaders.map { it.lowercase(Locale.US) }
 
         val dateIdx = resolveHeaderIndex(rawHeaders, headers, mappingOverride.dateColumn) { h ->
-            h.indexOfFirst { it == "date" || it.contains("date") }
+            h.indexOfFirst { it == "date" || it == "day" || it.contains("date") }
         }
         val mealIdx = resolveHeaderIndex(rawHeaders, headers, mappingOverride.mealColumn) { h ->
-            h.indexOfFirst { it == "mealslot" || it.contains("meal") || it.contains("slot") }
+            h.indexOfFirst { it == "mealslot" || it == "group" || it.contains("meal") || it.contains("slot") }
         }
         val nameIdx = resolveHeaderIndex(rawHeaders, headers, mappingOverride.foodNameColumn) { h ->
             h.indexOfFirst { it == "foodname" || it.contains("food") || it.contains("name") || it.contains("item") }
@@ -1070,8 +1072,13 @@ object FitnessMigrationImporter {
         val zincIdx = headers.indexOfFirst { it == "zincmg" || it.contains("zinc") }
 
         val isCoreMetricFormat = servingIdx >= 0 && headers.contains("calorieskcal")
+        val isCronometerFormat = headers.any { it.contains("energy (kcal)") }
         val missingIdx = headers.indexOf("missingfields")
-        val formatLabel = if (isCoreMetricFormat) "Rynpace CSV" else "MyFitnessPal / Food CSV"
+        val formatLabel = when {
+            isCoreMetricFormat -> "Rynpace CSV"
+            isCronometerFormat -> "Cronometer CSV"
+            else -> "MyFitnessPal / Food CSV"
+        }
         val mappedColumns = linkedMapOf(
             "Date" to rawHeaders.getOrNull(dateIdx),
             "Meal" to rawHeaders.getOrNull(mealIdx),
@@ -1542,8 +1549,10 @@ object FitnessMigrationImporter {
         }
 
         val isCoreMetricFormat = headers.contains("workouttitle") && headers.contains("weightkg")
+        val isFitNotesFormat = headers.contains("category") && headers.any { it.startsWith("weight (kg") || it.startsWith("weight (lb") }
         val formatLabel = when {
             isCoreMetricFormat -> "Rynpace CSV"
+            isFitNotesFormat -> "FitNotes CSV"
             headers.any { it.contains("start_time") || it == "title" } -> "Hevy CSV"
             else -> "Strong / Gym CSV"
         }

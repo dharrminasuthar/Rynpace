@@ -240,7 +240,7 @@ fun RynpaceSharedApp(
                         onJumpToTrain = { activeTab = SharedTab.TRAIN },
                         onJumpToFuel = { activeTab = SharedTab.FUEL },
                     )
-                    SharedTab.TRAIN -> TrainTab(state = state, store = store)
+                    SharedTab.TRAIN -> TrainTab(state = state, store = store, bridge = bridge)
                     SharedTab.FUEL -> FuelTab(state = state, store = store, bridge = bridge)
                     SharedTab.STATS -> StatsTab(state = state, store = store)
                     SharedTab.SETTINGS -> SettingsTab(

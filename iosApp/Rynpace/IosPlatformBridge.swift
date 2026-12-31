@@ -5,6 +5,7 @@ import LocalAuthentication
 import RynpaceSharedUI
 import Security
 import UIKit
+import UserNotifications
 
 /// Native iOS implementation of Rynpace's KMP platform bridge:
 /// Apple HealthKit, AVFoundation barcode scanner + Open Food Facts URLSession lookup,
@@ -409,13 +410,14 @@ final class IosPlatformBridge: NSObject, RynpacePlatformBridge {
         }
 
         let isLoopback = host == "127.0.0.1" || host == "localhost" || host == "::1"
-        guard scheme == "https" || (scheme == "http" && isLoopback) else {
+        let isPrivateLanSync = parsedUrl.path.hasPrefix("/api/lan-sync/") && Self.isPrivateLanIpv4(host)
+        guard scheme == "https" || (scheme == "http" && (isLoopback || isPrivateLanSync)) else {
             DispatchQueue.main.async {
                 onResult(
                     HttpPostOutcome(
                         statusCode: 0,
                         responseBody: "",
-                        errorMessage: "Use https:// for remote AI providers (http:// is allowed on localhost only)."
+                        errorMessage: "Use https:// for remote endpoints (http:// is allowed on localhost or local Wi-Fi sync only)."
                     )
                 )
             }
@@ -452,7 +454,7 @@ final class IosPlatformBridge: NSObject, RynpacePlatformBridge {
                         HttpPostOutcome(
                             statusCode: statusCode,
                             responseBody: "",
-                            errorMessage: "AI response exceeded 4 MiB safety limit."
+                            errorMessage: "Response exceeded 4 MiB safety limit."
                         )
                     )
                 }
@@ -469,6 +471,106 @@ final class IosPlatformBridge: NSObject, RynpacePlatformBridge {
                 )
             }
         }.resume()
+    }
+
+    func performHttpGet(
+        url: String,
+        headers: [String: String],
+        onResult: @escaping (HttpPostOutcome) -> Void
+    ) {
+        guard let parsedUrl = URL(string: url),
+              let scheme = parsedUrl.scheme?.lowercased(),
+              let host = parsedUrl.host?.lowercased() else {
+            DispatchQueue.main.async {
+                onResult(HttpPostOutcome(statusCode: 0, responseBody: "", errorMessage: "Invalid endpoint URL."))
+            }
+            return
+        }
+
+        let isLoopback = host == "127.0.0.1" || host == "localhost" || host == "::1"
+        let isPrivateLan = Self.isPrivateLanIpv4(host)
+        guard scheme == "https" || (scheme == "http" && (isLoopback || isPrivateLan)) else {
+            DispatchQueue.main.async {
+                onResult(
+                    HttpPostOutcome(
+                        statusCode: 0,
+                        responseBody: "",
+                        errorMessage: "Use https:// for remote URLs (http:// is allowed on localhost or local Wi-Fi only)."
+                    )
+                )
+            }
+            return
+        }
+
+        var request = URLRequest(url: parsedUrl)
+        request.httpMethod = "GET"
+        request.timeoutInterval = 20
+        for (key, value) in headers {
+            request.setValue(value, forHTTPHeaderField: key)
+        }
+
+        URLSession.shared.dataTask(with: request) { data, response, error in
+            if let error {
+                DispatchQueue.main.async {
+                    onResult(HttpPostOutcome(statusCode: 0, responseBody: "", errorMessage: error.localizedDescription))
+                }
+                return
+            }
+            let statusCode = Int32((response as? HTTPURLResponse)?.statusCode ?? 0)
+            let maxBytes = 4 * 1024 * 1024
+            if let data, data.count > maxBytes {
+                DispatchQueue.main.async {
+                    onResult(HttpPostOutcome(statusCode: statusCode, responseBody: "", errorMessage: "Response exceeded 4 MiB safety limit."))
+                }
+                return
+            }
+            let responseText = data.flatMap { String(data: $0, encoding: .utf8) } ?? ""
+            DispatchQueue.main.async {
+                onResult(HttpPostOutcome(statusCode: statusCode, responseBody: responseText, errorMessage: ""))
+            }
+        }.resume()
+    }
+
+    // MARK: - Native iOS Rest Timer Background Notifications
+
+    private let restNotificationIdentifier = "app.rynpace.ios.rest_timer"
+
+    func scheduleRestTimerAlert(seconds: Int32, exerciseName: String) {
+        let clampedSeconds = max(1, Int(seconds))
+        let center = UNUserNotificationCenter.current()
+        center.removePendingNotificationRequests(withIdentifiers: [restNotificationIdentifier])
+        center.requestAuthorization(options: [.alert, .sound]) { [restNotificationIdentifier] granted, _ in
+            guard granted else { return }
+            let content = UNMutableNotificationContent()
+            content.title = "Rest complete — next set"
+            content.body = exerciseName.isEmpty
+                ? "Your recovery timer finished. Time to lift."
+                : "Ready for your next set of \(exerciseName)."
+            content.sound = .default
+            let trigger = UNTimeIntervalNotificationTrigger(
+                timeInterval: TimeInterval(clampedSeconds),
+                repeats: false
+            )
+            let request = UNNotificationRequest(
+                identifier: restNotificationIdentifier,
+                content: content,
+                trigger: trigger
+            )
+            center.add(request, withCompletionHandler: nil)
+        }
+    }
+
+    func cancelRestTimerAlert() {
+        UNUserNotificationCenter.current().removePendingNotificationRequests(withIdentifiers: [restNotificationIdentifier])
+    }
+
+    private static func isPrivateLanIpv4(_ host: String) -> Bool {
+        let parts = host.split(separator: ".").compactMap { Int($0) }
+        guard parts.count == 4, parts.allSatisfy({ $0 >= 0 && $0 <= 255 }) else { return false }
+        if parts[0] == 10 { return true }
+        if parts[0] == 192 && parts[1] == 168 { return true }
+        if parts[0] == 172 && (16...31).contains(parts[1]) { return true }
+        return false
     }
 
     private static func topViewController() -> UIViewController? {

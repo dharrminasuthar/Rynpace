@@ -31,8 +31,8 @@ private fun PackageLabel.portionLabel() = serving?.let { "${it.prettyAmount()} $
 
 /** Deliberately narrow parser. Require matching units and explicit review of every extracted value. */
 internal fun captureNumbers(text: String): Map<Int, String> {
-    val names = listOf("energy|calories", "protein", "carbs|carbohydrates?", "fat|total fat",
-        "sugars?|total sugars?", "fiber|fibre", "saturated fat|saturates", "sodium", "added sugars?")
+    val names = listOf("energy|calories", "protein", "carbs|(?:total )?carbohydrates?", "fat|total fat",
+        "sugars?|total sugars?", "(?:dietary )?fib(?:er|re)", "saturated fat|saturates", "sodium", "added sugars?")
     return buildMap {
         names.forEachIndexed { index, name ->
             val unit = when (index) { 0 -> "kcal"; 7 -> "mg"; else -> "g" }
