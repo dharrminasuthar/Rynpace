@@ -1069,7 +1069,12 @@ fun SettingsScreen(
                         testTag = "settings_family_navigation",
                         onCheckedChange = { show -> scope.launch { prefsRepo.setShowFamilyTab(show) } }
                     )
-                        StarterChoices(null) { layout ->
+                        val activeStarter = remember(prefs.todayCardOrderCsv, prefs.quickPins) {
+                            StarterLayout.entries.firstOrNull {
+                                it.order == prefs.todayCardOrderCsv && it.pins == prefs.quickPins
+                            }
+                        }
+                        StarterChoices(activeStarter) { layout ->
                             if (layout != null) scope.launch { prefsRepo.useStarter(layout.order, layout.pins) }
                         }
                     }

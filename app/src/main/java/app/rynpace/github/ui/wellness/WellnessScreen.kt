@@ -486,16 +486,6 @@ fun WellnessScreen(
                                             ),
                                             todayDateKey = state.todayDateKey
                                         )
-                                        OvernightVitalsAndRadarCard(
-                                            biometrics = recentBiometrics,
-                                            readinessLogs = recentReadinessLogs,
-                                            todaySteps = state.todaySteps.steps,
-                                            workoutsTodayCount = todaySummary.workoutsTodayCount,
-                                            todaySleepHoursOverride = readinessVerdict.sleepHours,
-                                            todayRhrOverride = todaySummary.restingHrBpm,
-                                            onOpenCheckIn = { showReadinessDialog = true },
-                                            onOpenRecovery = { selectedSubTab = 1 }
-                                        )
                                     }
                                 }
 
@@ -542,9 +532,22 @@ fun WellnessScreen(
                                     }
                                 }
 
-                                TodayCardId.READINESS -> if (state.todayReadiness == null && !readinessVerdict.hasSufficientData) {
-                                    item(key = cardId.stableKey) {
-                                        Box(modifier = Modifier.testTag("today_card_slot_${cardId.stableKey}")) {
+                                TodayCardId.READINESS -> item(key = cardId.stableKey) {
+                                    Column(
+                                        modifier = Modifier.testTag("today_card_slot_${cardId.stableKey}"),
+                                        verticalArrangement = Arrangement.spacedBy(8.dp)
+                                    ) {
+                                        OvernightVitalsAndRadarCard(
+                                            biometrics = recentBiometrics,
+                                            readinessLogs = recentReadinessLogs,
+                                            todaySteps = state.todaySteps.steps,
+                                            workoutsTodayCount = todaySummary.workoutsTodayCount,
+                                            todaySleepHoursOverride = readinessVerdict.sleepHours,
+                                            todayRhrOverride = todaySummary.restingHrBpm,
+                                            onOpenCheckIn = { showReadinessDialog = true },
+                                            onOpenRecovery = { selectedSubTab = 1 }
+                                        )
+                                        if (state.todayReadiness == null && !readinessVerdict.hasSufficientData) {
                                             TextButton({ showReadinessDialog = true },
                                                 Modifier.fillMaxWidth().testTag("today_check_prompt")) {
                                                 Text(stringResource(R.string.rp_check_prompt))

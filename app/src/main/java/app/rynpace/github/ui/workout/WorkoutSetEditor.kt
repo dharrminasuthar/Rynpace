@@ -75,9 +75,11 @@ import app.rynpace.github.data.PainSwapSuggestion
 import app.rynpace.github.ui.theme.CarbsAmber
 import app.rynpace.github.ui.theme.FatRose
 import app.rynpace.github.ui.theme.HydrationSky
+import androidx.compose.foundation.ExperimentalFoundationApi
+import androidx.compose.foundation.combinedClickable
 import app.rynpace.github.ui.theme.ProteinEmerald
 
-@OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
+@OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class, ExperimentalFoundationApi::class)
 @Composable
 internal fun ActiveExerciseCard(
     simple: Boolean,
@@ -96,6 +98,7 @@ internal fun ActiveExerciseCard(
     onAddSet: () -> Unit,
     onUpdateSet: (Long, String?, String?) -> Unit,
     onCycleSetType: (Long) -> Unit,
+    onOpenSetTypePicker: ((Long) -> Unit)? = null,
     onUpdateSetRpe: (Long, String) -> Unit,
     onToggleComplete: (Long) -> Unit,
     onRemoveSet: (Long) -> Unit
@@ -519,7 +522,12 @@ internal fun ActiveExerciseCard(
                                                 .clip(RoundedCornerShape(8.dp))
                                                 .background(badgeBg)
                                                 .semantics { contentDescription = typeLabel; stateDescription = typeName }
-                                                .clickable(onClickLabel = changeType, role = Role.Button) { onCycleSetType(set.localId) }
+                                                .combinedClickable(
+                                                    onClickLabel = changeType,
+                                                    role = Role.Button,
+                                                    onClick = { onCycleSetType(set.localId) },
+                                                    onLongClick = { onOpenSetTypePicker?.invoke(set.localId) }
+                                                )
                                                 .testTag("set_type_badge_${set.localId}"),
                                             contentAlignment = Alignment.Center
                                         ) {
@@ -675,7 +683,12 @@ internal fun ActiveExerciseCard(
                                                     .clip(RoundedCornerShape(10.dp))
                                                     .background(badgeBg)
                                                     .semantics { contentDescription = typeLabel; stateDescription = typeName }
-                                                    .clickable(onClickLabel = changeType, role = Role.Button) { onCycleSetType(set.localId) }
+                                                    .combinedClickable(
+                                                    onClickLabel = changeType,
+                                                    role = Role.Button,
+                                                    onClick = { onCycleSetType(set.localId) },
+                                                    onLongClick = { onOpenSetTypePicker?.invoke(set.localId) }
+                                                )
                                                     .testTag("set_type_badge_${set.localId}"),
                                                 contentAlignment = Alignment.Center
                                             ) {
@@ -849,7 +862,12 @@ internal fun ActiveExerciseCard(
                                         .clip(RoundedCornerShape(10.dp))
                                         .background(badgeBg)
                                         .semantics { contentDescription = typeLabel; stateDescription = typeName }
-                                            .clickable(onClickLabel = changeType, role = Role.Button) { onCycleSetType(set.localId) }
+                                            .combinedClickable(
+                                                    onClickLabel = changeType,
+                                                    role = Role.Button,
+                                                    onClick = { onCycleSetType(set.localId) },
+                                                    onLongClick = { onOpenSetTypePicker?.invoke(set.localId) }
+                                                )
                                         .testTag("set_type_badge_${set.localId}"),
                                     contentAlignment = Alignment.Center
                                 ) {

@@ -388,8 +388,6 @@ class CoreMetricP2Batch2ComposeTest {
 
         // Audit 40: Calorie-only Quick Add row renders "Quick Add • 420 kcal" with no "100 g"
         val diary = composeRule.onNodeWithTag("nutrition_diary_list")
-        diary.performScrollToNode(hasTestTag("expand_meal_breakfast"))
-        composeRule.onNodeWithTag("expand_meal_breakfast").performClick()
         diary.performScrollToNode(androidx.compose.ui.test.hasText("Quick Add • 420 kcal", substring = true))
         composeRule.onNodeWithTag("food_row_meta_$quickAddId", useUnmergedTree = true)
             .assertIsDisplayed()

@@ -229,10 +229,7 @@ class CoreMetricStartupSmokeTest {
             }
             composeRule.waitForIdle()
             val diary = composeRule.onNodeWithTag("nutrition_diary_list")
-            diary.performScrollToNode(androidx.compose.ui.test.hasTestTag("expand_meal_breakfast"))
-            composeRule.onNodeWithTag("expand_meal_breakfast").performClick()
             diary.performScrollToNode(hasText(syntheticMealName, substring = true))
-                .performScrollToNode(hasText(syntheticMealName, substring = true))
             composeRule.waitForIdle()
             composeRule.onAllNodesWithText(syntheticMealName, substring = true)
                 .onFirst()
