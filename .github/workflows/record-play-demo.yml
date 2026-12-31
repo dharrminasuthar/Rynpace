@@ -1,0 +1,253 @@
+name: Record Play Console Foreground Service Demo
+
+on:
+  workflow_dispatch:
+    inputs:
+      release_tag:
+        description: "GitHub Release tag containing the signed APK and receiving the MP4 demo"
+        required: false
+        default: "v1.2.0"
+        type: string
+      apk_pattern:
+        description: "APK filename glob on the release"
+        required: false
+        default: "Rynpace-*.apk"
+        type: string
+
+permissions:
+  contents: write
+
+jobs:
+  record-demo:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - name: Download signed Rynpace APK from GitHub Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ inputs.release_tag || 'v1.2.0' }}
+          APK_PATTERN: ${{ inputs.apk_pattern || 'Rynpace-*.apk' }}
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/demo"
+          gh release download "$TAG" -p "$APK_PATTERN" -D "$RUNNER_TEMP/demo"
+          ls -la "$RUNNER_TEMP/demo"
+
+      - name: Boot Android 14 emulator and record real Foreground Service demo
+        env:
+          TAG: ${{ inputs.release_tag || 'v1.2.0' }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          export PATH="$ANDROID_HOME/cmdline-tools/latest/bin:$ANDROID_HOME/platform-tools:$ANDROID_HOME/emulator:$PATH"
+          test -c /dev/kvm
+          if [[ ! -w /dev/kvm ]]; then sudo setfacl -m "u:$(id -un):rw" /dev/kvm; fi
+          sdkmanager 'platform-tools' 'emulator' 'system-images;android-34;default;x86_64'
+
+          export ANDROID_SERIAL=emulator-5554
+          export ANDROID_AVD_HOME="$RUNNER_TEMP/avds"
+          export ANDROID_EMULATOR_HOME="$RUNNER_TEMP/emu"
+          mkdir -p "$ANDROID_AVD_HOME" "$ANDROID_EMULATOR_HOME"
+          adb start-server
+
+          avd="$ANDROID_AVD_HOME/playdemo34.avd"
+          mkdir -p "$avd"
+          printf '%s\n' 'avd.ini.encoding=UTF-8' "path=$avd" 'target=android-34' > "$ANDROID_AVD_HOME/playdemo34.ini"
+          printf '%s\n' \
+            'AvdId=playdemo34' 'avd.ini.displayname=playdemo34' 'abi.type=x86_64' 'hw.cpu.arch=x86_64' \
+            'hw.cpu.ncore=2' 'hw.lcd.width=720' 'hw.lcd.height=1600' 'hw.lcd.density=320' 'hw.ramSize=2048' \
+            'hw.keyboard=yes' 'hw.gpu.enabled=yes' 'hw.gpu.mode=swiftshader_indirect' \
+            'image.sysdir.1=system-images/android-34/default/x86_64/' 'disk.dataPartition.size=2G' \
+            'tag.id=default' 'tag.display=Default' 'PlayStore.enabled=false' 'showDeviceFrame=no' > "$avd/config.ini"
+
+          emulator -avd playdemo34 -port 5554 -partition-size 2048 -accel on -no-window -no-audio \
+            -no-boot-anim -no-snapshot -no-metrics -no-skin -camera-front none -camera-back none \
+            -gpu swiftshader_indirect > "$RUNNER_TEMP/emu.log" 2>&1 &
+          emu_pid=$!
+
+          timeout 240 bash -c 'adb wait-for-device; until [[ "$(adb shell getprop sys.boot_completed | tr -d "\r")" == 1 ]]; do sleep 2; done'
+          adb shell settings put system screen_off_timeout 1800000
+          adb shell input keyevent KEYCODE_WAKEUP
+          adb shell wm dismiss-keyguard
+          adb shell input keyevent 82
+          adb shell svc power stayon true
+          adb shell cmd statusbar collapse
+
+          APK_FILE="$(ls "$RUNNER_TEMP/demo"/Rynpace-*.apk | head -n 1)"
+          adb install -r -g "$APK_FILE"
+          adb shell pm grant app.rynpace.fitness android.permission.POST_NOTIFICATIONS || true
+          adb shell am start -W -n app.rynpace.fitness/app.rynpace.github.MainActivity
+          sleep 4
+
+          mkdir -p "$RUNNER_TEMP/demo/frames"
+          python3 - <<'PY'
+          import os, re, subprocess, time
+          import xml.etree.ElementTree as ET
+
+          FRAMES = os.path.join(os.environ["RUNNER_TEMP"], "demo", "frames")
+
+          def adb(*args, check=True, capture=False):
+              return subprocess.run(
+                  ["adb", *args],
+                  check=check,
+                  stdout=subprocess.PIPE if capture else None,
+                  stderr=subprocess.PIPE if capture else None,
+                  text=capture,
+              )
+
+          def screencap(name):
+              data = subprocess.check_output(["adb", "exec-out", "screencap", "-p"])
+              with open(os.path.join(FRAMES, name), "wb") as f:
+                  f.write(data)
+              print(f"Captured {name} ({len(data)} bytes)")
+
+          def dump_ui():
+              for _ in range(3):
+                  adb("shell", "uiautomator", "dump", "/sdcard/ui.xml", check=False)
+                  res = adb("exec-out", "cat", "/sdcard/ui.xml", check=False, capture=True)
+                  if res.stdout and "<hierarchy" in res.stdout:
+                      try:
+                          return ET.fromstring(res.stdout[res.stdout.index("<hierarchy"):])
+                      except ET.ParseError:
+                          pass
+                  time.sleep(0.8)
+              return None
+
+          def parse_bounds(b):
+              m = re.match(r"\[(\d+),(\d+)\]\[(\d+),(\d+)\]", b or "")
+              if not m:
+                  return None
+              x1, y1, x2, y2 = map(int, m.groups())
+              return (x1, y1, x2, y2, (x1 + x2) // 2, (y1 + y2) // 2)
+
+          def find_node(root, *, text_contains=None, desc_contains=None, exact_text=None):
+              if root is None:
+                  return None
+              for node in root.iter("node"):
+                  t = node.attrib.get("text", "")
+                  d = node.attrib.get("content-desc", "")
+                  if exact_text is not None and t == exact_text:
+                      return parse_bounds(node.attrib.get("bounds"))
+                  if text_contains and text_contains.lower() in t.lower():
+                      return parse_bounds(node.attrib.get("bounds"))
+                  if desc_contains and desc_contains.lower() in d.lower():
+                      return parse_bounds(node.attrib.get("bounds"))
+              return None
+
+          def wait_and_tap(*, text_contains=None, desc_contains=None, exact_text=None, timeout=15, required=True):
+              deadline = time.time() + timeout
+              while time.time() < deadline:
+                  root = dump_ui()
+                  hit = find_node(root, text_contains=text_contains, desc_contains=desc_contains, exact_text=exact_text)
+                  if hit:
+                      x, y = hit[4], hit[5]
+                      print(f"Tapping ({x},{y}) for exact={exact_text} text={text_contains} desc={desc_contains}")
+                      adb("shell", "input", "tap", str(x), str(y))
+                      return hit
+                  time.sleep(0.8)
+              if required:
+                  root = dump_ui()
+                  if root is not None:
+                      texts = [(n.attrib.get("text", ""), n.attrib.get("content-desc", "")) for n in root.iter("node") if n.attrib.get("text") or n.attrib.get("content-desc")]
+                      print("Visible UI nodes:", texts[:40])
+                  raise RuntimeError(f"Could not find UI node exact={exact_text} text={text_contains} desc={desc_contains}")
+              return None
+
+          # Dismiss onboarding before recording starts so the video opens cleanly on the Today screen
+          if wait_and_tap(exact_text="Skip", timeout=6, required=False):
+              time.sleep(2.5)
+          if wait_and_tap(text_contains="Continue without permissions", timeout=3, required=False):
+              time.sleep(2.0)
+
+          screencap("01_today.png")
+
+          # Start real Android screen recording
+          rec = subprocess.Popen(
+              ["adb", "shell", "screenrecord", "--size", "720x1600", "--bit-rate", "4000000", "--time-limit", "45", "/sdcard/fgs-demo.mp4"]
+          )
+          time.sleep(2.0)
+
+          # Step 1: Open AI Coach & Connections from Today header
+          wait_and_tap(desc_contains="Open AI Coach", timeout=15)
+          time.sleep(2.0)
+          screencap("02_ai_hub.png")
+
+          # Step 2: Open Connections tab (Local MCP & REST Bridge)
+          wait_and_tap(text_contains="Connections", timeout=15)
+          time.sleep(2.2)
+          screencap("03_connections_stopped.png")
+
+          # Step 3: Toggle Phone Bridge ON (starts CoreMetricBridgeService foreground dataSync service)
+          wait_and_tap(text_contains="Phone Bridge Stopped", timeout=15)
+          time.sleep(3.5)
+          screencap("04_bridge_listening.png")
+
+          svc_dump = adb("shell", "dumpsys", "activity", "services", "app.rynpace.fitness", capture=True).stdout
+          print("Bridge service active:", "CoreMetricBridgeService" in svc_dump)
+
+          # Step 4: Expand Android notification shade to clearly show persistent foreground service notification
+          adb("shell", "cmd", "statusbar", "expand-notifications")
+          time.sleep(2.5)
+
+          # Expand the Rynpace notification if Stop button isn't already visible
+          root = dump_ui()
+          notif_hit = find_node(root, text_contains="Rynpace AI Bridge")
+          stop_hit = find_node(root, exact_text="Stop")
+          if notif_hit and not stop_hit:
+              adb("shell", "input", "swipe", str(notif_hit[4]), str(notif_hit[5]), str(notif_hit[4]), str(notif_hit[5] + 220), "300")
+              time.sleep(1.5)
+          screencap("05_notification_active.png")
+          time.sleep(3.0)
+
+          # Step 5: Tap Stop directly on the foreground service notification (or toggle off in app)
+          stopped_via_notif = wait_and_tap(exact_text="Stop", timeout=3, required=False) is not None
+          time.sleep(2.5)
+          screencap("06_after_stop_notif.png")
+
+          adb("shell", "cmd", "statusbar", "collapse")
+          time.sleep(2.0)
+
+          # Ensure bridge is visibly stopped in app UI
+          root = dump_ui()
+          if find_node(root, text_contains="Phone Bridge Listening"):
+              wait_and_tap(text_contains="Phone Bridge Listening", timeout=5, required=False)
+              time.sleep(2.5)
+          screencap("07_bridge_stopped_final.png")
+          time.sleep(1.5)
+
+          # Finalize MP4 recording cleanly
+          adb("shell", "pkill", "-INT", "screenrecord", check=False)
+          try:
+              rec.wait(timeout=10)
+          except subprocess.TimeoutExpired:
+              rec.terminate()
+          time.sleep(2.5)
+          PY
+
+          adb pull /sdcard/fgs-demo.mp4 "$RUNNER_TEMP/demo/raw.mp4"
+          adb emu kill || true
+          wait "$emu_pid" || true
+
+          ffmpeg -y -i "$RUNNER_TEMP/demo/raw.mp4" \
+            -c:v libx264 -preset medium -crf 22 -pix_fmt yuv420p -movflags +faststart \
+            "$RUNNER_TEMP/demo/Rynpace-Foreground-Service-Demo.mp4"
+          ffprobe -v error -show_entries format=duration,size -of default=noprint_wrappers=1 \
+            "$RUNNER_TEMP/demo/Rynpace-Foreground-Service-Demo.mp4"
+
+      - name: Upload verification frames and MP4 artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: play-fgs-demo
+          path: |
+            ${{ runner.temp }}/demo/Rynpace-Foreground-Service-Demo.mp4
+            ${{ runner.temp }}/demo/frames/*.png
+          retention-days: 7
+
+      - name: Attach MP4 demo video to GitHub Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ inputs.release_tag || 'v1.2.0' }}
+        run: |
+          set -euo pipefail
+          gh release upload "$TAG" "$RUNNER_TEMP/demo/Rynpace-Foreground-Service-Demo.mp4" --clobber
+          echo "Published demo video: https://github.com/dharrminasuthar/Rynpace/releases/download/${TAG}/Rynpace-Foreground-Service-Demo.mp4"
