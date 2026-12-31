@@ -246,8 +246,9 @@ jobs:
       - name: Attach MP4 demo video to GitHub Release
         env:
           GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
           TAG: ${{ inputs.release_tag || 'v1.2.0' }}
         run: |
           set -euo pipefail
-          gh release upload "$TAG" "$RUNNER_TEMP/demo/Rynpace-Foreground-Service-Demo.mp4" --clobber
-          echo "Published demo video: https://github.com/dharrminasuthar/Rynpace/releases/download/${TAG}/Rynpace-Foreground-Service-Demo.mp4"
+          gh release upload "$TAG" "$RUNNER_TEMP/demo/Rynpace-Foreground-Service-Demo.mp4" -R "$REPO" --clobber
+          echo "Published demo video: https://github.com/${REPO}/releases/download/${TAG}/Rynpace-Foreground-Service-Demo.mp4"
