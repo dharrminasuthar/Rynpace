@@ -97,38 +97,56 @@ See [PRIVACY.md](PRIVACY.md) and [SECURITY.md](SECURITY.md) for full details.
 
 ## Installation (Android & iOS)
 
-Rynpace `v1.0.0` ships for **both Android and iOS** from a single Kotlin codebase:
+Rynpace `v1.0.0` is available for **both Android and iOS** on [GitHub Releases](https://github.com/dharrminasuthar/Rynpace/releases/latest):
 
 [![Download for Android](https://img.shields.io/badge/Download_for_Android-Rynpace_1.0.0_APK-3DDC84?style=for-the-badge&logo=android&logoColor=white)](https://github.com/dharrminasuthar/Rynpace/releases/download/v1.0.0/Rynpace-1.0.0-v1.apk)
 &nbsp;
 [![Download for iOS](https://img.shields.io/badge/Download_for_iOS-Rynpace_1.0.0_IPA-11131A?style=for-the-badge&logo=apple&logoColor=white)](https://github.com/dharrminasuthar/Rynpace/releases/download/v1.0.0/Rynpace-iOS-1.0.0-v1-unsigned.ipa)
 
-### Option 1: Android — Direct Signed APK (GitHub Releases)
-1. Download `Rynpace-1.0.0-v1.apk` and `SHA256SUMS.txt` from [GitHub Releases](https://github.com/dharrminasuthar/Rynpace/releases/latest).
-2. *(Optional)* Verify the download checksum:
+---
+
+### How to Install on Android (Android 10 or newer)
+
+#### Method A: Direct APK Install (Fastest)
+1. Tap **[Download for Android (`Rynpace-1.0.0-v1.apk`)](https://github.com/dharrminasuthar/Rynpace/releases/download/v1.0.0/Rynpace-1.0.0-v1.apk)** on your phone.
+2. Open the downloaded `.apk` file from your browser downloads or **Files** app.
+3. If Android asks for permission to install from your browser/Files app, tap **Settings → Allow from this source**, then go back.
+4. Tap **Install**, then **Open** — no account or login required.
+5. *(Optional)* Verify the file checksum before installing:
    ```bash
    sha256sum -c SHA256SUMS.txt
    ```
-3. Install the APK on any phone running **Android 10 (API 29) or newer**.
 
-### Option 2: Android — Automatic Updates via Obtainium
-Keep Rynpace updated directly from GitHub Releases without an app store:
-- Import the pre-configured feed URL in [Obtainium](https://obtainium.imranr.dev/):
-  ```text
-  https://rynpace.pages.dev/obtainium.json
-  ```
+#### Method B: Automatic Updates via Obtainium (Recommended)
+Keep Rynpace updated automatically whenever a new version is released:
+1. Install [Obtainium](https://obtainium.imranr.dev/) on your Android phone.
+2. Open Obtainium → tap **Add App** (or tap the one-tap import link on [rynpace.pages.dev](https://rynpace.pages.dev/#install)).
+3. Paste `https://github.com/dharrminasuthar/Rynpace` (or import `https://rynpace.pages.dev/obtainium.json`).
+4. Tap **Add → Install**. Obtainium will notify you and install future signed updates automatically.
 
-### Option 3: Android — Google Play
+#### Method C: Google Play
 Play Store Internal Testing and public listing preparation live under [`docs/play-store-listing.md`](docs/play-store-listing.md) and [`docs/first-play-submission.md`](docs/first-play-submission.md).
 
-### Option 4: iOS — Unsigned IPA (AltStore / SideStore / Sideloadly)
-1. Download `Rynpace-iOS-1.0.0-v1-unsigned.ipa` and `SHA256SUMS-iOS.txt` from [GitHub Releases](https://github.com/dharrminasuthar/Rynpace/releases/latest).
-2. *(Optional)* Verify the checksum:
-   ```bash
-   sha256sum -c SHA256SUMS-iOS.txt
-   ```
-3. Sideload onto any iPhone running **iOS 17 or newer** with [AltStore](https://altstore.io/), [SideStore](https://sidestore.io/), or [Sideloadly](https://sideloadly.io/) using a free personal Apple ID — or build locally with Xcode 16+ and XcodeGen.
-4. See [`docs/ios-release-process.md`](docs/ios-release-process.md) for step-by-step iOS install, Xcode build, and TestFlight instructions.
+---
+
+### How to Install on iOS (iPhone / iPad — iOS 17 or newer)
+
+Because Rynpace is distributed directly on GitHub rather than the Apple App Store, install the `.ipa` using a free sideloader (**AltStore**, **SideStore**, or **Sideloadly**) with any free personal Apple ID:
+
+#### Method A: Sideloadly (Easiest using a Windows PC or Mac)
+1. Download **[`Rynpace-iOS-1.0.0-v1-unsigned.ipa`](https://github.com/dharrminasuthar/Rynpace/releases/download/v1.0.0/Rynpace-iOS-1.0.0-v1-unsigned.ipa)** to your computer.
+2. Install and open [Sideloadly](https://sideloadly.io/) and connect your iPhone with a USB cable (tap **Trust This Computer** on your iPhone).
+3. Drag `Rynpace-iOS-1.0.0-v1-unsigned.ipa` into Sideloadly, enter your Apple ID, and click **Start**.
+4. On your iPhone, go to **Settings → General → VPN & Device Management**, tap your Apple ID profile, and tap **Trust**.
+5. Open **Rynpace** from your Home Screen.
+
+#### Method B: AltStore / SideStore (On-Device Auto-Refresh)
+1. Set up [AltStore](https://altstore.io/) or [SideStore](https://sidestore.io/) on your iPhone.
+2. Download **[`Rynpace-iOS-1.0.0-v1-unsigned.ipa`](https://github.com/dharrminasuthar/Rynpace/releases/download/v1.0.0/Rynpace-iOS-1.0.0-v1-unsigned.ipa)** in Safari on your iPhone.
+3. Open **AltStore** or **SideStore** → **My Apps** → tap **`+`** (top left) → select `Rynpace-iOS-1.0.0-v1-unsigned.ipa`.
+4. Wait a few seconds for signing to finish, then launch **Rynpace** from your Home Screen.
+
+> *(Optional)* Verify the iOS download checksum with `sha256sum -c SHA256SUMS-iOS.txt`. See [`docs/ios-release-process.md`](docs/ios-release-process.md) for Xcode local build and TestFlight instructions.
 
 ---
 

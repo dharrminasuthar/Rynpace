@@ -2,45 +2,45 @@
 const steps = [
   {
     num: '01',
-    title: 'INSTALL SIGNED APK',
-    text: 'Download Rynpace-1.0.0-v1.apk from GitHub Releases or connect Obtainium for automatic updates.',
+    title: 'DOWNLOAD FOR ANDROID OR IOS',
+    text: 'Tap the Android APK to install right on your phone, or sideload the iOS IPA on iPhone using AltStore, SideStore, or Sideloadly.',
   },
   {
     num: '02',
     title: 'SET UNITS, PLAN & THEME',
-    text: 'Pick kg or lb, your starting split, and Forged Titanium Dark or Forged Chalk Light mode in 30 seconds.',
+    text: 'Pick kg or lb, your starting split, and Dark or Light mode in under 30 seconds.',
   },
   {
     num: '03',
     title: 'CHOOSE OPTIONAL PERMISSIONS',
-    text: 'Enable Camera, Activity, Notifications, or Health Connect on Step 4 — or skip them all and track 100% offline.',
+    text: 'Enable Camera, Notifications, or Health sync only if you want them — or skip them all and track 100% offline.',
   },
 ];
 
 const faqs = [
   {
+    q: 'Does Rynpace work on both Android and iPhone?',
+    a: 'Yes. Rynpace 1.0.0 ships for both Android (direct APK download or Obtainium auto-updates) and iPhone/iPad running iOS 17+ (free IPA install via AltStore, SideStore, or Sideloadly).',
+  },
+  {
     q: 'Does Rynpace require an account, login, or internet connection?',
-    a: 'No. Every core workflow — strength logging, rest timers, 49 bundled exercise animations, macro & meal tracking, trend charts, and encrypted local backups — runs 100% offline without creating any account.',
+    a: 'No. Every core feature — workout logging, rest timers, 49 bundled exercise form guides, macro & meal tracking, progress charts, and encrypted local backups — runs 100% offline without creating an account.',
   },
   {
     q: 'How do I move my logs and progress photos to a new phone?',
-    a: 'Rynpace disables Android cloud auto-backup so private health records never leave your phone uninvited. Open Settings → Backup & Restore, export a password-protected AES-GCM backup file, copy it to your new device, and restore it inside Rynpace.',
+    a: 'Rynpace keeps your private records off cloud servers by default. Open Settings → Backup & Restore, export a password-encrypted backup file, copy it to your new phone, and restore it inside Rynpace.',
   },
   {
-    q: 'Does Health Connect work on Android 14, 15, 16, and 17?',
-    a: 'Yes. Rynpace 1.0.0 integrates directly with Android 14+ system Health Connect permission dialogs (and the Health Connect companion app on Android 10–13) to import steps, sleep, heart rate, resting heart rate, and weight from Garmin, Samsung Health, Fitbit, Oura, or Google Fit.',
+    q: 'Does Rynpace sync with Apple Health and Android wearables?',
+    a: 'Yes. Syncing is completely optional — you can import steps, sleep, heart rate, and body weight from Apple Health, Garmin, Samsung Health, Fitbit, Oura, or Google Fit whenever you choose.',
   },
   {
-    q: 'Why does Rynpace have 682 exercises while keeping the APK lightweight?',
-    a: '49 core compound and isolation staples plus the full male/female anatomical rigs are bundled offline inside the APK. Opening any of the other 633 exercises streams a compact ~150 KB clip from a pinned open-source repository and caches it permanently offline on your phone.',
+    q: 'Why does Rynpace have 682 exercises while keeping the download lightweight?',
+    a: '49 core gym staples and full anatomy guides are bundled offline inside the app. Opening any of the other 633 exercises downloads a tiny ~150 KB guide once and saves it offline on your phone.',
   },
   {
-    q: 'Is the AI Coach or Local MCP Bridge enabled by default?',
-    a: 'No. Both are completely off until you configure your own API key, local Ollama endpoint, or reviewed manual handoff. Every AI-proposed meal or workout write requires your explicit tap to approve before touching local storage.',
-  },
-  {
-    q: 'Why is Rynpace licensed under GNU AGPL-3.0 + CLA?',
-    a: 'Anyone can inspect the code, verify every privacy guarantee, compile their own community build, and use Rynpace for free forever — while AGPL-3.0 prevents closed-source commercial wrappers from locking away improvements.',
+    q: 'Is the optional AI Coach enabled by default?',
+    a: 'No. It is completely off unless you choose to connect your own AI key in Settings, and every suggested workout or meal entry requires your tap to approve before saving.',
   },
 ];
 ---

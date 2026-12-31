@@ -16,44 +16,58 @@ import PlatformIcon from './PlatformIcon.astro';
     </div>
 
     <div class="edition-grid">
-      <!-- Left Card: Build From Source -->
+      <!-- Left Card: iPhone & iPad (iOS 17+) -->
       <article class="edition-card reveal">
         <div class="edition-body">
-          <p class="edition-kicker">DEVELOPERS &amp; AUDITORS</p>
-          <h3 class="edition-name">BUILD FROM SOURCE</h3>
+          <p class="edition-kicker">IPHONE &amp; IPAD (IOS 17+)</p>
+          <h3 class="edition-name">IOS DOWNLOAD</h3>
           <div class="edition-price">
-            <span class="amount">$0</span>
-            <span class="unit">/ AGPL-3.0</span>
+            <span class="amount">v1.0.0</span>
+            <span class="unit">/ FREE IPA</span>
           </div>
-          <p class="edition-sub">Inspect every line of Kotlin, Room, and Compose across Android &amp; iOS.</p>
+          <p class="edition-sub">Full 5-tab workout, nutrition, barcode scanner, and Face ID privacy lock on iPhone.</p>
           <ul class="edition-list">
-            <li>Single Kotlin Multiplatform repo (<code>:app</code>, <code>:shared</code>, <code>:shared-ui</code>, <code>iosApp/</code>)</li>
-            <li>Reproducible Gradle build (<code>:app:assembleCommunity</code>)</li>
-            <li>523+ automated Android, JVM &amp; iOS Simulator tests</li>
-            <li>Zero proprietary binary blobs or telemetry SDKs</li>
+            <li>Includes <code>Rynpace-iOS-1.0.0-v1-unsigned.ipa</code></li>
+            <li>Install free with AltStore, SideStore, or Sideloadly</li>
+            <li>Apple Health sync, camera barcode scan &amp; Face ID lock</li>
+            <li>Interactive 360° muscle guides — 100% offline-ready</li>
           </ul>
-          <a class="btn btn-plasma edition-btn" href="https://github.com/dharrminasuthar/Rynpace">
-            Clone On GitHub
-          </a>
+          <div class="edition-stack-btns">
+            <a
+              class="btn btn-plasma edition-btn platform-btn"
+              href="https://github.com/dharrminasuthar/Rynpace/releases/download/v1.0.0/Rynpace-iOS-1.0.0-v1-unsigned.ipa"
+            >
+              <PlatformIcon platform="ios" size={18} />
+              <span>Download iOS IPA v1.0.0</span>
+            </a>
+            <a
+              class="btn btn-outline edition-btn"
+              href="https://github.com/dharrminasuthar/Rynpace/blob/main/README.md#how-to-install-on-ios-iphone--ipad--ios-17-or-newer"
+              target="_blank"
+              rel="noopener noreferrer"
+            >
+              Step-by-Step iOS Guide
+            </a>
+          </div>
         </div>
       </article>
 
-      <!-- Center Featured Card (ForgeGym elevated accent tier) -->
+      <!-- Center Featured Card: Direct Android APK -->
       <article class="edition-card is-featured reveal">
-        <div class="featured-ribbon">RECOMMENDED · SIGNED RELEASE</div>
+        <div class="featured-ribbon">RECOMMENDED · DIRECT INSTALL</div>
         <div class="edition-body">
-          <p class="edition-kicker">ANDROID 10–17 (API 29+)</p>
-          <h3 class="edition-name">DIRECT SIGNED APK</h3>
+          <p class="edition-kicker">ANDROID 10 OR NEWER</p>
+          <h3 class="edition-name">ANDROID APK</h3>
           <div class="edition-price">
             <span class="amount">v1.0.0</span>
-            <span class="unit">/ BUILD 1</span>
+            <span class="unit">/ FREE</span>
           </div>
-          <p class="edition-sub">Official R8-optimized APK &amp; AAB signed in GitHub's protected release environment.</p>
+          <p class="edition-sub">Official verified Android installer — tap once on your phone and start training in seconds.</p>
           <ul class="edition-list">
-            <li>Includes <code>Rynpace-1.0.0-v1.apk</code> + <code>SHA256SUMS.txt</code></li>
-            <li>49 core exercise 3D clips bundled offline out of the box</li>
-            <li>Preserves Room, DataStore &amp; photo vault across upgrades</li>
-            <li>Consistent signing lineage ready for Play Internal Testing</li>
+            <li>Includes <code>Rynpace-1.0.0-v1.apk</code> + checksum file</li>
+            <li>49 core exercise form guides bundled offline out of the box</li>
+            <li>Keeps all workouts, meals &amp; progress photos across updates</li>
+            <li>Zero accounts, zero ads, and zero subscriptions forever</li>
           </ul>
           <a
             class="btn btn-dark edition-btn platform-btn"
@@ -71,60 +85,32 @@ import PlatformIcon from './PlatformIcon.astro';
         </div>
       </article>
 
-      <!-- Right Card: Obtainium -->
+      <!-- Right Card: Obtainium Auto-Updates -->
       <article class="edition-card reveal">
         <div class="edition-body">
-          <p class="edition-kicker">AUTOMATIC UPDATES</p>
+          <p class="edition-kicker">ANDROID AUTO-UPDATES</p>
           <h3 class="edition-name">OBTAINIUM</h3>
           <div class="edition-price">
             <span class="amount">$0</span>
-            <span class="unit">/ ZERO PLAY STORE</span>
+            <span class="unit">/ AUTO-UPDATES</span>
           </div>
-          <p class="edition-sub">Get notified and install new signed GitHub Releases automatically on Android.</p>
+          <p class="edition-sub">Get notified and install new Rynpace releases automatically on Android without a store.</p>
           <ul class="edition-list">
-            <li>One-tap <code>obtainium://</code> app import link</li>
-            <li>Pre-configured regex filter for signed <code>Rynpace-*.apk</code></li>
-            <li>Downloadable <code>obtainium.json</code> config hosted on Cloudflare</li>
-            <li>Direct GitHub Releases verification — no middleman store</li>
+            <li>One-tap app import directly into Obtainium</li>
+            <li>Checks official GitHub Releases automatically</li>
+            <li>No Play Store account or middleman required</li>
+            <li>Full open-source transparency you can verify anytime</li>
           </ul>
           <div class="edition-stack-btns">
             <a class="btn btn-plasma edition-btn" href="obtainium://add/https://github.com/dharrminasuthar/Rynpace">
               Add To Obtainium
             </a>
             <a class="btn btn-outline edition-btn" href="/obtainium.json" download="rynpace-obtainium.json">
-              Download obtainium.json
+              Download Obtainium Config
             </a>
           </div>
         </div>
       </article>
-    </div>
-
-    <div class="support-banner ios-banner reveal">
-      <div class="support-copy">
-        <p class="support-kicker">IOS 17+ · NOW LIVE IN v1.0.0 (SINGLE KOTLIN CODEBASE)</p>
-        <p class="support-text">
-          Rynpace v1.0.0 also ships natively for iPhone via Compose Multiplatform with Apple HealthKit, AVFoundation
-          barcode scanning, Face ID / Keychain vault lock, and an interactive 360° anatomy viewport. Sideload
-          <code>Rynpace-iOS-1.0.0-v1-unsigned.ipa</code> with AltStore, SideStore, or Sideloadly — or build in Xcode.
-        </p>
-      </div>
-      <div class="ios-actions">
-        <a
-          class="btn btn-plasma support-btn platform-btn"
-          href="https://github.com/dharrminasuthar/Rynpace/releases/download/v1.0.0/Rynpace-iOS-1.0.0-v1-unsigned.ipa"
-        >
-          <PlatformIcon platform="ios" size={18} />
-          <span>Download iOS IPA v1.0.0</span>
-        </a>
-        <a
-          class="btn btn-outline support-btn"
-          href="https://github.com/dharrminasuthar/Rynpace/blob/main/docs/ios-release-process.md"
-          target="_blank"
-          rel="noopener noreferrer"
-        >
-          iOS Setup Guide
-        </a>
-      </div>
     </div>
 
     <div class="support-banner reveal">

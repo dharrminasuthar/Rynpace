@@ -2,30 +2,30 @@
 const capabilities = [
   {
     name: 'Workouts, Meals, Sleep & Photos',
-    local: 'Stored locally in app-private Room & DataStore files. Android cloud auto-backup is disabled.',
-    optional: 'Export password-encrypted AES-GCM backups or Family Packs only when you tap Export.',
+    local: 'Stored privately on your phone only. Automatic cloud backup is disabled by default.',
+    optional: 'Export password-encrypted backup files or household Family Packs only when you choose to.',
   },
   {
-    name: 'Wearables & Health Connect',
-    local: 'Off by default. Manual step, sleep, and bodyweight tracking always runs offline.',
+    name: 'Wearables & Health Sync',
+    local: 'Off by default. Manual step, sleep, and bodyweight tracking always works offline.',
     optional:
-      'Reads steps, sleep, HR, resting HR, and weight from Garmin, Samsung Health, Fitbit, Oura, or Google Fit. Writes only on export.',
+      'Optional import of steps, sleep, heart rate, and weight from Apple Health, Garmin, Samsung Health, Fitbit, Oura, or Google Fit.',
   },
   {
     name: '682-Exercise Form Library',
-    local: '49 core gym staple animations and rigs are bundled offline directly inside the APK.',
-    optional: 'Extra clips stream on demand (~150 KB each) from a pinned open-source commit and cache offline permanently.',
+    local: '49 core gym staple exercises and anatomy guides are bundled offline out of the box.',
+    optional: 'Extra exercise form guides download on demand (~150 KB each) and stay cached offline permanently.',
   },
   {
     name: 'Barcode & Nutrition Lookup',
     local: 'Manual logging, recipes, and favorites run 100% offline with zero camera permission.',
-    optional: 'On-device ML Kit barcode scan + optional Open Food Facts nutrition lookup.',
+    optional: 'Fast camera barcode scanning with optional Open Food Facts nutrition lookup.',
   },
   {
-    name: 'AI Coach & Local MCP Bridge',
-    local: 'Off by default; no subscription or API key required.',
+    name: 'Optional AI Coach',
+    local: 'Off by default; no subscription or account required.',
     optional:
-      'Bring your own API key, local Ollama server, or reviewed prompt handoff. Every suggested log requires explicit approval.',
+      'Connect your own AI provider only if you want personalized meal or workout suggestions — every change requires your approval.',
   },
 ];
 ---
@@ -34,26 +34,26 @@ const capabilities = [
   <div class="container">
     <div class="editorial-split">
       <div class="editorial-copy">
-        <p class="eyebrow">Privacy Architecture</p>
-        <h2 class="section-title">Your Body Data Stays On Your Hardware</h2>
+        <p class="eyebrow">Privacy First</p>
+        <h2 class="section-title">Your Body Data Stays On Your Phone</h2>
         <p class="editorial-quote">
           Most fitness apps lock your lift history behind monthly subscriptions and ad trackers. Rynpace keeps every
-          rep, macro, measurement, and progress photo <span class="accent-word">on-device first</span> — verifiable in
-          public AGPL-3.0 source code.
+          rep, macro, measurement, and progress photo <span class="accent-word">private on your device</span> —
+          transparent, free, and open source.
         </p>
 
         <div class="proof-strip">
           <div class="proof-item">
             <span class="proof-num">0</span>
-            <span class="proof-label">Analytics or Ad SDKs</span>
+            <span class="proof-label">Analytics or Ad Trackers</span>
           </div>
           <div class="proof-item">
-            <span class="proof-num">9/9</span>
-            <span class="proof-label">Backup Domains Excluded</span>
+            <span class="proof-num">100%</span>
+            <span class="proof-label">Works Without Internet</span>
           </div>
           <div class="proof-item">
-            <span class="proof-num">AES</span>
-            <span class="proof-label">Encrypted User Exports</span>
+            <span class="proof-num">LOCK</span>
+            <span class="proof-label">Encrypted Local Backups</span>
           </div>
         </div>
 
@@ -70,8 +70,8 @@ const capabilities = [
             loading="lazy"
           />
           <span class="float-badge badge-plasma">ZERO ACCOUNTS · ZERO ADS</span>
-          <span class="float-badge badge-chalk">AES-256-GCM BACKUPS</span>
-          <span class="float-badge badge-dark">★ AGPL-3.0 OPEN SOURCE</span>
+          <span class="float-badge badge-chalk">ENCRYPTED BACKUPS</span>
+          <span class="float-badge badge-dark">★ 100% OPEN SOURCE</span>
         </div>
         <div class="plates-inset">
           <img
