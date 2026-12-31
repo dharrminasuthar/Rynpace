@@ -131,6 +131,7 @@ fun McpAgentBridgeTab(
         handle: String,
         baseDomain: String,
         relayUrl: String,
+        relaySecret: String,
         enforceHostHeader: Boolean,
         onDone: (Result<String>) -> Unit
     ) -> Unit,
@@ -156,18 +157,27 @@ fun McpAgentBridgeTab(
     var draftHandle by rememberSaveable { mutableStateOf(bridgeConfig.normalizedHandle) }
     var draftBaseDomain by rememberSaveable { mutableStateOf(bridgeConfig.normalizedBaseDomain) }
     var draftRelayUrl by rememberSaveable { mutableStateOf(bridgeConfig.relayGatewayUrl) }
+    var draftRelaySecret by rememberSaveable { mutableStateOf(bridgeConfig.relayRegistrationSecret) }
     var draftEnforceHost by rememberSaveable { mutableStateOf(bridgeConfig.enforceHostHeader) }
     var domainValidationError by remember { mutableStateOf<String?>(null) }
 
-    LaunchedEffect(bridgeConfig.normalizedHandle, bridgeConfig.normalizedBaseDomain, bridgeConfig.relayGatewayUrl) {
+    LaunchedEffect(
+        bridgeConfig.normalizedHandle,
+        bridgeConfig.normalizedBaseDomain,
+        bridgeConfig.relayGatewayUrl,
+        bridgeConfig.relayRegistrationSecret
+    ) {
         if (draftHandle.isBlank()) draftHandle = bridgeConfig.normalizedHandle
         if (draftBaseDomain.isBlank()) draftBaseDomain = bridgeConfig.normalizedBaseDomain
         if (draftRelayUrl.isBlank()) draftRelayUrl = bridgeConfig.relayGatewayUrl
+        if (draftRelaySecret.isBlank()) draftRelaySecret = bridgeConfig.relayRegistrationSecret
     }
 
     val pendingRelayEdits = draftHandle != bridgeConfig.normalizedHandle ||
         draftBaseDomain != bridgeConfig.normalizedBaseDomain ||
-        draftRelayUrl != bridgeConfig.relayGatewayUrl || draftEnforceHost != bridgeConfig.enforceHostHeader
+        draftRelayUrl != bridgeConfig.relayGatewayUrl ||
+        draftRelaySecret != bridgeConfig.relayRegistrationSecret ||
+        draftEnforceHost != bridgeConfig.enforceHostHeader
 
     val previewHandle = DomainHandleValidator.sanitizeHandle(draftHandle).ifBlank { "yourname" }
     val previewBase = DomainHandleValidator.normalizeBaseDomain(draftBaseDomain)
@@ -471,11 +481,13 @@ fun McpAgentBridgeTab(
                                     },
                                     label = { Text("Username Handle (e.g. frank)") },
                                     suffix = {
-                                        Text(
-                                            text = ".$previewBase",
-                                            style = MaterialTheme.typography.labelSmall.copy(fontFamily = TelemetryMonoFontFamily),
-                                            color = HeroTextSecondary
-                                        )
+                                        if (previewBase.isNotBlank()) {
+                                            Text(
+                                                text = ".$previewBase",
+                                                style = MaterialTheme.typography.labelSmall.copy(fontFamily = TelemetryMonoFontFamily),
+                                                color = HeroTextSecondary
+                                            )
+                                        }
                                     },
                                     singleLine = true,
                                     colors = OutlinedTextFieldDefaults.colors(
@@ -496,6 +508,7 @@ fun McpAgentBridgeTab(
                                             draftHandle,
                                             draftBaseDomain,
                                             draftRelayUrl,
+                                            draftRelaySecret,
                                             draftEnforceHost
                                         ) { res ->
                                             res.fold(
@@ -546,6 +559,7 @@ fun McpAgentBridgeTab(
                                             suggestion,
                                             draftBaseDomain,
                                             draftRelayUrl,
+                                            draftRelaySecret,
                                             draftEnforceHost
                                         ) { res ->
                                             res.onSuccess { onShowMessage("Handle saved. Enable the bridge to connect.") }
@@ -555,7 +569,8 @@ fun McpAgentBridgeTab(
                                     shape = RoundedCornerShape(12.dp),
                                     border = BorderStroke(1.dp, CarbsAmber)
                                 ) {
-                                    Text("Use Available Handle: $suggestion.$previewBase", color = CarbsAmber)
+                                    val domainSuffix = if (previewBase.isNotBlank()) ".$previewBase" else ""
+                                    Text("Use Available Handle: $suggestion$domainSuffix", color = CarbsAmber)
                                 }
                             }
 
@@ -635,6 +650,26 @@ fun McpAgentBridgeTab(
                                         ),
                                         modifier = Modifier.fillMaxWidth().testTag("relay_gateway_url_input")
                                     )
+                                    OutlinedTextField(
+                                        value = draftRelaySecret,
+                                        onValueChange = {
+                                            draftRelaySecret = it
+                                            domainValidationError = null
+                                        },
+                                        label = { Text("Relay Device Secret (X-Relay-Device-Secret)") },
+                                        placeholder = { Text("Matches RELAY_DEVICE_SECRET in Worker") },
+                                        singleLine = true,
+                                        visualTransformation = androidx.compose.ui.text.input.PasswordVisualTransformation(),
+                                        colors = OutlinedTextFieldDefaults.colors(
+                                            focusedTextColor = HeroTextPrimary,
+                                            unfocusedTextColor = HeroTextPrimary,
+                                            focusedBorderColor = HydrationSky,
+                                            unfocusedBorderColor = HeroBorderRim,
+                                            focusedLabelColor = HydrationSky,
+                                            unfocusedLabelColor = HeroTextSecondary
+                                        ),
+                                        modifier = Modifier.fillMaxWidth().testTag("relay_secret_input")
+                                    )
                                     Row(
                                         modifier = Modifier
                                             .fillMaxWidth()
@@ -674,13 +709,14 @@ fun McpAgentBridgeTab(
                                             modifier = Modifier.testTag("relay_apply"),
                                             onClick = {
                                                 applyingRelay = true
-                                                onSaveDomainSettings(draftHandle, draftBaseDomain, draftRelayUrl, draftEnforceHost) { result ->
+                                                onSaveDomainSettings(draftHandle, draftBaseDomain, draftRelayUrl, draftRelaySecret, draftEnforceHost) { result ->
                                                     applyingRelay = false
                                                     domainValidationError = result.exceptionOrNull()?.localizedMessage
                                                     if (result.isSuccess) {
                                                         draftHandle = DomainHandleValidator.sanitizeHandle(draftHandle)
                                                         draftBaseDomain = DomainHandleValidator.normalizeBaseDomain(draftBaseDomain)
                                                         draftRelayUrl = draftRelayUrl.trim()
+                                                        draftRelaySecret = draftRelaySecret.trim()
                                                         onShowMessage("Relay settings saved. Enable the bridge to connect.")
                                                     }
                                                 }
@@ -693,6 +729,7 @@ fun McpAgentBridgeTab(
                                                 draftHandle = bridgeConfig.normalizedHandle
                                                 draftBaseDomain = bridgeConfig.normalizedBaseDomain
                                                 draftRelayUrl = bridgeConfig.relayGatewayUrl
+                                                draftRelaySecret = bridgeConfig.relayRegistrationSecret
                                                 draftEnforceHost = bridgeConfig.enforceHostHeader
                                                 domainValidationError = null
                                             }
@@ -711,7 +748,12 @@ fun McpAgentBridgeTab(
                                             modifier = Modifier.size(16.dp)
                                         )
                                         Spacer(Modifier.width(6.dp))
-                                        Text("Self-Host Zero-DB Edge Router (*.$previewBase)", color = HeroTextPrimary)
+                                        val edgeLabel = if (previewBase.isNotBlank()) {
+                                            "Self-Host Zero-DB Edge Router (*.$previewBase)"
+                                        } else {
+                                            "Self-Host Zero-DB Edge Router"
+                                        }
+                                        Text(edgeLabel, color = HeroTextPrimary)
                                     }
                                 }
                             }

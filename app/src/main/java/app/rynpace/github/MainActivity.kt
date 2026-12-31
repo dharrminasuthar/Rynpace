@@ -1767,10 +1767,15 @@ private fun CoreMetricAppShell(
     if (showAiMealSheet) {
         AiMealLoggerSheet(
             initialDate = fuelMealDay ?: app.rynpace.github.data.CoreMetricDomain.todayDateKey(),
-            initialSlot = fuelMealSlot.takeIf { fuelMealDay != null } ?: MealSlot.LUNCH,
+            initialSlot = fuelMealSlot.takeIf { fuelMealDay != null }
+                ?: app.rynpace.github.ui.nutrition.MealSlotSelector.resolveInitialSlot(),
             viewModel = aiCoachViewModel,
-            onDismiss = { showAiMealSheet = false },
+            onDismiss = {
+                aiCoachViewModel.clearParsedFoodState()
+                showAiMealSheet = false
+            },
             onOpenModelsSetup = {
+                aiCoachViewModel.clearParsedFoodState()
                 showAiMealSheet = false
                 showAiHubTab = 1
             },
@@ -1785,8 +1790,12 @@ private fun CoreMetricAppShell(
         AiWorkoutLoggerSheet(
             viewModel = aiCoachViewModel,
             prefs = prefs,
-            onDismiss = { showAiWorkoutSheet = false },
+            onDismiss = {
+                aiCoachViewModel.clearParsedWorkoutState()
+                showAiWorkoutSheet = false
+            },
             onOpenModelsSetup = {
+                aiCoachViewModel.clearParsedWorkoutState()
                 showAiWorkoutSheet = false
                 showAiHubTab = 1
             },
@@ -1800,8 +1809,12 @@ private fun CoreMetricAppShell(
     if (showAiSplitSheet) {
         AiSplitArchitectSheet(
             viewModel = aiCoachViewModel,
-            onDismiss = { showAiSplitSheet = false },
+            onDismiss = {
+                aiCoachViewModel.clearGeneratedSplit()
+                showAiSplitSheet = false
+            },
             onOpenModelsSetup = {
+                aiCoachViewModel.clearGeneratedSplit()
                 showAiSplitSheet = false
                 showAiHubTab = 1
             },
@@ -1817,8 +1830,12 @@ private fun CoreMetricAppShell(
             viewModel = aiCoachViewModel,
             prefs = prefs,
             hasConfiguredTargets = tracking.hasConfiguredTargets,
-            onDismiss = { showAiMealPlanSheet = false },
+            onDismiss = {
+                aiCoachViewModel.clearGeneratedMealPlan()
+                showAiMealPlanSheet = false
+            },
             onOpenModelsSetup = {
+                aiCoachViewModel.clearGeneratedMealPlan()
                 showAiMealPlanSheet = false
                 showAiHubTab = 1
             },

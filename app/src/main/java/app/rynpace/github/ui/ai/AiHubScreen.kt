@@ -302,7 +302,7 @@ fun AiHubScreen(
                     onSendMessage = { viewModel.sendChatMessage(it, prefs) },
                     onRetryFailedMessage = { viewModel.retryLastFailedMessage(prefs) },
                     onDismissFailure = viewModel::dismissFailedMessage,
-                    onApproveWrite = { id -> viewModel.approvePendingWrite(id, showHubMessage) },
+                    onApproveWrite = { id -> viewModel.approvePendingWrite(id, showHubMessage, prefsForToolFollowUp = prefs) },
                     onRejectWrite = { id -> viewModel.rejectPendingWrite(id, showHubMessage) },
                     onOpenMealLogger = { showMealLoggerSheet = true },
                     onOpenWorkoutLogger = { showWorkoutLoggerSheet = true },
@@ -347,12 +347,13 @@ fun AiHubScreen(
                     diagnosticReport = uiState.bridgeDiagnosticReport,
                     onUpdateBridge = { viewModel.updateBridgeConfig(it) },
                     onSelectExposureMode = { mode -> viewModel.setBridgeExposureMode(mode) },
-                    onSaveDomainSettings = { handle, baseDomain, relayUrl, enforceHost, onDone ->
+                    onSaveDomainSettings = { handle, baseDomain, relayUrl, relaySecret, enforceHost, onDone ->
                         viewModel.saveDynamicDomainSettings(
                             rawHandle = handle,
                             rawBaseDomain = baseDomain,
                             rawRelayUrl = relayUrl,
                             enforceHostHeader = enforceHost,
+                            rawRelaySecret = relaySecret,
                             onResult = onDone
                         )
                     },
@@ -364,7 +365,7 @@ fun AiHubScreen(
                     onRotateToken = {
                         viewModel.rotateBridgeToken { showHubMessage("Rotated on-device Bearer token.") }
                     },
-                    onApproveWrite = { id -> viewModel.approvePendingWrite(id, showHubMessage) },
+                    onApproveWrite = { id -> viewModel.approvePendingWrite(id, showHubMessage, prefsForToolFollowUp = prefs) },
                     onRejectWrite = { id -> viewModel.rejectPendingWrite(id, showHubMessage) },
                     onSaveExternalMcp = { server ->
                         viewModel.saveAndDiscoverMcpServer(server) { showHubMessage(it) }
@@ -550,8 +551,8 @@ internal fun AiCoachChatTab(
             if (!more) followLatest = true
         }
     }
-    LaunchedEffect(uiState.messages.lastOrNull()?.id, uiState.isSending, uiState.errorMessage) {
-        if (followLatest && (uiState.messages.isNotEmpty() || uiState.errorMessage != null)) {
+    LaunchedEffect(uiState.messages.lastOrNull()?.id, uiState.isSending, uiState.streamingDraftText.length, uiState.errorMessage) {
+        if (followLatest && (uiState.messages.isNotEmpty() || uiState.streamingDraftText.isNotBlank() || uiState.errorMessage != null)) {
             androidx.compose.runtime.withFrameNanos { }
             if (followLatest && !chat.isScrollInProgress) jumpToEnd()
         }
@@ -614,22 +615,6 @@ internal fun AiCoachChatTab(
             contentPadding = PaddingValues(horizontal = 16.dp, vertical = 10.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
-            if (uiState.messages.isEmpty()) item(key = "coach_goals") {
-                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Text("What would you like help with?", style = MaterialTheme.typography.titleLarge)
-                    Text(if (activeProfile == null)
-                        "Review a prompt for ${preferredSubscribedApp.displayName}, then bring the reply back. Your diary works offline."
-                        else "Using ${activeProfile.name}. Review what you share before sending.",
-                        style = MaterialTheme.typography.bodyMedium)
-                    listOf(
-                        "Explain my week" to "Summarize the week using only the selected records. Identify missing data.",
-                        "Plan a meal" to "Help me plan a meal. Ask about available ingredients and dietary restrictions first.",
-                        "Plan a workout" to "Suggest a workout using the selected records. Ask about equipment and injuries first."
-                    ).forEach { (label, prompt) ->
-                        TextButton({ draftInput = prompt }, modifier = Modifier.fillMaxWidth()) { Text(label) }
-                    }
-                }
-            }
             item(key = "sharing_scope") {
                 var sharing by rememberSaveable { mutableStateOf(false) }
                 Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
@@ -642,7 +627,7 @@ internal fun AiCoachChatTab(
                         Text(if (sharing) "Hide sharing options" else "Review sharing options")
                     }
                     if (sharing) {
-                    Text("Applies to new requests and assistant handoffs in this session. Cancel a preview to change the selection. History may repeat older details. Clearing local chat does not delete provider copies.",
+                    Text("Applies to new requests and assistant handoffs. Saved on this device. Cancel a preview to change the selection. History may repeat older details. Clearing local chat does not delete provider copies.",
                         style = MaterialTheme.typography.bodySmall)
                     LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         item {
@@ -818,8 +803,8 @@ internal fun AiCoachChatTab(
                 }
             }
 
-            if (activeProfile != null && uiState.messages.isEmpty()) {
-                item {
+            if (uiState.messages.isEmpty()) {
+                item(key = "coach_goals") {
                     Card(
                         shape = RoundedCornerShape(20.dp),
                         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
@@ -839,6 +824,15 @@ internal fun AiCoachChatTab(
                                     style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold)
                                 )
                             }
+                            Text(
+                                text = if (activeProfile == null) {
+                                    "Draft a prompt for ${preferredSubscribedApp.displayName}, then bring the reply back. Your diary works offline."
+                                } else {
+                                    "Using ${activeProfile.name}. Review what you share before sending."
+                                },
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
                             val starterPrompts = listOf(
                                 "How can I hit my remaining protein target today?",
                                 "Which muscles are recovered enough to train today?",
@@ -847,7 +841,10 @@ internal fun AiCoachChatTab(
                             )
                             starterPrompts.forEach { prompt ->
                                 Surface(
-                                    onClick = { onSendMessage(prompt) },
+                                    onClick = {
+                                        if (activeProfile != null) onSendMessage(prompt)
+                                        else draftInput = prompt
+                                    },
                                     shape = RoundedCornerShape(14.dp),
                                     color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.6f),
                                     border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
@@ -872,18 +869,29 @@ internal fun AiCoachChatTab(
             }
 
             if (uiState.isSending) {
-                item {
-                    Row(
-                        modifier = Modifier.padding(vertical = 6.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(10.dp)
-                    ) {
-                        CircularProgressIndicator(modifier = Modifier.size(18.dp), strokeWidth = 2.dp)
-                        Text(
-                            text = "Thinking with ${activeProfile?.modelId ?: "AI"}...",
-                            style = MaterialTheme.typography.labelMedium,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                item(key = "streaming_reply") {
+                    if (uiState.streamingDraftText.isNotBlank()) {
+                        ChatBubbleCard(
+                            msg = AiChatMessage(
+                                id = "streaming_preview",
+                                role = AiMessageRole.ASSISTANT,
+                                content = uiState.streamingDraftText,
+                                providerLabel = "Streaming from ${activeProfile?.modelId ?: "AI"}..."
+                            )
                         )
+                    } else {
+                        Row(
+                            modifier = Modifier.padding(vertical = 6.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(10.dp)
+                        ) {
+                            CircularProgressIndicator(modifier = Modifier.size(18.dp), strokeWidth = 2.dp)
+                            Text(
+                                text = "Thinking with ${activeProfile?.modelId ?: "AI"}...",
+                                style = MaterialTheme.typography.labelMedium,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                        }
                     }
                 }
             }
@@ -1062,6 +1070,13 @@ private fun AiQuickToolChip(
 @Composable
 private fun ChatBubbleCard(msg: AiChatMessage) {
     val isUser = msg.role == AiMessageRole.USER
+    val clipboard = androidx.compose.ui.platform.LocalClipboardManager.current
+    var copied by remember(msg.id) { mutableStateOf(false) }
+    val formattedText = remember(msg.content, isUser) {
+        if (isUser) androidx.compose.ui.text.AnnotatedString(msg.content)
+        else formatCoachMarkdown(msg.content)
+    }
+
     Row(
         modifier = Modifier.fillMaxWidth(),
         horizontalArrangement = if (isUser) Arrangement.End else Arrangement.Start
@@ -1097,20 +1112,99 @@ private fun ChatBubbleCard(msg: AiChatMessage) {
                         )
                     }
                 }
-                Text(
-                    text = msg.content,
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = if (isUser) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurface
-                )
-                if (!isUser && msg.providerLabel.isNotBlank()) {
+                androidx.compose.foundation.text.selection.SelectionContainer {
                     Text(
-                        text = msg.providerLabel,
-                        style = MaterialTheme.typography.labelSmall.copy(fontFamily = TelemetryMonoFontFamily),
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                        text = formattedText,
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = if (isUser) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurface
                     )
+                }
+                if (!isUser && msg.providerLabel.isNotBlank()) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Text(
+                            text = msg.providerLabel,
+                            style = MaterialTheme.typography.labelSmall.copy(fontFamily = TelemetryMonoFontFamily),
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            modifier = Modifier.weight(1f),
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
+                        )
+                        TextButton(
+                            onClick = {
+                                clipboard.setText(androidx.compose.ui.text.AnnotatedString(msg.content))
+                                copied = true
+                            },
+                            contentPadding = PaddingValues(horizontal = 6.dp, vertical = 0.dp),
+                            modifier = Modifier.heightIn(min = 28.dp)
+                        ) {
+                            Text(
+                                text = if (copied) "Copied" else "Copy",
+                                style = MaterialTheme.typography.labelSmall,
+                                color = MaterialTheme.colorScheme.primary
+                            )
+                        }
+                    }
                 }
             }
         }
+    }
+}
+
+internal fun formatCoachMarkdown(raw: String): androidx.compose.ui.text.AnnotatedString {
+    val lines = raw.lines()
+    return androidx.compose.ui.text.buildAnnotatedString {
+        lines.forEachIndexed { idx, line ->
+            val trimmed = line.trimStart()
+            val isHeading = trimmed.startsWith("### ") || trimmed.startsWith("## ") || trimmed.startsWith("# ")
+            val cleanedLine = when {
+                trimmed.startsWith("### ") -> trimmed.removePrefix("### ")
+                trimmed.startsWith("## ") -> trimmed.removePrefix("## ")
+                trimmed.startsWith("# ") -> trimmed.removePrefix("# ")
+                trimmed.startsWith("- ") -> "• " + trimmed.removePrefix("- ")
+                trimmed.startsWith("* ") -> "• " + trimmed.removePrefix("* ")
+                else -> line
+            }
+            if (isHeading) {
+                pushStyle(androidx.compose.ui.text.SpanStyle(fontWeight = FontWeight.Bold))
+                append(cleanedLine.replace("**", ""))
+                pop()
+            } else {
+                appendInlineMarkdown(cleanedLine)
+            }
+            if (idx < lines.lastIndex) append("\n")
+        }
+    }
+}
+
+private fun androidx.compose.ui.text.AnnotatedString.Builder.appendInlineMarkdown(line: String) {
+    var i = 0
+    while (i < line.length) {
+        if (line.startsWith("**", i)) {
+            val end = line.indexOf("**", i + 2)
+            if (end > i + 2) {
+                pushStyle(androidx.compose.ui.text.SpanStyle(fontWeight = FontWeight.Bold))
+                append(line.substring(i + 2, end))
+                pop()
+                i = end + 2
+                continue
+            }
+        }
+        if (line[i] == '`') {
+            val end = line.indexOf('`', i + 1)
+            if (end > i + 1) {
+                pushStyle(androidx.compose.ui.text.SpanStyle(fontFamily = TelemetryMonoFontFamily))
+                append(line.substring(i + 1, end))
+                pop()
+                i = end + 1
+                continue
+            }
+        }
+        append(line[i])
+        i++
     }
 }
 

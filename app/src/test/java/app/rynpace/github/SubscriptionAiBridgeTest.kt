@@ -239,7 +239,8 @@ class SubscriptionAiBridgeTest {
     fun connectorBlueprints_includeDomainAndActionFormat() {
         val gptInstructions = SubscriptionAiBridge.buildChatGptCustomGptInstructions("frank.coremetric.io")
         assertTrue(gptInstructions.contains("frank.coremetric.io"))
-        assertTrue(gptInstructions.contains("getSummaryToday"))
+        assertTrue(gptInstructions.contains("getTodaySummary"))
+        assertTrue(gptInstructions.contains("getMuscleRecovery"))
 
         val gemInstructions = SubscriptionAiBridge.buildGeminiGemInstructions()
         assertTrue(gemInstructions.contains("<rynpace_propose type=\"LOG_FOOD\">"))

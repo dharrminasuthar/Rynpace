@@ -1057,8 +1057,67 @@ class LocalMcpRestBridgeServer(
                         JSONObject()
                             .put("name", "log_meal_proposal")
                             .put("description", "Draft a food log proposal for human approval in Rynpace.")
+                            .put(
+                                "arguments",
+                                JSONArray().put(
+                                    JSONObject()
+                                        .put("name", "mealDescription")
+                                        .put("description", "Natural language description of the meal to log.")
+                                        .put("required", false)
+                                )
+                            )
                     )
                 BridgeHttpResponse(200, "OK", jsonRpcSuccess(id, JSONObject().put("prompts", prompts)), headers = sessionHeaders)
+            }
+
+            "prompts/get" -> {
+                val promptName = params.optString("name").trim()
+                val promptArgs = params.optJSONObject("arguments") ?: JSONObject()
+                val promptResult = when (promptName) {
+                    "daily_coaching_checkin" -> {
+                        val messages = JSONArray().put(
+                            JSONObject()
+                                .put("role", "user")
+                                .put(
+                                    "content",
+                                    JSONObject()
+                                        .put("type", "text")
+                                        .put(
+                                            "text",
+                                            "Call get_today_summary and get_muscle_recovery, then give a concise coaching check-in covering calories, remaining protein, hydration, steps, and which muscle groups are ready to train."
+                                        )
+                                )
+                        )
+                        JSONObject()
+                            .put("description", "Review today's calories, protein, hydration, steps, and muscle recovery.")
+                            .put("messages", messages)
+                    }
+                    "log_meal_proposal" -> {
+                        val mealText = promptArgs.optString("mealDescription").trim()
+                            .ifBlank { "the meal I describe next" }
+                        val messages = JSONArray().put(
+                            JSONObject()
+                                .put("role", "user")
+                                .put(
+                                    "content",
+                                    JSONObject()
+                                        .put("type", "text")
+                                        .put(
+                                            "text",
+                                            "Estimate realistic calories and macros for $mealText and call propose_log_food so I can review and approve it in Rynpace."
+                                        )
+                                )
+                        )
+                        JSONObject()
+                            .put("description", "Draft a food log proposal for human approval in Rynpace.")
+                            .put("messages", messages)
+                    }
+                    else -> {
+                        return BridgeHttpResponse(200, "OK", jsonRpcError(id, -32602, "Unknown prompt: $promptName"), headers = sessionHeaders)
+                    }
+                }
+                approvalCoordinator.recordAudit("MCP", "prompts/get ($promptName)", "200 OK")
+                BridgeHttpResponse(200, "OK", jsonRpcSuccess(id, promptResult), headers = sessionHeaders)
             }
 
             "resources/templates/list" -> {
@@ -1092,6 +1151,16 @@ class LocalMcpRestBridgeServer(
                 val normalizedUri = if (uri.startsWith("coremetric://")) {
                     "rynpace://" + uri.removePrefix("coremetric://")
                 } else uri
+                val requiredResourceScope = requiredMcpResourceScopeFor(normalizedUri)
+                if (requiredResourceScope != null && requiredResourceScope !in grantedScopes) {
+                    approvalCoordinator.recordAudit("MCP", "resources/read ($uri)", "403 Insufficient Scope ($requiredResourceScope)")
+                    return BridgeHttpResponse(
+                        403,
+                        "Forbidden",
+                        jsonRpcError(id, -32003, "Token lacks required scope: $requiredResourceScope"),
+                        headers = sessionHeaders + ("WWW-Authenticate" to "Bearer error=\"insufficient_scope\", scope=\"$requiredResourceScope\"")
+                    )
+                }
                 val payload = when {
                     normalizedUri == "rynpace://summary/today" -> buildTodaySummaryJson().toString()
                     normalizedUri == "rynpace://profile/goals" -> buildNutritionJson(CoreMetricDomain.todayDateKey()).optJSONObject("targets")?.toString() ?: "{}"
@@ -1393,7 +1462,7 @@ class LocalMcpRestBridgeServer(
         path == "/api/v1/nutrition" && method == "GET" -> "read:nutrition"
         (path == "/api/v1/workouts" || path == "/api/v1/recovery" || path == "/api/v1/routines") && method == "GET" -> "read:workouts"
         path == "/api/v1/biometrics" && method == "GET" -> "read:biometrics"
-        path.startsWith("/api/v1/proposals") && method == "POST" -> "propose:write"
+        (path.startsWith("/api/v1/logs/") || path.startsWith("/api/v1/proposals")) && method == "POST" -> "propose:write"
         else -> null
     }
 
@@ -1402,7 +1471,20 @@ class LocalMcpRestBridgeServer(
         "get_nutrition_logs" -> "read:nutrition"
         "get_workout_history", "get_muscle_recovery", "get_saved_routines" -> "read:workouts"
         "get_biometrics_and_prs" -> "read:biometrics"
-        "propose_log_food", "propose_log_water", "propose_log_workout", "propose_log_biometric", "propose_create_routine" -> "propose:write"
+        "propose_log_food",
+        "propose_log_water",
+        "propose_log_workout",
+        "propose_log_weight",
+        "propose_save_routine",
+        "propose_log_biometric",
+        "propose_create_routine" -> "propose:write"
+        else -> null
+    }
+
+    private fun requiredMcpResourceScopeFor(normalizedUri: String): String? = when {
+        normalizedUri == "rynpace://summary/today" -> "read:summary"
+        normalizedUri == "rynpace://profile/goals" || normalizedUri.startsWith("rynpace://nutrition/") -> "read:nutrition"
+        normalizedUri == "rynpace://workouts/recent" || normalizedUri == "rynpace://recovery/muscles" -> "read:workouts"
         else -> null
     }
 
@@ -1738,6 +1820,7 @@ class LocalMcpRestBridgeServer(
                     .put("weightKg", JSONObject().put("type", "number"))
                     .put("reps", JSONObject().put("type", "integer"))
                     .put("rpe", JSONObject().put("type", "number"))
+                    .put("setType", JSONObject().put("type", "string"))
             )
             .put("required", JSONArray().put("exerciseName").put("reps"))
 

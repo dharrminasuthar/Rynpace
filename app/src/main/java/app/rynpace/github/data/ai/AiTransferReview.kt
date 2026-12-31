@@ -3,6 +3,8 @@ package app.rynpace.github.data.ai
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 
 /** Immutable, short-lived input to the provider adapter. Never persisted or logged. */
 data class AiTransfer(
@@ -18,13 +20,14 @@ class AiTransferReview {
         internal val decision = CompletableDeferred<Boolean>()
     }
 
+    private val queueMutex = Mutex()
     private val active = MutableStateFlow<Request?>(null)
     val pending = active.asStateFlow()
 
-    suspend fun confirm(data: AiTransfer): Boolean {
+    suspend fun confirm(data: AiTransfer): Boolean = queueMutex.withLock {
         val request = Request(data.copy(messages = data.messages.toList()))
-        if (!active.compareAndSet(null, request)) return false
-        return try {
+        if (!active.compareAndSet(null, request)) return@withLock false
+        return@withLock try {
             request.decision.await()
         } finally {
             active.compareAndSet(request, null)

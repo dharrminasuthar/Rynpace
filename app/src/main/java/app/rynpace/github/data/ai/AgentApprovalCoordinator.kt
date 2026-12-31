@@ -45,6 +45,7 @@ class AgentApprovalCoordinator(
     private val persistenceScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
     private val writesById = ConcurrentHashMap<String, PendingAgentWrite>()
     private val executionMutex = Mutex()
+    private val persistenceMutex = Mutex()
 
     private val _pendingWrites = MutableStateFlow<List<PendingAgentWrite>>(emptyList())
     val pendingWrites: StateFlow<List<PendingAgentWrite>> = _pendingWrites.asStateFlow()
@@ -91,7 +92,7 @@ class AgentApprovalCoordinator(
     /**
      * Flushes the current pending queue synchronously to DataStore.
      */
-    suspend fun flushPendingWritesToStorage() {
+    suspend fun flushPendingWritesToStorage() = persistenceMutex.withLock {
         val now = clockMs()
         val pending = writesById.values
             .filter { it.status == ApprovalStatus.PENDING && now <= it.expiresAtEpochMs }
@@ -347,9 +348,8 @@ class AgentApprovalCoordinator(
         }
         _pendingWrites.value = pending
         if (persistAsync) {
-            val encoded = encodePendingWrites(pending)
             persistenceScope.launch {
-                runCatching { prefsRepo.setPendingAgentWritesJson(encoded) }
+                runCatching { flushPendingWritesToStorage() }
             }
         }
     }
@@ -533,14 +533,16 @@ class AgentApprovalCoordinator(
                         val s = setsArr.getJSONObject(i)
                         val exName = s.optString("exerciseName").trim()
                         if (exName.isNotBlank()) {
+                            val rpeVal = s.optDouble("rpe", Double.NaN).takeIf { it.isFinite() && it in 1.0..10.0 }
                             add(
                                 WorkoutSetEntity(
                                     sessionId = 0L,
                                     exerciseName = exName,
                                     muscleGroup = s.optString("muscleGroup", "Full Body").ifBlank { "Full Body" },
                                     setOrder = i + 1,
-                                    weightKg = s.optDouble("weightKg", 0.0).coerceIn(0.0, 1000.0),
+                                    weightKg = s.optDouble("weightKg", 0.0).coerceFiniteIn(0.0, 1000.0, 0.0),
                                     reps = s.optInt("reps", 10).coerceIn(1, 500),
+                                    rpe = rpeVal,
                                     completed = true,
                                     setType = s.optString("setType", "NORMAL").uppercase()
                                 )
@@ -555,8 +557,8 @@ class AgentApprovalCoordinator(
 
             PendingWriteActionType.LOG_WEIGHT -> {
                 val dateKey = json.optString("dateKey").ifBlank { CoreMetricDomain.todayDateKey() }
-                val weightKg = json.optDouble("weightKg", Double.NaN).takeIf { !it.isNaN() && it in 20.0..400.0 }
-                val bodyFatPct = json.optDouble("bodyFatPct", Double.NaN).takeIf { !it.isNaN() && it in 3.0..70.0 }
+                val weightKg = json.optDouble("weightKg", Double.NaN).takeIf { it.isFinite() && it in 20.0..400.0 }
+                val bodyFatPct = json.optDouble("bodyFatPct", Double.NaN).takeIf { it.isFinite() && it in 3.0..70.0 }
                 val notes = json.optString("notes", "")
                 if (weightKg == null && bodyFatPct == null) {
                     throw IllegalArgumentException("Provide a valid weightKg or bodyFatPct.")
@@ -599,14 +601,14 @@ class AgentApprovalCoordinator(
             PendingWriteActionType.APPLY_WEEKLY_SPLIT -> {
                 val daysArr = json.optJSONArray("days") ?: JSONArray()
                 val scheduleMap = mutableMapOf<String, String>()
+                val savedRoutineKeys = mutableSetOf<String>()
                 var routinesSaved = 0
                 for (i in 0 until daysArr.length()) {
                     val d = daysArr.getJSONObject(i)
-                    val dayOfWeek = d.optString("dayOfWeek").trim()
+                    val dayOfWeek = AiActionProposalParser.normalizeDayOfWeekKey(d.optString("dayOfWeek")) ?: continue
                     val isRest = d.optBoolean("isRestDay", false)
                     val routineName = d.optString("routineName").trim()
-                    if (dayOfWeek.isBlank()) continue
-                    if (isRest || routineName.equals("Rest", ignoreCase = true)) {
+                    if (isRest || routineName.isBlank() || routineName.equals("Rest", ignoreCase = true)) {
                         scheduleMap[dayOfWeek] = "Rest"
                     } else {
                         scheduleMap[dayOfWeek] = routineName
@@ -626,7 +628,8 @@ class AgentApprovalCoordinator(
                                 }
                             }
                         }
-                        if (specs.isNotEmpty()) {
+                        val dedupKey = routineName.lowercase()
+                        if (specs.isNotEmpty() && savedRoutineKeys.add(dedupKey)) {
                             repository.saveRoutine(
                                 name = routineName,
                                 splitTag = d.optString("splitTag", "AI Split"),
@@ -653,17 +656,21 @@ class AgentApprovalCoordinator(
                 mealSlot = slot,
                 name = name,
                 brand = obj.optString("brand", "AI Estimate"),
-                servingGrams = obj.optDouble("servingGrams", 150.0).coerceIn(1.0, 5000.0),
-                calories = obj.optDouble("calories", 0.0).coerceIn(0.0, 6000.0),
-                proteinG = obj.optDouble("proteinG", 0.0).coerceIn(0.0, 500.0),
-                carbsG = obj.optDouble("carbsG", 0.0).coerceIn(0.0, 800.0),
-                fatG = obj.optDouble("fatG", 0.0).coerceIn(0.0, 400.0),
-                fiberG = obj.optDouble("fiberG", 0.0).coerceIn(0.0, 200.0),
-                sugarG = obj.optDouble("sugarG", 0.0).coerceIn(0.0, 400.0),
-                sodiumMg = obj.optDouble("sodiumMg", 0.0).coerceIn(0.0, 15000.0)
+                servingGrams = obj.optDouble("servingGrams", 150.0).coerceFiniteIn(1.0, 5000.0, 150.0),
+                calories = obj.optDouble("calories", 0.0).coerceFiniteIn(0.0, 6000.0, 0.0),
+                proteinG = obj.optDouble("proteinG", 0.0).coerceFiniteIn(0.0, 500.0, 0.0),
+                carbsG = obj.optDouble("carbsG", 0.0).coerceFiniteIn(0.0, 800.0, 0.0),
+                fatG = obj.optDouble("fatG", 0.0).coerceFiniteIn(0.0, 400.0, 0.0),
+                fiberG = obj.optDouble("fiberG", 0.0).coerceFiniteIn(0.0, 200.0, 0.0),
+                sugarG = obj.optDouble("sugarG", 0.0).coerceFiniteIn(0.0, 400.0, 0.0),
+                sodiumMg = obj.optDouble("sodiumMg", 0.0).coerceFiniteIn(0.0, 15000.0, 0.0)
             )
         )
         return name
+    }
+
+    private fun Double.coerceFiniteIn(minVal: Double, maxVal: Double, fallback: Double): Double {
+        return if (this.isFinite()) this.coerceIn(minVal, maxVal) else fallback
     }
 
     companion object {

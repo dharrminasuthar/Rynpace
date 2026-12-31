@@ -1159,11 +1159,11 @@ internal fun YukaProductInspectionView(
         ?: manualFatInput.replace(",", ".").toDoubleOrNull()?.takeIf { it in 0.0..100000.0 }
 
     var askConsent by rememberSaveable(product.barcode) { mutableStateOf(false) }
-    if (askConsent) FuelDialog("Ask your AI provider?", "Send for advice", true, { askConsent = false }, {
-        askConsent = false
-        onAskBarcodeAi()
-    }) {
-        Text("Your configured model will receive product details and nutrition context. Check packaging for allergens.")
+    androidx.compose.runtime.LaunchedEffect(askConsent) {
+        if (askConsent) {
+            askConsent = false
+            onAskBarcodeAi()
+        }
     }
     val scoreColor = if (product.hasSufficientRatingData) {
         yukaScoreColor(product.healthScore)

@@ -315,6 +315,8 @@ class AiVaultRepository(
         val MCP_SERVERS_ENC = stringPreferencesKey("external_mcp_servers_enc")
         val BRIDGE_CONFIG_ENC = stringPreferencesKey("local_bridge_config_enc")
         val PREFERRED_SUBSCRIBED_APP = stringPreferencesKey("preferred_subscribed_ai_app")
+        val CHAT_HISTORY_ENC = stringPreferencesKey("ai_chat_history_enc")
+        val CONTEXT_OPTIONS_JSON = stringPreferencesKey("ai_context_options_json")
     }
 
     private val _storageStatus = MutableStateFlow(
@@ -409,17 +411,82 @@ class AiVaultRepository(
 
     suspend fun getVaultOnce(): AiVaultState = vaultFlow.first()
 
+    suspend fun loadChatHistory(): List<AiChatMessage> {
+        val prefs = context.aiVaultDataStore.data.catch { emit(emptyPreferences()) }.first()
+        val enc = prefs[Keys.CHAT_HISTORY_ENC]?.takeIf { it.isNotBlank() } ?: return emptyList()
+        return cipher.decrypt(enc).fold(
+            onSuccess = { decodeChatHistory(it) },
+            onFailure = { emptyList() }
+        )
+    }
+
+    suspend fun saveChatHistory(messages: List<AiChatMessage>) {
+        val trimmed = messages.takeLast(MAX_PERSISTED_CHAT_MESSAGES)
+        val encrypted = runCatching { encryptOrThrow(encodeChatHistory(trimmed)) }.getOrNull() ?: return
+        context.aiVaultDataStore.edit { prefs ->
+            prefs[Keys.CHAT_HISTORY_ENC] = encrypted
+        }
+    }
+
+    suspend fun clearChatHistory() {
+        context.aiVaultDataStore.edit { prefs ->
+            prefs.remove(Keys.CHAT_HISTORY_ENC)
+        }
+    }
+
+    suspend fun loadContextOptions(): AiContextOptions? {
+        val prefs = context.aiVaultDataStore.data.catch { emit(emptyPreferences()) }.first()
+        val raw = prefs[Keys.CONTEXT_OPTIONS_JSON]?.takeIf { it.isNotBlank() } ?: return null
+        return runCatching {
+            val o = JSONObject(raw)
+            AiContextOptions(
+                includeTodaySummary = o.optBoolean("includeTodaySummary", false),
+                includeRecentWorkouts = o.optBoolean("includeRecentWorkouts", false),
+                includeMuscleRecovery = o.optBoolean("includeMuscleRecovery", false),
+                includeBiometrics = o.optBoolean("includeBiometrics", false),
+                includeExternalMcpTools = o.optBoolean("includeExternalMcpTools", false),
+                includeHistory = o.optBoolean("includeHistory", false),
+                includeDietaryAlerts = o.optBoolean("includeDietaryAlerts", false),
+                includeFavoriteFoods = o.optBoolean("includeFavoriteFoods", false)
+            )
+        }.getOrNull()
+    }
+
+    suspend fun saveContextOptions(options: AiContextOptions) {
+        val encoded = JSONObject()
+            .put("includeTodaySummary", options.includeTodaySummary)
+            .put("includeRecentWorkouts", options.includeRecentWorkouts)
+            .put("includeMuscleRecovery", options.includeMuscleRecovery)
+            .put("includeBiometrics", options.includeBiometrics)
+            .put("includeExternalMcpTools", options.includeExternalMcpTools)
+            .put("includeHistory", options.includeHistory)
+            .put("includeDietaryAlerts", options.includeDietaryAlerts)
+            .put("includeFavoriteFoods", options.includeFavoriteFoods)
+            .toString()
+        context.aiVaultDataStore.edit { prefs ->
+            prefs[Keys.CONTEXT_OPTIONS_JSON] = encoded
+        }
+    }
+
     /**
      * Generates an initial cryptographically random Bearer token on first launch while
      * preserving least-privilege defaults (disabled, LOOPBACK mode, strict host checking) (#169).
      */
     suspend fun ensureBridgeTokenInitialized(): LocalBridgeConfig {
-        val current = getVaultOnce().bridgeConfig
-        val needsToken = current.bearerToken.isBlank()
-        if (!needsToken) return current
-        val next = current.copy(bearerToken = generateBearerToken())
-        saveBridgeConfig(next)
-        return next
+        var resolved = LocalBridgeConfig()
+        context.aiVaultDataStore.edit { prefs ->
+            val current = prefs[Keys.BRIDGE_CONFIG_ENC]?.takeIf { it.isNotBlank() }
+                ?.let { enc -> cipher.decrypt(enc).getOrNull()?.let { decodeBridgeConfig(it) } }
+                ?: LocalBridgeConfig()
+            if (current.bearerToken.isNotBlank()) {
+                resolved = current
+            } else {
+                val next = current.copy(bearerToken = generateBearerToken()).deviceSafe()
+                prefs[Keys.BRIDGE_CONFIG_ENC] = encryptOrThrow(encodeBridgeConfig(next))
+                resolved = next
+            }
+        }
+        return resolved
     }
 
     @Throws(VaultStorageException::class)
@@ -431,11 +498,12 @@ class AiVaultRepository(
             modelId = profile.modelId.trim().ifBlank { profile.providerType.defaultModel },
             apiKey = profile.apiKey.trim()
         )
-        val current = getVaultOnce()
-        val updated = current.profiles.filterNot { it.id == cleanProfile.id } + cleanProfile
-        val encrypted = encryptOrThrow(encodeProfiles(updated))
         context.aiVaultDataStore.edit { prefs ->
-            prefs[Keys.PROFILES_ENC] = encrypted
+            val existing = prefs[Keys.PROFILES_ENC]?.takeIf { it.isNotBlank() }
+                ?.let { enc -> cipher.decrypt(enc).getOrNull()?.let { decodeProfiles(it) } }
+                ?: emptyList()
+            val updated = existing.filterNot { it.id == cleanProfile.id } + cleanProfile
+            prefs[Keys.PROFILES_ENC] = encryptOrThrow(encodeProfiles(updated))
             if (makeActive || prefs[Keys.ACTIVE_PROFILE_ID].isNullOrBlank()) {
                 prefs[Keys.ACTIVE_PROFILE_ID] = cleanProfile.id
             }
@@ -446,11 +514,12 @@ class AiVaultRepository(
 
     @Throws(VaultStorageException::class)
     suspend fun deleteProviderProfile(profileId: String) {
-        val current = getVaultOnce()
-        val updated = current.profiles.filterNot { it.id == profileId }
-        val encrypted = encryptOrThrow(encodeProfiles(updated))
         context.aiVaultDataStore.edit { prefs ->
-            prefs[Keys.PROFILES_ENC] = encrypted
+            val existing = prefs[Keys.PROFILES_ENC]?.takeIf { it.isNotBlank() }
+                ?.let { enc -> cipher.decrypt(enc).getOrNull()?.let { decodeProfiles(it) } }
+                ?: emptyList()
+            val updated = existing.filterNot { it.id == profileId }
+            prefs[Keys.PROFILES_ENC] = encryptOrThrow(encodeProfiles(updated))
             if (prefs[Keys.ACTIVE_PROFILE_ID] == profileId) {
                 val nextId = updated.firstOrNull()?.id
                 if (nextId != null) prefs[Keys.ACTIVE_PROFILE_ID] = nextId else prefs.remove(Keys.ACTIVE_PROFILE_ID)
@@ -473,11 +542,12 @@ class AiVaultRepository(
             endpointUrl = server.endpointUrl.trim().trimEnd('/'),
             authToken = server.authToken.trim()
         )
-        val current = getVaultOnce()
-        val updated = current.externalMcpServers.filterNot { it.id == clean.id } + clean
-        val encrypted = encryptOrThrow(encodeMcpServers(updated))
         context.aiVaultDataStore.edit { prefs ->
-            prefs[Keys.MCP_SERVERS_ENC] = encrypted
+            val existing = prefs[Keys.MCP_SERVERS_ENC]?.takeIf { it.isNotBlank() }
+                ?.let { enc -> cipher.decrypt(enc).getOrNull()?.let { decodeMcpServers(it) } }
+                ?: emptyList()
+            val updated = existing.filterNot { it.id == clean.id } + clean
+            prefs[Keys.MCP_SERVERS_ENC] = encryptOrThrow(encodeMcpServers(updated))
         }
         markStorageHealthy()
         return clean
@@ -485,11 +555,12 @@ class AiVaultRepository(
 
     @Throws(VaultStorageException::class)
     suspend fun deleteExternalMcpServer(serverId: String) {
-        val current = getVaultOnce()
-        val updated = current.externalMcpServers.filterNot { it.id == serverId }
-        val encrypted = encryptOrThrow(encodeMcpServers(updated))
         context.aiVaultDataStore.edit { prefs ->
-            prefs[Keys.MCP_SERVERS_ENC] = encrypted
+            val existing = prefs[Keys.MCP_SERVERS_ENC]?.takeIf { it.isNotBlank() }
+                ?.let { enc -> cipher.decrypt(enc).getOrNull()?.let { decodeMcpServers(it) } }
+                ?: emptyList()
+            val updated = existing.filterNot { it.id == serverId }
+            prefs[Keys.MCP_SERVERS_ENC] = encryptOrThrow(encodeMcpServers(updated))
         }
         markStorageHealthy()
     }
@@ -501,7 +572,8 @@ class AiVaultRepository(
             bearerToken = config.bearerToken.ifBlank { generateBearerToken() },
             usernameHandle = DomainHandleValidator.sanitizeHandle(config.usernameHandle),
             baseDomain = config.normalizedBaseDomain,
-            relayGatewayUrl = config.relayGatewayUrl.trim()
+            relayGatewayUrl = config.relayGatewayUrl.trim(),
+            relayRegistrationSecret = config.relayRegistrationSecret.trim()
         )
         val encrypted = encryptOrThrow(encodeBridgeConfig(normalized.deviceSafe()))
         context.aiVaultDataStore.edit { prefs ->
@@ -513,8 +585,14 @@ class AiVaultRepository(
     @Throws(VaultStorageException::class)
     suspend fun rotateBridgeBearerToken(): String {
         val newToken = generateBearerToken()
-        val current = getVaultOnce().bridgeConfig
-        saveBridgeConfig(current.copy(bearerToken = newToken))
+        context.aiVaultDataStore.edit { prefs ->
+            val current = prefs[Keys.BRIDGE_CONFIG_ENC]?.takeIf { it.isNotBlank() }
+                ?.let { enc -> cipher.decrypt(enc).getOrNull()?.let { decodeBridgeConfig(it) } }
+                ?: LocalBridgeConfig()
+            val next = current.copy(bearerToken = newToken).deviceSafe()
+            prefs[Keys.BRIDGE_CONFIG_ENC] = encryptOrThrow(encodeBridgeConfig(next))
+        }
+        markStorageHealthy()
         return newToken
     }
 
@@ -541,6 +619,7 @@ class AiVaultRepository(
             prefs.remove(Keys.ACTIVE_PROFILE_ID)
             prefs.remove(Keys.MCP_SERVERS_ENC)
             prefs.remove(Keys.BRIDGE_CONFIG_ENC)
+            prefs.remove(Keys.CHAT_HISTORY_ENC)
         }
         markStorageHealthy()
         return Result.success(Unit)
@@ -694,6 +773,62 @@ class AiVaultRepository(
         }.getOrDefault(emptyList())
     }
 
+    private fun encodeChatHistory(messages: List<AiChatMessage>): String {
+        val arr = JSONArray()
+        messages.forEach { m ->
+            val propArr = JSONArray()
+            m.proposalIds.forEach { propArr.put(it) }
+            arr.put(
+                JSONObject()
+                    .put("id", m.id)
+                    .put("role", m.role.name)
+                    .put("content", m.content)
+                    .put("timestampMs", m.timestampMs)
+                    .put("providerLabel", m.providerLabel)
+                    .put("proposalIds", propArr)
+                    .put("toolCallSummary", m.toolCallSummary ?: "")
+            )
+        }
+        return arr.toString()
+    }
+
+    private fun decodeChatHistory(raw: String): List<AiChatMessage> {
+        if (raw.isBlank()) return emptyList()
+        return runCatching {
+            val arr = JSONArray(raw)
+            buildList {
+                for (i in 0 until arr.length()) {
+                    val o = arr.getJSONObject(i)
+                    val role = runCatching { AiMessageRole.valueOf(o.optString("role")) }
+                        .getOrDefault(AiMessageRole.USER)
+                    val propArr = o.optJSONArray("proposalIds")
+                    val propIds = buildList {
+                        if (propArr != null) {
+                            for (j in 0 until propArr.length()) {
+                                val id = propArr.optString(j)
+                                if (id.isNotBlank()) add(id)
+                            }
+                        }
+                    }
+                    val content = o.optString("content")
+                    if (content.isNotBlank()) {
+                        add(
+                            AiChatMessage(
+                                id = o.optString("id").ifBlank { UUID.randomUUID().toString() },
+                                role = role,
+                                content = content,
+                                timestampMs = o.optLong("timestampMs", System.currentTimeMillis()),
+                                providerLabel = o.optString("providerLabel"),
+                                proposalIds = propIds,
+                                toolCallSummary = o.optString("toolCallSummary").takeIf { it.isNotBlank() }
+                            )
+                        )
+                    }
+                }
+            }
+        }.getOrDefault(emptyList())
+    }
+
     private fun encodeBridgeConfig(c: LocalBridgeConfig): String {
         return JSONObject()
             .put("enabled", c.enabled)
@@ -705,6 +840,7 @@ class AiVaultRepository(
             .put("usernameHandle", c.usernameHandle)
             .put("baseDomain", c.baseDomain)
             .put("relayGatewayUrl", c.relayGatewayUrl)
+            .put("relayRegistrationSecret", c.relayRegistrationSecret)
             .put("enforceHostHeader", c.enforceHostHeader)
             .toString()
     }
@@ -714,6 +850,8 @@ class AiVaultRepository(
     }
 
     companion object {
+        private const val MAX_PERSISTED_CHAT_MESSAGES = 40
+
         fun isRobolectricRuntime(): Boolean {
             return runCatching {
                 Build.FINGERPRINT.equals("robolectric", ignoreCase = true)
@@ -762,6 +900,7 @@ class AiVaultRepository(
                     usernameHandle = o.optString("usernameHandle"),
                     baseDomain = o.optString("baseDomain").ifBlank { LocalBridgeConfig.DEFAULT_BASE_DOMAIN },
                     relayGatewayUrl = o.optString("relayGatewayUrl").ifBlank { LocalBridgeConfig.DEFAULT_RELAY_GATEWAY_URL },
+                    relayRegistrationSecret = o.optString("relayRegistrationSecret"),
                     enforceHostHeader = o.optBoolean("enforceHostHeader", true)
                 ).deviceSafe()
             }.getOrDefault(LocalBridgeConfig())

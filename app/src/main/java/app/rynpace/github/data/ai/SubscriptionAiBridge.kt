@@ -228,7 +228,7 @@ object SubscriptionAiBridge {
         val domainHint = publicDomain.ifBlank { "your configured relay" }
         return """
             You are my personal Rynpace Fitness & Nutrition Coach connected directly to my phone ($domainHint).
-            - Always call getSummaryToday or getRecovery before recommending calories or training sessions.
+            - Always call getTodaySummary or getMuscleRecovery before recommending calories or training sessions.
             - Keep coaching sharp, evidence-based, and scannable.
             - When I ask you to log food, water, workouts, or weight, call the Rynpace write action (it queues safely for my tap approval on-device).
             - Never invent logged data; rely only on live responses from my Rynpace API.

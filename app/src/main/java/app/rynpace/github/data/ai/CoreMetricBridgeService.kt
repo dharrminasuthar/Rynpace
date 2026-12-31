@@ -130,7 +130,7 @@ open class CoreMetricBridgeService : Service() {
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
         if (intent?.action == ACTION_STOP) {
-            stopBridgeSession()
+            stopBridgeSession(persistDisabled = true)
             return START_NOT_STICKY
         }
         val isProcessRestart = intent == null
@@ -156,12 +156,26 @@ open class CoreMetricBridgeService : Service() {
     // Android 15+ gives a dataSync service only a few seconds to exit after
     // exhausting its background budget. End this session without deleting settings.
     override fun onTimeout(startId: Int, fgsType: Int) {
-        stopBridgeSession()
+        stopBridgeSession(persistDisabled = false)
     }
 
-    private fun stopBridgeSession() {
-        stopSelf()
+    private fun stopBridgeSession(persistDisabled: Boolean) {
         serviceJob.cancelChildren()
+        if (persistDisabled) {
+            // Persist enabled=false so the UI toggle and restart recovery stay synchronized.
+            CoroutineScope(Dispatchers.IO).launch {
+                try {
+                    val appGraph = CoreMetricAppGraph.getInstance(applicationContext)
+                    val current = appGraph.aiVaultRepository.getVaultOnce().bridgeConfig
+                    if (current.enabled) {
+                        appGraph.aiVaultRepository.saveBridgeConfig(current.copy(enabled = false))
+                    }
+                } catch (_: Throwable) {
+                    // Best-effort persistence during service shutdown.
+                }
+            }
+        }
+        stopSelf()
         try {
             CoreMetricBridgeProcessHost.activeBridgeServerOrNull()?.stop()
         } finally {
@@ -196,7 +210,11 @@ open class CoreMetricBridgeService : Service() {
                     ) == PackageManager.PERMISSION_GRANTED
                 if (canNotify) {
                     val manager = getSystemService(Context.NOTIFICATION_SERVICE) as? NotificationManager
-                    val restoredLabel = bridgeConfig.publicMcpUrl.ifBlank { "http://127.0.0.1:${bridgeConfig.port}/mcp" }
+                    val restoredLabel = if (bridgeConfig.exposureMode == BridgeExposureMode.CLOUD_DOMAIN && bridgeConfig.publicMcpUrl.isNotBlank()) {
+                        bridgeConfig.publicMcpUrl
+                    } else {
+                        "http://127.0.0.1:${bridgeConfig.port}/mcp"
+                    }
                     try {
                         manager?.notify(NOTIFICATION_ID, buildNotification(restoredLabel))
                     } catch (_: SecurityException) {
@@ -255,8 +273,8 @@ open class CoreMetricBridgeService : Service() {
         private const val TAG = "CoreMetricBridgeSvc"
         private const val CHANNEL_ID = "coremetric_ai_bridge_service"
         private const val NOTIFICATION_ID = 6201
-        private const val ACTION_START = "com.example.data.ai.ACTION_BRIDGE_START"
-        private const val ACTION_STOP = "com.example.data.ai.ACTION_BRIDGE_STOP"
+        private const val ACTION_START = "app.rynpace.github.data.ai.ACTION_BRIDGE_START"
+        private const val ACTION_STOP = "app.rynpace.github.data.ai.ACTION_BRIDGE_STOP"
         private const val EXTRA_ENDPOINT_LABEL = "extra_endpoint_label"
 
         fun start(context: Context, endpointLabel: String) {
