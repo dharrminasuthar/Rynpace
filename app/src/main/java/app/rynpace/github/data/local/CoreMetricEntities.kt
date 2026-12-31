@@ -307,13 +307,67 @@ data class ProgressPhotoEntity(
     val createdAtEpochMs: Long = System.currentTimeMillis()
 )
 
+@Entity(
+    tableName = "food_log_nutrients",
+    foreignKeys = [
+        ForeignKey(
+            entity = FoodLogEntity::class,
+            parentColumns = ["id"],
+            childColumns = ["foodLogId"],
+            onDelete = ForeignKey.CASCADE
+        )
+    ]
+)
+data class FoodLogNutrientsEntity(
+    @PrimaryKey val foodLogId: Long,
+    // 14 additional micronutrients beyond the 13 core columns on FoodLogEntity
+    val vitaminEMg: Double = 0.0,
+    val vitaminKMcg: Double = 0.0,
+    val vitaminB1Mg: Double = 0.0,
+    val vitaminB2Mg: Double = 0.0,
+    val vitaminB3Mg: Double = 0.0,
+    val vitaminB5Mg: Double = 0.0,
+    val vitaminB6Mg: Double = 0.0,
+    val vitaminB9Mcg: Double = 0.0,
+    val cholineMg: Double = 0.0,
+    val seleniumMcg: Double = 0.0,
+    val phosphorusMg: Double = 0.0,
+    val copperMg: Double = 0.0,
+    val manganeseMg: Double = 0.0,
+    val omega3G: Double = 0.0,
+    val addedSugarG: Double = 0.0,
+    // 9 Essential Amino Acids + 2 Conditionally Essential (mg)
+    val histidineMg: Double = 0.0,
+    val isoleucineMg: Double = 0.0,
+    val leucineMg: Double = 0.0,
+    val lysineMg: Double = 0.0,
+    val methionineMg: Double = 0.0,
+    val cysteineMg: Double = 0.0,
+    val phenylalanineMg: Double = 0.0,
+    val tyrosineMg: Double = 0.0,
+    val threonineMg: Double = 0.0,
+    val tryptophanMg: Double = 0.0,
+    val valineMg: Double = 0.0,
+    val microSource: String = "UNKNOWN",
+    val aminoConfidence: String = "UNKNOWN",
+    val aminoSourceLabel: String = ""
+)
+
+@Entity(tableName = "cached_food_products")
+data class CachedFoodProductEntity(
+    @PrimaryKey val barcode: String,
+    val payloadJson: String,
+    val cachedAtEpochMs: Long = System.currentTimeMillis()
+)
+
 @Entity(tableName = "daily_habits")
 data class HabitEntity(
     @PrimaryKey(autoGenerate = true) val id: Long = 0L,
     val name: String,
     val category: String = "Recovery", // Supplement, Activity, Recovery, Nutrition
     val targetLabel: String = "Daily",
-    val sortOrder: Int = 0
+    val sortOrder: Int = 0,
+    val nutrientPayloadJson: String? = null
 )
 
 @Entity(

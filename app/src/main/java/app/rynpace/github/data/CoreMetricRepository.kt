@@ -1,6 +1,7 @@
 package app.rynpace.github.data
 
 import app.rynpace.github.data.local.BiometricLogEntity
+import app.rynpace.github.data.local.CachedFoodProductEntity
 import app.rynpace.github.data.local.CardioSessionEntity
 import app.rynpace.github.data.local.CoreMetricDatabase
 import app.rynpace.github.data.local.CustomExerciseEntity
@@ -10,6 +11,7 @@ import app.rynpace.github.data.local.FamilyGroupEntity
 import app.rynpace.github.data.local.FamilyMemberEntity
 import app.rynpace.github.data.local.FavoriteFoodEntity
 import app.rynpace.github.data.local.FoodLogEntity
+import app.rynpace.github.data.local.FoodLogNutrientsEntity
 import app.rynpace.github.data.local.GroceryItemEntity
 import app.rynpace.github.data.local.HabitCompletionEntity
 import app.rynpace.github.data.local.HabitEntity
@@ -26,12 +28,16 @@ import app.rynpace.github.data.local.WorkoutRoutineEntity
 import app.rynpace.github.data.local.WorkoutSessionEntity
 import app.rynpace.github.data.local.WorkoutSessionWithSets
 import app.rynpace.github.data.local.WorkoutSetEntity
+import app.rynpace.github.data.local.isCalorieOnly
 import androidx.room.withTransaction
 import app.rynpace.github.data.network.BarcodeLookupException
 import app.rynpace.github.data.network.BarcodeLookupFailureReason
 import app.rynpace.github.data.network.OpenFoodFactsApi
+import app.rynpace.github.data.network.OpenFoodFactsProduct
 import app.rynpace.github.data.network.ScannedFoodProduct
 import app.rynpace.github.data.network.YukaHealthScorer
+import app.rynpace.github.data.nutrition.FoodNutrientInput
+import app.rynpace.github.data.nutrition.MicronutrientAndAminoEngine
 import app.rynpace.github.data.preferences.UserPreferencesRepository
 import com.squareup.moshi.JsonDataException
 import com.squareup.moshi.JsonEncodingException
@@ -523,8 +529,74 @@ class CoreMetricRepository(
     suspend fun getFoodLogByIdOnce(id: Long): FoodLogEntity? =
         nutritionDao.getFoodLogByIdOnce(id)
 
-    suspend fun addFoodLog(entry: FoodLogEntity): Long =
-        nutritionDao.insertFoodLog(entry)
+    private val offProductAdapter by lazy {
+        OpenFoodFactsApi.createMoshi().adapter(OpenFoodFactsProduct::class.java)
+    }
+
+    private fun buildNutrientsEntity(foodLogId: Long, entry: FoodLogEntity): FoodLogNutrientsEntity {
+        val profile = MicronutrientAndAminoEngine.estimateProfileForFood(
+            FoodNutrientInput(
+                name = entry.name,
+                brand = entry.brand,
+                mealSlot = entry.mealSlot,
+                servingGrams = entry.servingGrams,
+                proteinG = entry.proteinG,
+                isCalorieOnly = entry.isCalorieOnly,
+                fiberG = entry.fiberG,
+                sodiumMg = entry.sodiumMg,
+                vitaminAMcg = entry.vitaminAMcg,
+                vitaminCMg = entry.vitaminCMg,
+                vitaminDMcg = entry.vitaminDMcg,
+                vitaminB12Mcg = entry.vitaminB12Mcg,
+                calciumMg = entry.calciumMg,
+                ironMg = entry.ironMg,
+                potassiumMg = entry.potassiumMg,
+                magnesiumMg = entry.magnesiumMg,
+                zincMg = entry.zincMg,
+                missingFieldsCsv = entry.missingFields
+            )
+        )
+        return FoodLogNutrientsEntity(
+            foodLogId = foodLogId,
+            vitaminEMg = profile.vitaminEMg,
+            vitaminKMcg = profile.vitaminKMcg,
+            vitaminB1Mg = profile.vitaminB1Mg,
+            vitaminB2Mg = profile.vitaminB2Mg,
+            vitaminB3Mg = profile.vitaminB3Mg,
+            vitaminB5Mg = profile.vitaminB5Mg,
+            vitaminB6Mg = profile.vitaminB6Mg,
+            vitaminB9Mcg = profile.vitaminB9Mcg,
+            cholineMg = profile.cholineMg,
+            seleniumMcg = profile.seleniumMcg,
+            phosphorusMg = profile.phosphorusMg,
+            copperMg = profile.copperMg,
+            manganeseMg = profile.manganeseMg,
+            omega3G = profile.omega3G,
+            addedSugarG = profile.addedSugarG,
+            histidineMg = profile.histidineMg,
+            isoleucineMg = profile.isoleucineMg,
+            leucineMg = profile.leucineMg,
+            lysineMg = profile.lysineMg,
+            methionineMg = profile.methionineMg,
+            cysteineMg = profile.cysteineMg,
+            phenylalanineMg = profile.phenylalanineMg,
+            tyrosineMg = profile.tyrosineMg,
+            threonineMg = profile.threonineMg,
+            tryptophanMg = profile.tryptophanMg,
+            valineMg = profile.valineMg,
+            microSource = entry.labelSource ?: profile.confidence.name,
+            aminoConfidence = profile.confidence.name,
+            aminoSourceLabel = profile.sourceLabel
+        )
+    }
+
+    suspend fun addFoodLog(entry: FoodLogEntity): Long = database.withTransaction {
+        val insertedId = nutritionDao.insertFoodLog(entry)
+        if (insertedId > 0L) {
+            nutritionDao.upsertFoodLogNutrients(buildNutrientsEntity(insertedId, entry))
+        }
+        insertedId
+    }
 
     suspend fun deleteFoodLog(id: Long): Int =
         nutritionDao.deleteFoodLogById(id)
@@ -617,6 +689,9 @@ class CoreMetricRepository(
             )
         }
         val insertedIds = nutritionDao.insertFoodLogsReturningIds(copies)
+        insertedIds.zip(copies).forEach { (id, copy) ->
+            if (id > 0L) nutritionDao.upsertFoodLogNutrients(buildNutrientsEntity(id, copy))
+        }
         return@withTransaction CopyFoodBatchResult(
             fromDateKey = fromDateKey,
             toDateKey = toDateKey,
@@ -819,12 +894,26 @@ class CoreMetricRepository(
         var lastNetworkError: Throwable? = null
         var lastMalformedError: Throwable? = null
 
+        val nowMs = System.currentTimeMillis()
+        val cacheTtlMs = 30L * 24L * 60L * 60L * 1000L
+
         for (candidate in candidates) {
             try {
                 val response = openFoodFactsApi.getProductByBarcode(candidate)
                 val product = response.product
                 if (response.status == 1 && product != null) {
                     val mapped = YukaHealthScorer.mapProduct(product, fallbackBarcode = candidate)
+                    runCatching {
+                        val json = offProductAdapter.toJson(product)
+                        nutritionDao.upsertCachedFoodProduct(
+                            CachedFoodProductEntity(
+                                barcode = candidate,
+                                payloadJson = json,
+                                cachedAtEpochMs = nowMs
+                            )
+                        )
+                        nutritionDao.pruneExpiredCachedFoodProducts(nowMs - cacheTtlMs)
+                    }
                     nutritionDao.upsertScanHistory(
                         ScannedProductHistoryEntity(
                             barcode = mapped.barcode,
@@ -840,7 +929,7 @@ class CoreMetricRepository(
                             carbsPer100g = mapped.measuredCarbsPer100g,
                             fatPer100g = mapped.measuredFatPer100g,
                             imageUrl = mapped.imageUrl,
-                            scannedAtEpochMs = System.currentTimeMillis()
+                            scannedAtEpochMs = nowMs
                         )
                     )
                     return Result.success(mapped)
@@ -866,6 +955,18 @@ class CoreMetricRepository(
             } catch (e: Exception) {
                 lastNetworkError = e
                 break
+            }
+        }
+
+        if (lastMalformedError == null && (lastNetworkError != null || (lastHttpError != null && lastHttpError.code() != 404))) {
+            for (candidate in candidates) {
+                val cached = runCatching { nutritionDao.getCachedFoodProduct(candidate) }.getOrNull()
+                if (cached != null && nowMs - cached.cachedAtEpochMs <= cacheTtlMs) {
+                    val decoded = runCatching { offProductAdapter.fromJson(cached.payloadJson) }.getOrNull()
+                    if (decoded != null) {
+                        return Result.success(YukaHealthScorer.mapProduct(decoded, fallbackBarcode = candidate))
+                    }
+                }
             }
         }
 
