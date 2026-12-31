@@ -17,7 +17,7 @@ enum class AiProviderType(
         shortBadge = "Gemini",
         defaultBaseUrl = "https://generativelanguage.googleapis.com/v1beta",
         defaultModel = "gemini-2.5-flash",
-        curatedModels = listOf("gemini-2.5-flash", "gemini-2.5-pro", "gemini-2.0-flash"),
+        curatedModels = listOf("gemini-2.5-flash", "gemini-2.5-pro", "gemini-2.5-flash-lite"),
         requiresApiKey = true,
         defaultVision = true,
         description = "Fast multimodal cloud models via your Gemini API key"
@@ -26,8 +26,8 @@ enum class AiProviderType(
         displayName = "OpenAI (ChatGPT)",
         shortBadge = "OpenAI",
         defaultBaseUrl = "https://api.openai.com/v1",
-        defaultModel = "gpt-4o-mini",
-        curatedModels = listOf("gpt-4o-mini", "gpt-4o", "o3-mini", "gpt-4.1-mini"),
+        defaultModel = "gpt-4.1-mini",
+        curatedModels = listOf("gpt-4.1-mini", "gpt-4.1", "gpt-5-mini", "gpt-5", "o4-mini", "gpt-4o-mini"),
         requiresApiKey = true,
         defaultVision = true,
         description = "ChatGPT models with native vision and structured JSON"
@@ -36,8 +36,8 @@ enum class AiProviderType(
         displayName = "Anthropic (Claude)",
         shortBadge = "Claude",
         defaultBaseUrl = "https://api.anthropic.com/v1",
-        defaultModel = "claude-sonnet-4-20250514",
-        curatedModels = listOf("claude-sonnet-4-20250514", "claude-3-5-haiku-20241022", "claude-3-7-sonnet-20250219"),
+        defaultModel = "claude-sonnet-4-6",
+        curatedModels = listOf("claude-sonnet-4-6", "claude-haiku-4-5", "claude-opus-4-6", "claude-sonnet-4-20250514"),
         requiresApiKey = true,
         defaultVision = true,
         description = "Claude coaching & vision reasoning via Anthropic API key"
@@ -66,8 +66,14 @@ enum class AiProviderType(
         displayName = "Custom OpenAI API",
         shortBadge = "Custom",
         defaultBaseUrl = "https://openrouter.ai/api/v1",
-        defaultModel = "openai/gpt-4o-mini",
-        curatedModels = listOf("openai/gpt-4o-mini", "anthropic/claude-3.5-sonnet", "llama-3.3-70b-versatile", "deepseek-chat"),
+        defaultModel = "openai/gpt-4.1-mini",
+        curatedModels = listOf(
+            "openai/gpt-4.1-mini",
+            "anthropic/claude-sonnet-4.6",
+            "google/gemini-2.5-flash",
+            "deepseek/deepseek-chat-v3-0324",
+            "meta-llama/llama-3.3-70b-instruct"
+        ),
         requiresApiKey = true,
         defaultVision = true,
         description = "OpenRouter, Groq, DeepSeek, Together, vLLM, or custom proxy"
@@ -142,10 +148,11 @@ data class LocalBridgeConfig(
     val usernameHandle: String = "",
     val baseDomain: String = DEFAULT_BASE_DOMAIN,
     val relayGatewayUrl: String = DEFAULT_RELAY_GATEWAY_URL,
+    val relayRegistrationSecret: String = "",
     val enforceHostHeader: Boolean = true
 ) {
     override fun toString(): String =
-        "LocalBridgeConfig(enabled=$enabled, bindLan=$bindLan, port=$port, bearerToken=${if (bearerToken.isBlank()) "" else "[REDACTED]"}, requireApprovalForWrites=$requireApprovalForWrites, exposureMode=$exposureMode, usernameHandle=$usernameHandle, baseDomain=$baseDomain, enforceHostHeader=$enforceHostHeader)"
+        "LocalBridgeConfig(enabled=$enabled, bindLan=$bindLan, port=$port, bearerToken=${if (bearerToken.isBlank()) "" else "[REDACTED]"}, requireApprovalForWrites=$requireApprovalForWrites, exposureMode=$exposureMode, usernameHandle=$usernameHandle, baseDomain=$baseDomain, relayRegistrationSecret=${if (relayRegistrationSecret.isBlank()) "" else "[REDACTED]"}, enforceHostHeader=$enforceHostHeader)"
     val normalizedHandle: String
         get() = DomainHandleValidator.sanitizeHandle(usernameHandle)
 

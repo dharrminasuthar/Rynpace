@@ -391,6 +391,86 @@ final class IosPlatformBridge: NSObject, RynpacePlatformBridge {
         SecItemDelete(query as CFDictionary)
     }
 
+    // MARK: - Native HTTPS / Loopback HTTP POST (BYOK AI Coach)
+
+    func performHttpPost(
+        url: String,
+        headers: [String: String],
+        body: String,
+        onResult: @escaping (HttpPostOutcome) -> Void
+    ) {
+        guard let parsedUrl = URL(string: url),
+              let scheme = parsedUrl.scheme?.lowercased(),
+              let host = parsedUrl.host?.lowercased() else {
+            DispatchQueue.main.async {
+                onResult(HttpPostOutcome(statusCode: 0, responseBody: "", errorMessage: "Invalid endpoint URL."))
+            }
+            return
+        }
+
+        let isLoopback = host == "127.0.0.1" || host == "localhost" || host == "::1"
+        guard scheme == "https" || (scheme == "http" && isLoopback) else {
+            DispatchQueue.main.async {
+                onResult(
+                    HttpPostOutcome(
+                        statusCode: 0,
+                        responseBody: "",
+                        errorMessage: "Use https:// for remote AI providers (http:// is allowed on localhost only)."
+                    )
+                )
+            }
+            return
+        }
+
+        var request = URLRequest(url: parsedUrl)
+        request.httpMethod = "POST"
+        request.timeoutInterval = 45
+        request.setValue("application/json; charset=utf-8", forHTTPHeaderField: "Content-Type")
+        for (key, value) in headers {
+            request.setValue(value, forHTTPHeaderField: key)
+        }
+        request.httpBody = body.data(using: .utf8)
+
+        URLSession.shared.dataTask(with: request) { data, response, error in
+            if let error {
+                DispatchQueue.main.async {
+                    onResult(
+                        HttpPostOutcome(
+                            statusCode: 0,
+                            responseBody: "",
+                            errorMessage: error.localizedDescription
+                        )
+                    )
+                }
+                return
+            }
+            let statusCode = Int32((response as? HTTPURLResponse)?.statusCode ?? 0)
+            let maxBytes = 4 * 1024 * 1024
+            if let data, data.count > maxBytes {
+                DispatchQueue.main.async {
+                    onResult(
+                        HttpPostOutcome(
+                            statusCode: statusCode,
+                            responseBody: "",
+                            errorMessage: "AI response exceeded 4 MiB safety limit."
+                        )
+                    )
+                }
+                return
+            }
+            let responseText = data.flatMap { String(data: $0, encoding: .utf8) } ?? ""
+            DispatchQueue.main.async {
+                onResult(
+                    HttpPostOutcome(
+                        statusCode: statusCode,
+                        responseBody: responseText,
+                        errorMessage: ""
+                    )
+                )
+            }
+        }.resume()
+    }
+
     private static func topViewController() -> UIViewController? {
         let root = UIApplication.shared.connectedScenes
             .compactMap { $0 as? UIWindowScene }

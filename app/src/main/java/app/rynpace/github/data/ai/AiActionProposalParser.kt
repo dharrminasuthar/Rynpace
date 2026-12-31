@@ -528,8 +528,7 @@ object AiActionProposalParser {
             val cleanDays = JSONArray()
             for (i in 0 until minOf(days.length(), 7)) {
                 val d = days.optJSONObject(i) ?: continue
-                val dow = d.optString("dayOfWeek").trim().take(12)
-                if (dow.isBlank()) continue
+                val dow = normalizeDayOfWeekKey(d.optString("dayOfWeek")) ?: continue
                 val isRest = d.optBoolean("isRestDay", false)
                 val routineName = d.optString("routineName", if (isRest) "Rest" else "Workout").trim().take(50)
                 val exArr = JSONArray()
@@ -587,6 +586,24 @@ object AiActionProposalParser {
         }
 
         PendingWriteActionType.EXTERNAL_MCP_TOOL -> null
+    }
+
+    /**
+     * Normalizes full or abbreviated weekday names ("Monday", "MON", "tues", "Thu")
+     * to the canonical 3-letter keys expected by WeeklySplitScheduleCodec ("Mon".."Sun").
+     */
+    fun normalizeDayOfWeekKey(raw: String): String? {
+        val cleaned = raw.trim().lowercase().trimEnd('.')
+        return when {
+            cleaned.startsWith("mon") -> "Mon"
+            cleaned.startsWith("tue") -> "Tue"
+            cleaned.startsWith("wed") -> "Wed"
+            cleaned.startsWith("thu") -> "Thu"
+            cleaned.startsWith("fri") -> "Fri"
+            cleaned.startsWith("sat") -> "Sat"
+            cleaned.startsWith("sun") -> "Sun"
+            else -> null
+        }
     }
 
     private fun Double.coerceFiniteIn(minVal: Double, maxVal: Double, fallback: Double): Double {

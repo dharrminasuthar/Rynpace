@@ -55,6 +55,7 @@ import java.util.UUID
 data class AiHubUiState(
     val messages: List<AiChatMessage> = emptyList(),
     val isSending: Boolean = false,
+    val streamingDraftText: String = "",
     val contextOptions: AiContextOptions = AiContextOptions(),
     val errorMessage: String? = null,
     val failedPendingUserMessage: String? = null,
@@ -131,6 +132,16 @@ class AiCoachViewModel(
                 }
         }
         viewModelScope.launch {
+            val savedHistory = runSuspendCatching { vaultRepository.loadChatHistory() }.getOrDefault(emptyList())
+            val savedContext = runSuspendCatching { vaultRepository.loadContextOptions() }.getOrNull()
+            _uiState.update { current ->
+                current.copy(
+                    messages = if (current.messages.isEmpty()) savedHistory else current.messages,
+                    contextOptions = savedContext ?: current.contextOptions
+                )
+            }
+        }
+        viewModelScope.launch {
             vaultRepository.vaultFlow
                 .map { it.bridgeConfig }
                 .distinctUntilChanged()
@@ -147,7 +158,7 @@ class AiCoachViewModel(
             runSuspendCatching { vaultRepository.resetProtectedVaultSecrets() }
                 .fold(
                     onSuccess = {
-                        _uiState.update { it.copy(errorMessage = null, providerTestStatus = null) }
+                        _uiState.update { it.copy(errorMessage = null, providerTestStatus = null, messages = emptyList()) }
                         onDone("AI Vault credentials reset. You can re-enter your API keys safely.")
                     },
                     onFailure = { err ->
@@ -239,6 +250,8 @@ class AiCoachViewModel(
     // --- External MCP Client Servers ---
     fun saveAndDiscoverMcpServer(server: ExternalMcpServerConfig, onResult: (String) -> Unit = {}) {
         if (_uiState.value.isDiscoveringMcp) return
+        val isExistingServer = server.id.isNotBlank() &&
+            vaultState.value.externalMcpServers.any { it.id == server.id }
         _uiState.update { it.copy(isDiscoveringMcp = true, mcpDiscoveryStatus = null) }
         viewModelScope.launch {
             val result = runCatching {
@@ -248,7 +261,12 @@ class AiCoachViewModel(
             }
             val message = result.getOrElse { err ->
                 if (err is kotlinx.coroutines.CancellationException) throw err
-                "Could not refresh ${server.name}. Saved settings were preserved. Check the URL and access, then retry."
+                val reason = err.localizedMessage?.takeIf { it.isNotBlank() } ?: "Check the URL and access, then retry."
+                if (isExistingServer) {
+                    "Could not refresh ${server.name}: $reason Saved settings were preserved."
+                } else {
+                    "Could not connect to ${server.name}: $reason"
+                }
             }
             _uiState.update { it.copy(isDiscoveringMcp = false, mcpDiscoveryStatus = message) }
             onResult(message)
@@ -307,6 +325,7 @@ class AiCoachViewModel(
         rawBaseDomain: String,
         rawRelayUrl: String,
         enforceHostHeader: Boolean,
+        rawRelaySecret: String = "",
         onResult: (Result<String>) -> Unit = {}
     ) {
         val handle = DomainHandleValidator.validateHandle(rawHandle).getOrElse { err ->
@@ -336,6 +355,7 @@ class AiCoachViewModel(
                         usernameHandle = handle,
                         baseDomain = baseDomain,
                         relayGatewayUrl = relayUrl,
+                        relayRegistrationSecret = rawRelaySecret.trim(),
                         enforceHostHeader = enforceHostHeader,
                         exposureMode = BridgeExposureMode.CLOUD_DOMAIN,
                         bindLan = false
@@ -385,8 +405,13 @@ class AiCoachViewModel(
     }
 
     // --- Human-in-the-Loop Approval Queue ---
-    fun approvePendingWrite(id: String, onMessage: (String) -> Unit = {}) {
+    fun approvePendingWrite(
+        id: String,
+        onMessage: (String) -> Unit = {},
+        prefsForToolFollowUp: UserPreferences? = null
+    ) {
         viewModelScope.launch {
+            val writeSnapshot = approvalCoordinator.getWriteStatus(id)
             val res = approvalCoordinator.approveWrite(id)
             onMessage(
                 res.fold(
@@ -394,6 +419,59 @@ class AiCoachViewModel(
                     onFailure = { "Could not save: ${it.localizedMessage}" }
                 )
             )
+
+            // True multi-turn MCP tool loop: after user approves & runs an external MCP tool,
+            // feed its output back to the active Coach model to synthesize a clear reply.
+            val toolSummary = res.getOrNull()
+            val activeProfile = vaultState.value.activeProfile
+            if (toolSummary != null &&
+                writeSnapshot?.actionType == PendingWriteActionType.EXTERNAL_MCP_TOOL &&
+                prefsForToolFollowUp != null &&
+                activeProfile != null &&
+                !_uiState.value.isSending
+            ) {
+                val toolName = runCatching { JSONObject(writeSnapshot.payloadJson).optString("toolName", writeSnapshot.title) }
+                    .getOrDefault(writeSnapshot.title)
+                val historyNow = _uiState.value.messages
+                _uiState.update { it.copy(isSending = true, streamingDraftText = "", errorMessage = null) }
+                val followUp = orchestrator.sendToolFollowUpTurn(
+                    profile = activeProfile,
+                    history = historyNow,
+                    toolName = toolName,
+                    toolResultSummary = toolSummary,
+                    prefs = prefsForToolFollowUp,
+                    contextOptions = _uiState.value.contextOptions,
+                    externalServers = vaultState.value.externalMcpServers,
+                    onStreamDelta = { preview ->
+                        _uiState.update { it.copy(streamingDraftText = preview) }
+                    }
+                )
+                followUp.fold(
+                    onSuccess = { out ->
+                        val replyMsg = AiChatMessage(
+                            id = UUID.randomUUID().toString().take(8),
+                            role = AiMessageRole.ASSISTANT,
+                            content = out.assistantText,
+                            providerLabel = "${out.providerLabel} • ${out.latencyMs}ms",
+                            proposalIds = out.createdProposalIds,
+                            toolCallSummary = out.toolCallSummary ?: "Follow-up from $toolName"
+                        )
+                        val updated = _uiState.value.messages + replyMsg
+                        _uiState.update {
+                            it.copy(
+                                messages = updated,
+                                isSending = false,
+                                streamingDraftText = "",
+                                errorMessage = out.parseWarning
+                            )
+                        }
+                        runSuspendCatching { vaultRepository.saveChatHistory(updated) }
+                    },
+                    onFailure = {
+                        _uiState.update { it.copy(isSending = false, streamingDraftText = "") }
+                    }
+                )
+            }
         }
     }
 
@@ -405,11 +483,19 @@ class AiCoachViewModel(
     // --- AI Coach Chat ---
     fun updateContextOptions(transform: (AiContextOptions) -> AiContextOptions) {
         providerClient.transferReview?.cancel()
+        var persisted: AiContextOptions? = null
         _uiState.update { state ->
             val next = transform(state.contextOptions)
             // History can echo previously shared categories. Require a new opt-in after a scope change.
             val historyOnly = next.copy(includeHistory = state.contextOptions.includeHistory) == state.contextOptions
-            state.copy(contextOptions = if (historyOnly) next else next.copy(includeHistory = false))
+            val resolved = if (historyOnly) next else next.copy(includeHistory = false)
+            persisted = resolved
+            state.copy(contextOptions = resolved)
+        }
+        persisted?.let { toSave ->
+            viewModelScope.launch {
+                runSuspendCatching { vaultRepository.saveContextOptions(toSave) }
+            }
         }
     }
 
@@ -418,10 +504,14 @@ class AiCoachViewModel(
         _uiState.update {
             it.copy(
                 messages = emptyList(),
+                streamingDraftText = "",
                 errorMessage = null,
                 failedPendingUserMessage = null,
                 lastSubscriptionHandoffStatus = null
             )
+        }
+        viewModelScope.launch {
+            runSuspendCatching { vaultRepository.clearChatHistory() }
         }
     }
 
@@ -465,13 +555,15 @@ class AiCoachViewModel(
                 },
                 providerLabel = "Prepared for ${app.displayName}"
             )
+            val updated = _uiState.value.messages + previewMsg
             _uiState.update {
                 it.copy(
-                    messages = it.messages + previewMsg,
+                    messages = updated,
                     errorMessage = null,
                     lastSubscriptionHandoffStatus = "Prompt prepared for ${app.displayName} with your live Rynpace snapshot."
                 )
             }
+            runSuspendCatching { vaultRepository.saveChatHistory(updated) }
             approvalCoordinator.recordAudit(
                 protocol = "SUBSCRIPTION",
                 action = "Handoff to ${app.displayName}",
@@ -537,13 +629,17 @@ class AiCoachViewModel(
                 "Saved ${sourceApp.displayName} coaching reply to timeline (no log blocks detected)."
         }
 
+        val updated = _uiState.value.messages + assistantMsg
         _uiState.update {
             it.copy(
-                messages = it.messages + assistantMsg,
+                messages = updated,
                 pendingSharedReplyDraft = null,
                 errorMessage = null,
                 lastSubscriptionHandoffStatus = statusSummary
             )
+        }
+        viewModelScope.launch {
+            runSuspendCatching { vaultRepository.saveChatHistory(updated) }
         }
         approvalCoordinator.recordAudit(
             protocol = "SUBSCRIPTION",
@@ -597,19 +693,24 @@ class AiCoachViewModel(
             it.copy(
                 messages = nextMessages,
                 isSending = true,
+                streamingDraftText = "",
                 errorMessage = null,
                 failedPendingUserMessage = null
             )
         }
 
         viewModelScope.launch {
+            runSuspendCatching { vaultRepository.saveChatHistory(nextMessages) }
             val result = orchestrator.sendCoachTurn(
                 profile = profile,
                 history = historyBefore,
                 userMessage = clean,
                 prefs = prefs,
                 contextOptions = _uiState.value.contextOptions,
-                externalServers = vaultState.value.externalMcpServers
+                externalServers = vaultState.value.externalMcpServers,
+                onStreamDelta = { preview ->
+                    _uiState.update { it.copy(streamingDraftText = preview) }
+                }
             )
             result.fold(
                 onSuccess = { out ->
@@ -621,19 +722,23 @@ class AiCoachViewModel(
                         proposalIds = out.createdProposalIds,
                         toolCallSummary = out.toolCallSummary
                     )
+                    val updated = _uiState.value.messages + replyMsg
                     _uiState.update {
                         it.copy(
-                            messages = it.messages + replyMsg,
+                            messages = updated,
                             isSending = false,
-                            errorMessage = null,
+                            streamingDraftText = "",
+                            errorMessage = out.parseWarning,
                             failedPendingUserMessage = null
                         )
                     }
+                    runSuspendCatching { vaultRepository.saveChatHistory(updated) }
                 },
                 onFailure = { err ->
                     _uiState.update {
                         it.copy(
                             isSending = false,
+                            streamingDraftText = "",
                             errorMessage = err.localizedMessage ?: "AI request failed.",
                             failedPendingUserMessage = clean
                         )
@@ -663,7 +768,7 @@ class AiCoachViewModel(
 
     fun estimateFoodFromPhoto(imageUri: Uri, hint: String, slot: MealSlot) {
         val profile = vaultState.value.activeProfile ?: run {
-            _uiState.update { it.copy(foodParseError = "Add a vision-capable AI model (Gemini, GPT-4o, Claude, or LLaVA) first.") }
+            _uiState.update { it.copy(foodParseError = "Add a vision-capable AI model (Gemini, GPT-4.1, Claude, or LLaVA) first.") }
             return
         }
         viewModelScope.launch {
@@ -822,14 +927,35 @@ class AiCoachViewModel(
         }
     }
 
-    fun runWeeklyDeepReview(prefs: UserPreferences) {
+    fun runWeeklyDeepReview(
+        prefs: UserPreferences,
+        contextOverride: AiContextOptions? = null
+    ) {
         val profile = vaultState.value.activeProfile ?: run {
             _uiState.update { it.copy(weeklyAiError = "Add an AI model in AI & Agent Studio first.") }
             return
         }
+        val currentOpts = _uiState.value.contextOptions
+        val effectiveOpts = contextOverride ?: if (
+            !currentOpts.includeTodaySummary &&
+            !currentOpts.includeRecentWorkouts &&
+            !currentOpts.includeMuscleRecovery &&
+            !currentOpts.includeBiometrics
+        ) {
+            // Smart default for Weekly Deep Review so the user actually gets a review of their week,
+            // while still presenting the full payload in the AiTransferReview consent dialog before sending.
+            currentOpts.copy(
+                includeTodaySummary = true,
+                includeRecentWorkouts = true,
+                includeMuscleRecovery = true,
+                includeBiometrics = true
+            )
+        } else {
+            currentOpts
+        }
         viewModelScope.launch {
             _uiState.update { it.copy(isAnalyzingWeekly = true, weeklyAiError = null) }
-            val res = orchestrator.generateWeeklyDeepReview(profile, prefs, _uiState.value.contextOptions)
+            val res = orchestrator.generateWeeklyDeepReview(profile, prefs, effectiveOpts)
             _uiState.update {
                 res.fold(
                     onSuccess = { out -> it.copy(isAnalyzingWeekly = false, weeklyAiReviewText = out.text) },
@@ -844,7 +970,8 @@ class AiCoachViewModel(
         product: ScannedFoodProduct,
         prefs: UserPreferences,
         remainingCalories: Int?,
-        remainingProteinG: Int?
+        remainingProteinG: Int?,
+        contextOverride: AiContextOptions? = null
     ) {
         val profile = vaultState.value.activeProfile ?: run {
             _uiState.update {
@@ -855,6 +982,13 @@ class AiCoachViewModel(
             }
             return
         }
+        val currentOpts = _uiState.value.contextOptions
+        val effectiveOpts = contextOverride ?: if (!currentOpts.includeTodaySummary && !currentOpts.includeDietaryAlerts) {
+            // Include remaining budget + dietary alerts for barcode analysis (still reviewed in AiTransferReview).
+            currentOpts.copy(includeTodaySummary = true, includeDietaryAlerts = true)
+        } else {
+            currentOpts
+        }
         viewModelScope.launch {
             _uiState.update {
                 it.copy(
@@ -864,7 +998,7 @@ class AiCoachViewModel(
                     barcodeAiError = null
                 )
             }
-            val res = orchestrator.analyzeBarcodeProduct(profile, product, prefs, remainingCalories, remainingProteinG, _uiState.value.contextOptions)
+            val res = orchestrator.analyzeBarcodeProduct(profile, product, prefs, remainingCalories, remainingProteinG, effectiveOpts)
             _uiState.update {
                 res.fold(
                     onSuccess = { out -> it.copy(isAnalyzingBarcode = false, barcodeAiAdvice = out.text) },
@@ -881,14 +1015,29 @@ class AiCoachViewModel(
     }
 
     // --- Feature 6: One-Tap AI Tomorrow Meal Plan Builder ---
-    fun generateTomorrowMealPlan(prefs: UserPreferences, styleTag: String, customNote: String = "") {
+    fun generateTomorrowMealPlan(
+        prefs: UserPreferences,
+        styleTag: String,
+        customNote: String = "",
+        contextOverride: AiContextOptions? = null
+    ) {
         val profile = vaultState.value.activeProfile ?: run {
             _uiState.update { it.copy(mealPlanError = "Add an AI model in AI & Agent Studio first.") }
             return
         }
+        val currentOpts = _uiState.value.contextOptions
+        val effectiveOpts = contextOverride ?: if (!currentOpts.includeTodaySummary && !currentOpts.includeDietaryAlerts) {
+            currentOpts.copy(
+                includeTodaySummary = true,
+                includeDietaryAlerts = true,
+                includeFavoriteFoods = true
+            )
+        } else {
+            currentOpts
+        }
         viewModelScope.launch {
             _uiState.update { it.copy(isGeneratingMealPlan = true, mealPlanError = null, generatedMealPlan = null) }
-            val res = orchestrator.generateTomorrowMealPlan(profile, prefs, styleTag, customNote, _uiState.value.contextOptions)
+            val res = orchestrator.generateTomorrowMealPlan(profile, prefs, styleTag, customNote, effectiveOpts)
             _uiState.update {
                 res.fold(
                     onSuccess = { plan -> it.copy(isGeneratingMealPlan = false, generatedMealPlan = plan) },

@@ -209,12 +209,15 @@ class CoreMetricCloudTunnelClient(
             )
         }
 
-        val request = Request.Builder()
+        val requestBuilder = Request.Builder()
             .url(wsUrl)
             .header("X-CoreMetric-Subdomain", handle)
             .header("X-CoreMetric-Domain", fullDomain)
             .header("X-CoreMetric-Storage", "on-device-only")
-            .build()
+        if (config.relayRegistrationSecret.isNotBlank()) {
+            requestBuilder.header("X-Relay-Device-Secret", config.relayRegistrationSecret.trim())
+        }
+        val request = requestBuilder.build()
 
         val listener = object : WebSocketListener() {
             override fun onOpen(webSocket: WebSocket, response: Response) {

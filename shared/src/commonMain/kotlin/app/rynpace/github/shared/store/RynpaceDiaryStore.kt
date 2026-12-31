@@ -66,6 +66,12 @@ data class RynpaceDiaryState(
     val vaultLockEnabled: Boolean = false,
     val healthSyncEnabled: Boolean = false,
     val healthSourceLabel: String = "Local device",
+    val aiProviderName: String = "GEMINI",
+    val aiBaseUrl: String = "",
+    val aiModelId: String = "",
+    val aiShareToday: Boolean = true,
+    val aiShareWorkouts: Boolean = true,
+    val aiShareBiometrics: Boolean = false,
     val foods: List<SharedFoodLog> = emptyList(),
     val workoutSets: List<SharedWorkoutSet> = emptyList(),
     val weightHistory: List<SharedWeightLog> = emptyList(),
@@ -329,6 +335,26 @@ class RynpaceDiaryStore(
             s.copy(nextId = s.nextId + 1, foods = listOf(entry) + s.foods)
         }
         return true
+    }
+
+    fun updateAiConfig(
+        providerName: String? = null,
+        baseUrl: String? = null,
+        modelId: String? = null,
+        shareToday: Boolean? = null,
+        shareWorkouts: Boolean? = null,
+        shareBiometrics: Boolean? = null,
+    ) {
+        mutate { s ->
+            s.copy(
+                aiProviderName = providerName?.trim()?.ifBlank { s.aiProviderName } ?: s.aiProviderName,
+                aiBaseUrl = baseUrl?.trim() ?: s.aiBaseUrl,
+                aiModelId = modelId?.trim() ?: s.aiModelId,
+                aiShareToday = shareToday ?: s.aiShareToday,
+                aiShareWorkouts = shareWorkouts ?: s.aiShareWorkouts,
+                aiShareBiometrics = shareBiometrics ?: s.aiShareBiometrics,
+            )
+        }
     }
 
     fun clearTodayLogs() {

@@ -399,7 +399,13 @@ private fun ProviderProfileEditorDialog(
         supportsVision = supportsVision
     )
 
-    val modelSuggestions = (uiState.fetchedModels + initial.providerType.curatedModels).distinct().take(12)
+    var modelSearchQuery by remember(initial) { mutableStateOf("") }
+    val allModelSuggestions = (uiState.fetchedModels + initial.providerType.curatedModels).distinct()
+    val filteredModels = remember(allModelSuggestions, modelSearchQuery) {
+        val q = modelSearchQuery.trim()
+        if (q.isBlank()) allModelSuggestions
+        else allModelSuggestions.filter { it.contains(q, ignoreCase = true) }
+    }
 
     AlertDialog(
         onDismissRequest = onDismiss,
@@ -503,8 +509,18 @@ private fun ProviderProfileEditorDialog(
                     }
                 }
 
+                if (allModelSuggestions.size > 6) {
+                    OutlinedTextField(
+                        value = modelSearchQuery,
+                        onValueChange = { modelSearchQuery = it },
+                        label = { Text("Filter ${allModelSuggestions.size} models") },
+                        singleLine = true,
+                        modifier = Modifier.fillMaxWidth().testTag("provider_model_search_input")
+                    )
+                }
+
                 LazyRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                    items(modelSuggestions) { suggestion ->
+                    items(filteredModels.take(40)) { suggestion ->
                         FilterChip(
                             selected = modelId == suggestion,
                             onClick = { modelId = suggestion },
@@ -523,7 +539,7 @@ private fun ProviderProfileEditorDialog(
                     Column(modifier = Modifier.weight(1f)) {
                         Text("Supports Vision (Meal Photos)", style = MaterialTheme.typography.bodyMedium)
                         Text(
-                            text = "Enable for Gemini, GPT-4o, Claude, LLaVA, or Llama-Vision",
+                            text = "Enable for Gemini, GPT-4.1/5, Claude, LLaVA, or Llama-Vision",
                             style = MaterialTheme.typography.labelSmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
@@ -578,9 +594,12 @@ private fun ProviderProfileEditorDialog(
                         initial.providerType == AiProviderType.LM_STUDIO ||
                         initial.providerType == AiProviderType.OPENAI_COMPATIBLE
                     val urlCheck = AiUrlValidator.validateEndpoint(draftProfile.baseUrl, allowLocal)
+                    val parsedHost = urlCheck.getOrNull()?.let { runCatching { java.net.URI(it).host.orEmpty() }.getOrDefault("") }.orEmpty()
+                    val needsKey = initial.providerType.requiresApiKey &&
+                        !(initial.providerType == AiProviderType.OPENAI_COMPATIBLE && AiUrlValidator.isLoopbackOrPrivateLan(parsedHost))
                     if (urlCheck.isFailure) {
                         validationError = urlCheck.exceptionOrNull()?.localizedMessage
-                    } else if (initial.providerType.requiresApiKey && draftProfile.apiKey.isBlank()) {
+                    } else if (needsKey && draftProfile.apiKey.isBlank()) {
                         validationError = "Please enter your ${initial.providerType.shortBadge} API key."
                     } else if (draftProfile.modelId.isBlank()) {
                         validationError = "Enter or select a model name."

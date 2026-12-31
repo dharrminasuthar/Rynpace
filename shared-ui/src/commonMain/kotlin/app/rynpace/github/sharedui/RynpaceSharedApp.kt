@@ -40,6 +40,7 @@ import androidx.compose.ui.unit.sp
 import app.rynpace.github.shared.platform.DefaultOfflinePlatformBridge
 import app.rynpace.github.shared.platform.RynpacePlatformBridge
 import app.rynpace.github.shared.store.RynpaceDiaryStore
+import app.rynpace.github.sharedui.screens.AiCoachSharedScreen
 import app.rynpace.github.sharedui.screens.FuelTab
 import app.rynpace.github.sharedui.screens.SettingsTab
 import app.rynpace.github.sharedui.screens.StatsTab
@@ -66,6 +67,7 @@ fun RynpaceSharedApp(
 ) {
     val state by store.state.collectAsState()
     var activeTab by rememberSaveable { mutableStateOf(SharedTab.TODAY) }
+    var showAiCoach by rememberSaveable { mutableStateOf(false) }
     var vaultUnlocked by rememberSaveable { mutableStateOf(!state.vaultLockEnabled) }
     var vaultStatus by remember { mutableStateOf<String?>(null) }
 
@@ -139,9 +141,52 @@ fun RynpaceSharedApp(
             return@RynpaceSharedTheme
         }
 
+        if (showAiCoach) {
+            AiCoachSharedScreen(
+                state = state,
+                store = store,
+                bridge = bridge,
+                onClose = { showAiCoach = false },
+            )
+            return@RynpaceSharedTheme
+        }
+
         Scaffold(
             modifier = Modifier.fillMaxSize().background(c.canvas).statusBarsPadding(),
             containerColor = c.canvas,
+            topBar = {
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 16.dp, vertical = 8.dp),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Text(
+                        text = "RYNPACE",
+                        color = c.inkPrimary,
+                        fontSize = 13.sp,
+                        fontWeight = FontWeight.ExtraBold,
+                        letterSpacing = 1.6.sp,
+                    )
+                    Surface(
+                        shape = RoundedCornerShape(99.dp),
+                        color = c.plasma.copy(alpha = 0.14f),
+                        border = BorderStroke(1.dp, c.plasma.copy(alpha = 0.45f)),
+                        modifier = Modifier
+                            .clip(RoundedCornerShape(99.dp))
+                            .clickable { showAiCoach = true },
+                    ) {
+                        Text(
+                            text = "AI Coach",
+                            color = c.plasma,
+                            fontSize = 12.sp,
+                            fontWeight = FontWeight.Bold,
+                            modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp),
+                        )
+                    }
+                }
+            },
             bottomBar = {
                 Surface(
                     color = c.surface,

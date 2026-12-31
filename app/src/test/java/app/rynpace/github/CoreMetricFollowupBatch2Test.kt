@@ -288,7 +288,7 @@ class CoreMetricFollowupBatch2Test {
                     diagnosticReport = null,
                     onUpdateBridge = { transform -> bridgeConfig = transform(bridgeConfig) },
                     onSelectExposureMode = { mode -> bridgeConfig = bridgeConfig.copy(exposureMode = mode) },
-                    onSaveDomainSettings = { _, _, _, _, _ -> },
+                    onSaveDomainSettings = { _, _, _, _, _, _ -> },
                     onReconnectTunnel = {},
                     onRunSelfTest = {},
                     onRotateToken = {},

@@ -154,7 +154,7 @@ fun CoreMetricScreenHeader(
                         modifier = Modifier.size(20.dp))
                 }
             }
-            if (aiController.activeModelLabel != null || aiController.isBridgeRunning || aiController.pendingApprovalCount > 0) {
+            run {
                 val aiStateDesc = when {
                     aiController.pendingApprovalCount > 0 -> "${aiController.pendingApprovalCount} pending approvals"
                     aiController.isBridgeRunning -> "Bridge active"

@@ -618,7 +618,7 @@ class CoreMetricP2Batch2ComposeTest {
                         mcpDiscoveryStatus = null,
                         onUpdateBridge = {},
                         onSelectExposureMode = {},
-                        onSaveDomainSettings = { _, _, _, _, _ -> },
+                        onSaveDomainSettings = { _, _, _, _, _, _ -> },
                         onReconnectTunnel = {},
                         onRunSelfTest = {},
                         onRotateToken = {},

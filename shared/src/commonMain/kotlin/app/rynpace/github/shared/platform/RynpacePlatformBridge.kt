@@ -47,6 +47,12 @@ data class VaultAuthOutcome(
     val message: String,
 )
 
+data class HttpPostOutcome(
+    val statusCode: Int,
+    val responseBody: String,
+    val errorMessage: String,
+)
+
 /**
  * Cross-platform native bridge implemented by Apple SDKs on iOS (HealthKit, AVFoundation,
  * LocalAuthentication, Keychain, URLSession) and Android/JVM adapters.
@@ -67,6 +73,13 @@ interface RynpacePlatformBridge {
     fun readVaultSecret(key: String): String
 
     fun deleteVaultSecret(key: String)
+
+    fun performHttpPost(
+        url: String,
+        headers: Map<String, String>,
+        body: String,
+        onResult: (HttpPostOutcome) -> Unit,
+    )
 }
 
 /**
@@ -324,5 +337,20 @@ class DefaultOfflinePlatformBridge(
 
     override fun deleteVaultSecret(key: String) {
         memorySecrets.remove(key)
+    }
+
+    override fun performHttpPost(
+        url: String,
+        headers: Map<String, String>,
+        body: String,
+        onResult: (HttpPostOutcome) -> Unit,
+    ) {
+        onResult(
+            HttpPostOutcome(
+                statusCode = 0,
+                responseBody = "",
+                errorMessage = "Network bridge unavailable in offline runtime.",
+            ),
+        )
     }
 }

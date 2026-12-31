@@ -172,4 +172,60 @@ class RynpaceSharedEnginesTest {
         assertTrue(front.depth > back.depth)
         assertTrue(front.scale > back.scale)
     }
+
+    @Test
+    fun sharedAiCoachBuildsRequestsFiltersGeminiThoughtsAndAppliesApprovedProposals() {
+        val storage = InMemoryFileStorage()
+        val store = RynpaceDiaryStore(storage)
+        store.updateAiConfig(
+            providerName = "GEMINI",
+            modelId = "gemini-2.5-flash",
+            shareToday = true,
+            shareWorkouts = true,
+            shareBiometrics = false,
+        )
+        store.logCustomFood("Chicken Rice Bowl", "Lunch", 620, 48.0, 62.0, 14.0)
+
+        val snapshot = app.rynpace.github.shared.ai.SharedAiCoachEngine.buildDiarySnapshot(
+            state = store.state.value,
+            shareToday = true,
+            shareWorkouts = true,
+            shareBiometrics = false,
+        )
+        assertTrue(snapshot.contains("Chicken Rice Bowl"))
+        assertFalse(snapshot.contains("Latest Weight:"))
+
+        // Gemini thinking-part filtering
+        val geminiJson = """
+            {"candidates":[{"content":{"parts":[
+              {"text":"internal chain of thought","thought":true},
+              {"text":"Drink more water! <rynpace_propose type=\"LOG_WATER\">{\"amountMl\":500}</rynpace_propose>"}
+            ]}}]}
+        """.trimIndent()
+        val parsed = app.rynpace.github.shared.ai.SharedAiCoachEngine.parseProviderResponse(
+            provider = app.rynpace.github.shared.ai.SharedAiProvider.GEMINI,
+            statusCode = 200,
+            responseBody = geminiJson,
+        ).getOrThrow()
+        assertFalse(parsed.contains("internal chain of thought"))
+        assertTrue(parsed.contains("Drink more water!"))
+
+        // Proposal parsing & human-approved diary mutation
+        val (cleaned, proposals) = app.rynpace.github.shared.ai.SharedAiCoachEngine.parseProposals(parsed, "t1")
+        assertEquals("Drink more water!", cleaned)
+        assertEquals(1, proposals.size)
+        val outcome = app.rynpace.github.shared.ai.SharedAiCoachEngine.applyProposal(proposals.first(), store)
+        assertTrue(outcome.contains("500 mL"))
+        assertEquals(500, store.state.value.waterMl)
+
+        // OpenAI null content must not become literal "null"
+        val openAiNull = """{"choices":[{"message":{"role":"assistant","content":null}}]}"""
+        assertTrue(
+            app.rynpace.github.shared.ai.SharedAiCoachEngine.parseProviderResponse(
+                provider = app.rynpace.github.shared.ai.SharedAiProvider.OPENAI,
+                statusCode = 200,
+                responseBody = openAiNull,
+            ).isFailure
+        )
+    }
 }

@@ -39,7 +39,7 @@ class ExternalMcpClient(
             allowLocalCleartext = allowLocalCleartext
         ).getOrThrow()
         val session = Session(url, server.authToken)
-        val versions = listOf("2025-11-25", "2025-06-18", "2025-03-26")
+        val versions = listOf("2025-11-25", "2025-06-18", "2025-03-26", "2024-11-05")
         val init = rpc(session, "initialize", JSONObject()
             .put("protocolVersion", versions.first())
             .put("capabilities", JSONObject())
@@ -111,15 +111,21 @@ class ExternalMcpClient(
             throw IOException(UNCONFIRMED, e)
         }
         val content = result.optJSONArray("content")
-        if (result.optBoolean("isError")) throw RpcError("The MCP tool reported an error.")
-        check(!result.has("isError") || result.opt("isError") is Boolean) { UNCONFIRMED }
-        check(content != null || result.optJSONObject("structuredContent") != null) { UNCONFIRMED }
         val text = buildList {
             for (i in 0 until (content?.length() ?: 0)) {
-                val part = content!!.getJSONObject(i)
-                if (part.optString("type") == "text") add(part.getString("text"))
+                val part = content!!.optJSONObject(i)
+                if (part?.optString("type") == "text" && !part.isNull("text")) {
+                    add(part.optString("text", ""))
+                }
             }
         }
+        if (result.optBoolean("isError")) {
+            val detail = text.joinToString("\n").trim().take(240)
+            val msg = if (detail.isNotBlank()) "The MCP tool reported an error: $detail" else "The MCP tool reported an error."
+            throw RpcError(msg)
+        }
+        check(!result.has("isError") || result.opt("isError") is Boolean) { UNCONFIRMED }
+        check(content != null || result.optJSONObject("structuredContent") != null) { UNCONFIRMED }
         text.joinToString("\n").ifBlank { result.toString() }
     }
 
@@ -173,7 +179,12 @@ class ExternalMcpClient(
                             check(envelope.optString("jsonrpc") == "2.0" && envelope.opt("id") == id) {
                                 "MCP response does not match the request."
                             }
-                            if (envelope.has("error")) throw RpcError("MCP rejected the request.")
+                            if (envelope.has("error")) {
+                                val errObj = envelope.optJSONObject("error")
+                                val errMsg = errObj?.optString("message")?.trim()?.take(240).orEmpty()
+                                val detail = if (errMsg.isNotBlank()) "MCP rejected the request: $errMsg" else "MCP rejected the request."
+                                throw RpcError(detail)
+                            }
                             if (method == "initialize") session.id = it.header("Mcp-Session-Id")
                             envelope.getJSONObject("result")
                         }
@@ -196,7 +207,13 @@ class ExternalMcpClient(
         var remaining = MAX_RESPONSE
         val event = StringBuilder()
         while (remaining > 0 && !source.exhausted()) {
-            val line = source.readUtf8LineStrict(remaining)
+            val newlineIdx = source.indexOf('\n'.code.toByte(), 0L, remaining)
+            val line = if (newlineIdx >= 0L) {
+                source.readUtf8LineStrict(remaining)
+            } else {
+                check(!source.request(remaining + 1)) { "MCP response too large." }
+                source.readUtf8().trimEnd('\r')
+            }
             remaining -= line.toByteArray().size + 1L
             if (line.startsWith("data:")) event.appendLine(line.substringAfter(':').trimStart())
             if (line.isEmpty() && event.isNotEmpty()) {
@@ -204,6 +221,12 @@ class ExternalMcpClient(
                 if (item.opt("id") == id) return item
                 event.clear()
             }
+            if (newlineIdx < 0L) break
+        }
+        // Flush any final SSE event if stream closed at EOF without a trailing blank line.
+        if (event.isNotEmpty()) {
+            val item = runCatching { JSONObject(event.toString()) }.getOrNull()
+            if (item != null && item.opt("id") == id) return item
         }
         error("Missing MCP response.")
     }

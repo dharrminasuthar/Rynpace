@@ -85,20 +85,20 @@ fun AiMealLoggerSheet(
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     val vault by viewModel.vaultState.collectAsStateWithLifecycle()
 
+    val context = androidx.compose.ui.platform.LocalContext.current
     var mealPrompt by rememberDictationDraft()
     val logDate = rememberSaveable { initialDate }
     var selectedSlot by rememberSaveable { mutableStateOf(initialSlot) }
     var pickedPhotoUri by remember { mutableStateOf<Uri?>(null) }
+    var pendingCameraUri by remember { mutableStateOf<Uri?>(null) }
     var voiceStatusError by remember { mutableStateOf<String?>(null) }
 
     val launchMealVoice = rememberVoiceDictationLauncher(
         prompt = "Speak your meal (e.g., 2 eggs, oatmeal, and banana)",
         onTextRecognized = { spoken ->
             voiceStatusError = null
-            mealPrompt = spoken
-            if (vault.activeProfile != null) {
-                viewModel.parseFoodFromText(spoken, selectedSlot)
-            }
+            // Populate draft so user can review/edit voice transcription before sending to AI.
+            mealPrompt = if (mealPrompt.isBlank()) spoken else "$mealPrompt, $spoken"
         },
         onUnavailable = { err -> voiceStatusError = err }
     )
@@ -109,6 +109,17 @@ fun AiMealLoggerSheet(
         if (uri != null) {
             pickedPhotoUri = uri
             viewModel.estimateFoodFromPhoto(uri, mealPrompt, selectedSlot)
+        }
+    }
+
+    val cameraCapture = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.TakePicture()
+    ) { success ->
+        val captured = pendingCameraUri
+        pendingCameraUri = null
+        if (success && captured != null) {
+            pickedPhotoUri = captured
+            viewModel.estimateFoodFromPhoto(captured, mealPrompt, selectedSlot)
         }
     }
 
@@ -190,10 +201,13 @@ fun AiMealLoggerSheet(
 
                 Row(
                     modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(10.dp)
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
                     Button(
-                        onClick = { viewModel.parseFoodFromText(mealPrompt, selectedSlot) },
+                        onClick = {
+                            pickedPhotoUri = null
+                            viewModel.parseFoodFromText(mealPrompt, selectedSlot)
+                        },
                         enabled = mealPrompt.isNotBlank() && !uiState.isParsingFood,
                         modifier = Modifier.weight(1f).height(48.dp).testTag("ai_parse_meal_text_btn"),
                         shape = RoundedCornerShape(14.dp)
@@ -202,16 +216,39 @@ fun AiMealLoggerSheet(
                     }
                     FilledTonalButton(
                         onClick = {
-                            photoPicker.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly))
+                            runCatching {
+                                val dir = java.io.File(context.cacheDir, "ai_meals").apply { mkdirs() }
+                                val file = java.io.File(dir, "meal_${System.currentTimeMillis()}.jpg")
+                                androidx.core.content.FileProvider.getUriForFile(
+                                    context,
+                                    "${context.packageName}.fileprovider",
+                                    file
+                                )
+                            }.onSuccess { uri ->
+                                pendingCameraUri = uri
+                                cameraCapture.launch(uri)
+                            }.onFailure { err ->
+                                voiceStatusError = "Camera unavailable: ${err.localizedMessage ?: "use Gallery instead"}"
+                            }
                         },
                         enabled = !uiState.isParsingFood,
-                        modifier = Modifier.weight(1f).height(48.dp).testTag("ai_pick_meal_photo_btn"),
+                        modifier = Modifier.weight(1f).height(48.dp).testTag("ai_take_meal_photo_btn"),
                         shape = RoundedCornerShape(14.dp)
                     ) {
                         Icon(Icons.Default.CameraAlt, contentDescription = null, modifier = Modifier.size(18.dp))
-                        Spacer(Modifier.width(6.dp))
-                        Text("Meal Photo")
+                        Spacer(Modifier.width(5.dp))
+                        Text("Camera")
                     }
+                }
+                OutlinedButton(
+                    onClick = {
+                        photoPicker.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly))
+                    },
+                    enabled = !uiState.isParsingFood,
+                    modifier = Modifier.fillMaxWidth().height(44.dp).testTag("ai_pick_meal_photo_btn"),
+                    shape = RoundedCornerShape(14.dp)
+                ) {
+                    Text("Pick Meal Photo from Gallery")
                 }
 
                 if (uiState.isParsingFood) {
@@ -298,10 +335,8 @@ fun AiWorkoutLoggerSheet(
         prompt = "Speak your sets (e.g., Bench press 80kg 3 by 8)",
         onTextRecognized = { spoken ->
             voiceStatusError = null
-            workoutText = spoken
-            if (vault.activeProfile != null) {
-                viewModel.parseWorkoutFromText(spoken, prefs)
-            }
+            // Let user verify spoken weights/reps before submitting to AI.
+            workoutText = if (workoutText.isBlank()) spoken else "$workoutText, $spoken"
         },
         onUnavailable = { err -> voiceStatusError = err }
     )
@@ -417,7 +452,7 @@ fun AiWorkoutLoggerSheet(
 }
 
 /**
- * AI Weekly Split Architect Sheet — generates a complete 7-day split & imports into CoreMetric Routines + Schedule
+ * AI Weekly Split Architect Sheet — generates a complete 7-day split & imports into Rynpace Routines + Schedule
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -436,7 +471,7 @@ fun AiSplitArchitectSheet(
     var goal by remember { mutableStateOf(goals[0]) }
     var daysPerWeek by remember { mutableIntStateOf(4) }
     var equipment by remember { mutableStateOf(equipments[0]) }
-    var minutes by remember { mutableIntStateOf(50) }
+    var minutes by remember { mutableIntStateOf(45) }
 
     ModalBottomSheet(
         onDismissRequest = onDismiss,
@@ -486,6 +521,13 @@ fun AiSplitArchitectSheet(
                 LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     items(equipments) { eq ->
                         FilterChip(selected = equipment == eq, onClick = { equipment = eq }, label = { Text(eq) })
+                    }
+                }
+
+                Text("Session Duration: $minutes min", style = MaterialTheme.typography.labelMedium)
+                LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    items(listOf(30, 45, 60, 75)) { dur ->
+                        FilterChip(selected = minutes == dur, onClick = { minutes = dur }, label = { Text("$dur min") })
                     }
                 }
 
