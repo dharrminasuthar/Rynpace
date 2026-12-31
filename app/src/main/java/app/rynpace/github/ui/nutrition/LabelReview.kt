@@ -67,15 +67,16 @@ internal fun LabelReview(lookup: BarcodeLookupState, records: List<FuelRecordEnt
                 Text("Check the package for ingredients and allergens. Missing fields are unknown.",
                     style = MaterialTheme.typography.bodySmall)
                 if (product.volumeBasis) {
-                    Text("Volume cannot be converted to weight without density. Use manual entry with a weighed portion.")
-                    NumericTable(current, null)
-                    Text("Ingredients · ${current.ingredients.ifBlank { "Unknown" }}")
-                    Text("Allergens · ${current.allergens.ifBlank { "Unknown" }}")
+                    Text(
+                        "Liquid label (per 100 ml). Log portions directly in ml below.",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
                 }
             }
             FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                 OutlinedButton(onClick = { editing = true }, modifier = Modifier.testTag("correct_label")) {
-                    Text(if (product == null) "Add personal label" else "Edit label")
+                    Text(if (product == null) "Add / Scan label" else "Edit / Scan label")
                 }
                 if (product != null && prior == null) {
                     Button(onClick = { vm.comparing.value = current; onChanged(); vm.clearBarcodeState() }) {
@@ -176,7 +177,60 @@ private fun PersonalLabelEditor(label: PackageLabel, dismiss: () -> Unit, save: 
     var ingredients by rememberSaveable { mutableStateOf(label.ingredients) }
     var allergens by rememberSaveable { mutableStateOf(label.allergens) }
     var capture by rememberSaveable { mutableStateOf("") }
+    var ocrStatus by rememberSaveable { mutableStateOf<String?>(null) }
     var inputs by rememberSaveable { mutableStateOf(label.numbers.map { it?.prettyAmount().orEmpty() }.toTypedArray()) }
+    var extraMicros by remember { mutableStateOf(label.preservedMicros) }
+    var missingMicros by remember { mutableStateOf(label.preservedMissingMicros) }
+
+    fun applyParsedLabel(parsed: app.rynpace.github.data.nutrition.ParsedNutritionLabel) {
+        if (parsed.isVolumeBasis) basis = LabelBasis.MILLILITRES else basis = LabelBasis.GRAMS
+        parsed.servingAmount?.let { serving = it.prettyAmount() }
+        val fields = parsed.toEditorFieldMap()
+        if (fields.isNotEmpty()) {
+            inputs = inputs.copyOf().also { arr -> fields.forEach { (idx, value) -> arr[idx] = value } }
+        }
+        val nextMicros = extraMicros.toMutableMap()
+        val nextMissing = missingMicros.toMutableSet()
+        parsed.vitaminDMcgPer100?.let { nextMicros["vitaminD"] = it; nextMissing.remove("vitaminD") }
+        parsed.calciumMgPer100?.let { nextMicros["calcium"] = it; nextMissing.remove("calcium") }
+        parsed.ironMgPer100?.let { nextMicros["iron"] = it; nextMissing.remove("iron") }
+        parsed.potassiumMgPer100?.let { nextMicros["potassium"] = it; nextMissing.remove("potassium") }
+        extraMicros = nextMicros
+        missingMicros = nextMissing
+        ocrStatus = if (fields.isNotEmpty()) {
+            val scaleNote = if (parsed.isPerServingSource && parsed.servingAmount != null) {
+                " (normalized from ${parsed.servingAmount.prettyAmount()}${if (parsed.isVolumeBasis) "ml" else "g"} serving to per-100)"
+            } else {
+                ""
+            }
+            "Extracted ${fields.size} fields$scaleNote — review before saving."
+        } else {
+            "No nutrition rows recognized. Retake a clear flat photo of the Nutrition Facts box."
+        }
+    }
+
+    val ocrPhotoLauncher = androidx.activity.compose.rememberLauncherForActivityResult(
+        contract = androidx.activity.result.contract.ActivityResultContracts.TakePicturePreview()
+    ) { bitmap ->
+        if (bitmap == null) return@rememberLauncherForActivityResult
+        ocrStatus = "Reading nutrition facts on-device..."
+        val recognizer = com.google.mlkit.vision.text.TextRecognition.getClient(
+            com.google.mlkit.vision.text.latin.TextRecognizerOptions.DEFAULT_OPTIONS
+        )
+        val image = com.google.mlkit.vision.common.InputImage.fromBitmap(bitmap, 0)
+        recognizer.process(image)
+            .addOnSuccessListener { visionText ->
+                val raw = visionText.text
+                capture = raw
+                applyParsedLabel(app.rynpace.github.data.nutrition.NutritionLabelOcrParser.parse(raw))
+                recognizer.close()
+            }
+            .addOnFailureListener { err ->
+                ocrStatus = "OCR failed: ${err.localizedMessage ?: "try again"}"
+                recognizer.close()
+            }
+    }
+
     val numbers = inputs.map { it.replace(',', '.').toDoubleOrNull()?.takeIf { n -> n in 0.0..100000.0 } }
     val size = serving.replace(',', '.').toDoubleOrNull()?.takeIf { it in 0.01..10000.0 }
     val valid = name.isNotBlank() && source.isNotBlank() && (serving.isBlank() || size != null) &&
@@ -185,10 +239,21 @@ private fun PersonalLabelEditor(label: PackageLabel, dismiss: () -> Unit, save: 
         save(label.copy(name = name.trim(), source = source.trim(), serving = size, basis = basis,
             ingredients = ingredients, allergens = allergens, kcal = numbers[0], protein = numbers[1],
             carbs = numbers[2], fat = numbers[3], sugar = numbers[4], fiber = numbers[5], saturated = numbers[6],
-            sodium = numbers[7], addedSugar = numbers[8]))
+            sodium = numbers[7], addedSugar = numbers[8],
+            preservedMicros = extraMicros, preservedMissingMicros = missingMicros))
     }) {
         FuelField("Product name", name) { name = it }
         FuelField("Source", source) { source = it }
+        FilledTonalButton(
+            onClick = { ocrPhotoLauncher.launch(null) },
+            modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp).testTag("scan_nutrition_label_ocr_button"),
+            shape = RoundedCornerShape(12.dp)
+        ) {
+            Text("Scan Nutrition Label (On-Device OCR)")
+        }
+        ocrStatus?.let { msg ->
+            Text(msg, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.primary)
+        }
         FuelChoices(LabelBasis.entries, basis, { "Per 100 ${it.unit}" }) {
             if (basis != it) {
                 basis = it
@@ -201,9 +266,16 @@ private fun PersonalLabelEditor(label: PackageLabel, dismiss: () -> Unit, save: 
         Text("Enter values per 100 ${basis.unit}. Leave missing values blank. Check extracted text before saving.")
         FuelField("Paste label lines, e.g. Protein 5 g", capture) { capture = it }
         if (capture.isNotBlank()) {
-            val matches = remember(capture) { captureNumbers(capture) }
-            TextButton(onClick = { inputs = inputs.copyOf().also { fields -> matches.forEach { fields[it.key] = it.value } } },
-                enabled = matches.isNotEmpty()) { Text("Fill ${matches.size} matching fields") }
+            val strictMatches = remember(capture) { captureNumbers(capture) }
+            val fullParsed = remember(capture) { app.rynpace.github.data.nutrition.NutritionLabelOcrParser.parse(capture) }
+            val count = maxOf(strictMatches.size, fullParsed.populatedFieldCount)
+            TextButton(onClick = {
+                if (fullParsed.populatedFieldCount > strictMatches.size) {
+                    applyParsedLabel(fullParsed)
+                } else {
+                    inputs = inputs.copyOf().also { fields -> strictMatches.forEach { fields[it.key] = it.value } }
+                }
+            }, enabled = count > 0) { Text("Fill $count matching fields") }
         }
         measures.forEachIndexed { i, title ->
             FuelField(title, inputs[i], true) { text -> inputs = inputs.copyOf().also { it[i] = text } }

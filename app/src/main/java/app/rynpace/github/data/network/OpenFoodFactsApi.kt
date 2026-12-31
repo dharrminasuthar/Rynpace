@@ -123,7 +123,9 @@ data class OpenFoodFactsProduct(
     @Json(name = "product_name_en") val productNameEn: String? = null,
     val brands: String? = null,
     @Json(name = "serving_quantity") val servingQuantity: Double? = null,
+    @Json(name = "serving_quantity_unit") val servingQuantityUnit: String? = null,
     @Json(name = "serving_size") val servingSize: String? = null,
+    @Json(name = "nutrition_data_per") val nutritionDataPer: String? = null,
     @Json(name = "nutriscore_grade") val nutriScoreGrade: String? = null,
     @Json(name = "nova_group") val novaGroup: Int? = null,
     @Json(name = "additives_tags") val additivesTags: List<String>? = null,
@@ -173,7 +175,9 @@ private class OpenFoodFactsProductAdapter(
         "product_name_en",
         "brands",
         "serving_quantity",
+        "serving_quantity_unit",
         "serving_size",
+        "nutrition_data_per",
         "nutriscore_grade",
         "nova_group",
         "additives_tags",
@@ -197,7 +201,9 @@ private class OpenFoodFactsProductAdapter(
         var productNameEn: String? = null
         var brands: String? = null
         var servingQuantity: Double? = null
+        var servingQuantityUnit: String? = null
         var servingSize: String? = null
+        var nutritionDataPer: String? = null
         var nutriScoreGrade: String? = null
         var novaGroup: Int? = null
         var additivesTags: List<String>? = null
@@ -219,19 +225,21 @@ private class OpenFoodFactsProductAdapter(
                 2 -> productNameEn = readOptionalString(reader)
                 3 -> brands = readOptionalString(reader)
                 4 -> servingQuantity = doubleAdapter.fromJson(reader)
-                5 -> servingSize = readOptionalString(reader)
-                6 -> nutriScoreGrade = readOptionalString(reader)
-                7 -> novaGroup = intAdapter.fromJson(reader)
-                8 -> additivesTags = readOptionalTagList(reader)
-                9 -> labelsTags = readOptionalTagList(reader)
-                10 -> categoriesTags = readOptionalTagList(reader)
-                11 -> allergensTags = readOptionalTagList(reader)
-                12 -> tracesTags = readOptionalTagList(reader)
-                13 -> ingredientsText = readOptionalString(reader)
-                14 -> imageFrontUrl = readOptionalString(reader)
-                15 -> imageFrontSmallUrl = readOptionalString(reader)
-                16 -> imageUrl = readOptionalString(reader)
-                17 -> nutriments = when (reader.peek()) {
+                5 -> servingQuantityUnit = readOptionalString(reader)
+                6 -> servingSize = readOptionalString(reader)
+                7 -> nutritionDataPer = readOptionalString(reader)
+                8 -> nutriScoreGrade = readOptionalString(reader)
+                9 -> novaGroup = intAdapter.fromJson(reader)
+                10 -> additivesTags = readOptionalTagList(reader)
+                11 -> labelsTags = readOptionalTagList(reader)
+                12 -> categoriesTags = readOptionalTagList(reader)
+                13 -> allergensTags = readOptionalTagList(reader)
+                14 -> tracesTags = readOptionalTagList(reader)
+                15 -> ingredientsText = readOptionalString(reader)
+                16 -> imageFrontUrl = readOptionalString(reader)
+                17 -> imageFrontSmallUrl = readOptionalString(reader)
+                18 -> imageUrl = readOptionalString(reader)
+                19 -> nutriments = when (reader.peek()) {
                     JsonReader.Token.BEGIN_OBJECT -> nutrimentsAdapter.fromJson(reader)
                     JsonReader.Token.NULL -> {
                         reader.nextNull<Unit>()
@@ -256,7 +264,9 @@ private class OpenFoodFactsProductAdapter(
             productNameEn = productNameEn,
             brands = brands,
             servingQuantity = servingQuantity,
+            servingQuantityUnit = servingQuantityUnit,
             servingSize = servingSize,
+            nutritionDataPer = nutritionDataPer,
             nutriScoreGrade = nutriScoreGrade,
             novaGroup = novaGroup,
             additivesTags = additivesTags,
@@ -334,7 +344,9 @@ private class OpenFoodFactsProductAdapter(
         writer.name("brands").value(value.brands)
         writer.name("serving_quantity")
         doubleAdapter.toJson(writer, value.servingQuantity)
+        writer.name("serving_quantity_unit").value(value.servingQuantityUnit)
         writer.name("serving_size").value(value.servingSize)
+        writer.name("nutrition_data_per").value(value.nutritionDataPer)
         writer.name("nutriscore_grade").value(value.nutriScoreGrade)
         writer.name("nova_group")
         intAdapter.toJson(writer, value.novaGroup)
@@ -379,17 +391,28 @@ data class OpenFoodFactsNutriments(
     @Json(name = "sugars_100g") val sugars100g: Double? = null,
     @Json(name = "fiber_100g") val fiber100g: Double? = null,
     @Json(name = "sodium_100g") val sodium100g: Double? = null,
+    @Json(name = "sodium_unit") val sodiumUnit: String? = null,
     @Json(name = "salt_100g") val salt100g: Double? = null,
-    // Micronutrients (Open Food Facts standard units per 100g: grams or µg/mg depending on field, handled safely in mapper)
+    @Json(name = "salt_unit") val saltUnit: String? = null,
+    // Micronutrients + unit metadata (Open Food Facts normalizes *_100g to g, except crowd typos caught via *_unit / sanity bounds)
     @Json(name = "vitamin-a_100g") val vitaminA100g: Double? = null,
+    @Json(name = "vitamin-a_unit") val vitaminAUnit: String? = null,
     @Json(name = "vitamin-c_100g") val vitaminC100g: Double? = null,
+    @Json(name = "vitamin-c_unit") val vitaminCUnit: String? = null,
     @Json(name = "vitamin-d_100g") val vitaminD100g: Double? = null,
+    @Json(name = "vitamin-d_unit") val vitaminDUnit: String? = null,
     @Json(name = "vitamin-b12_100g") val vitaminB12100g: Double? = null,
+    @Json(name = "vitamin-b12_unit") val vitaminB12Unit: String? = null,
     @Json(name = "calcium_100g") val calcium100g: Double? = null,
+    @Json(name = "calcium_unit") val calciumUnit: String? = null,
     @Json(name = "iron_100g") val iron100g: Double? = null,
+    @Json(name = "iron_unit") val ironUnit: String? = null,
     @Json(name = "potassium_100g") val potassium100g: Double? = null,
+    @Json(name = "potassium_unit") val potassiumUnit: String? = null,
     @Json(name = "magnesium_100g") val magnesium100g: Double? = null,
+    @Json(name = "magnesium_unit") val magnesiumUnit: String? = null,
     @Json(name = "zinc_100g") val zinc100g: Double? = null,
+    @Json(name = "zinc_unit") val zincUnit: String? = null,
     @Json(name = "added-sugars_100g") val addedSugars100g: Double? = null
 )
 
@@ -497,13 +520,13 @@ interface OpenFoodFactsApi {
         @Query("fields") fields: String = PRODUCT_FIELDS
     ): OpenFoodFactsResponse
 
-    @GET("cgi/search.pl")
+    @GET("cgi/search.pl?sort_by=unique_scans_n")
     suspend fun searchProducts(
         @Query("search_terms") query: String,
         @Query("search_simple") searchSimple: Int = 1,
         @Query("action") action: String = "process",
         @Query("json") json: Int = 1,
-        @Query("page_size") pageSize: Int = 16,
+        @Query("page_size") pageSize: Int = 20,
         @Query("fields") fields: String = PRODUCT_FIELDS
     ): OpenFoodFactsSearchResponse
 
@@ -526,7 +549,7 @@ interface OpenFoodFactsApi {
         const val USER_AGENT = "Rynpace/1.0.0 (Android; https://rynpace.pages.dev)"
 
         const val PRODUCT_FIELDS =
-            "code,product_name,product_name_en,brands,serving_quantity,serving_size," +
+            "code,product_name,product_name_en,brands,serving_quantity,serving_quantity_unit,serving_size,nutrition_data_per," +
                 "nutriscore_grade,nova_group,additives_tags,labels_tags,categories_tags," +
                 "allergens_tags,traces_tags,ingredients_text,image_front_url,image_front_small_url,image_url,nutriments"
 

@@ -186,13 +186,15 @@ object BarcodeLookupCatalog {
         ),
     ).associateBy { it.barcode }
 
-    fun sanitizeBarcode(raw: String): String = raw.filter { it.isDigit() }
+    fun sanitizeBarcode(raw: String): String =
+        app.rynpace.github.data.nutrition.BarcodeNormalizer.sanitize(raw)
 
     fun lookupOffline(rawBarcode: String): BarcodeScanOutcome? {
-        val clean = sanitizeBarcode(rawBarcode)
-        if (clean.length < 8) return null
-        val padded = if (clean.length == 12) "0$clean" else clean
-        return offlineStaples[padded] ?: offlineStaples[clean]
+        val candidates = app.rynpace.github.data.nutrition.BarcodeNormalizer.candidateLookupCodes(rawBarcode)
+        for (candidate in candidates) {
+            offlineStaples[candidate]?.let { return it }
+        }
+        return null
     }
 
     fun sampleBarcodes(): List<BarcodeScanOutcome> = offlineStaples.values.toList()
@@ -206,33 +208,40 @@ object BarcodeLookupCatalog {
             if (status != 1 || product == null) {
                 notFound(clean, "Product not found in Open Food Facts.")
             } else {
-                val name = product.stringField("product_name")
+                val name = product.stringField("product_name_en")
+                    .ifBlank { product.stringField("product_name") }
                     .ifBlank { product.stringField("generic_name") }
                     .ifBlank { "Packaged Food ($clean)" }
                 val brand = product.stringField("brands").substringBefore(",").trim()
                 val nutriments = product["nutriments"]?.jsonObject
                 val servingQty = product.stringField("serving_size").ifBlank { "100 g" }
 
-                val useServing = nutriments != null &&
-                    (nutriments.numberField("energy-kcal_serving") != null ||
-                        nutriments.numberField("proteins_serving") != null)
-                val suffix = if (useServing) "_serving" else "_100g"
-                val kcal = nutriments?.numberField("energy-kcal$suffix")
-                    ?: nutriments?.numberField("energy-kcal_100g")
-                    ?: nutriments?.numberField("energy-kcal")
-                    ?: 0.0
-                val protein = nutriments?.numberField("proteins$suffix")
-                    ?: nutriments?.numberField("proteins_100g")
-                    ?: 0.0
-                val carbs = nutriments?.numberField("carbohydrates$suffix")
-                    ?: nutriments?.numberField("carbohydrates_100g")
-                    ?: 0.0
-                val fat = nutriments?.numberField("fat$suffix")
-                    ?: nutriments?.numberField("fat_100g")
-                    ?: 0.0
-                val fiber = nutriments?.numberField("fiber$suffix")
-                    ?: nutriments?.numberField("fiber_100g")
-                    ?: 0.0
+                // Enforce a single consistent basis: only use _serving if energy AND at least 2 core macros are present on _serving.
+                val servingKcal = nutriments?.resolveKcal("_serving")
+                val servingProtein = nutriments?.numberField("proteins_serving")
+                val servingCarbs = nutriments?.numberField("carbohydrates_serving")
+                val servingFat = nutriments?.numberField("fat_serving")
+                val servingMacroCount = listOf(servingProtein, servingCarbs, servingFat).count { it != null }
+                val useServing = servingKcal != null && servingMacroCount >= 2
+
+                val kcal: Double
+                val protein: Double
+                val carbs: Double
+                val fat: Double
+                val fiber: Double
+                if (useServing) {
+                    kcal = servingKcal
+                    protein = servingProtein ?: 0.0
+                    carbs = servingCarbs ?: 0.0
+                    fat = servingFat ?: 0.0
+                    fiber = nutriments.numberField("fiber_serving") ?: 0.0
+                } else {
+                    kcal = nutriments?.resolveKcal("_100g") ?: 0.0
+                    protein = nutriments?.numberField("proteins_100g") ?: 0.0
+                    carbs = nutriments?.numberField("carbohydrates_100g") ?: 0.0
+                    fat = nutriments?.numberField("fat_100g") ?: 0.0
+                    fiber = nutriments?.numberField("fiber_100g") ?: 0.0
+                }
 
                 BarcodeScanOutcome(
                     found = true,
@@ -254,6 +263,17 @@ object BarcodeLookupCatalog {
         }
     }
 
+    private fun JsonObject.resolveKcal(suffix: String): Double? {
+        val directKcal = numberField("energy-kcal$suffix")?.takeIf { it.isFinite() && it >= 0.0 }
+        if (directKcal != null) return directKcal
+        val directKj = numberField("energy-kj$suffix")?.takeIf { it.isFinite() && it >= 0.0 }
+        if (directKj != null) return directKj / 4.184
+        // In Open Food Facts API v2, energy_100g and energy_serving are ALWAYS stored in kJ.
+        val genericEnergyKj = numberField("energy$suffix")?.takeIf { it.isFinite() && it >= 0.0 }
+        if (genericEnergyKj != null) return genericEnergyKj / 4.184
+        return null
+    }
+
     fun notFound(barcode: String, reason: String): BarcodeScanOutcome = BarcodeScanOutcome(
         found = false,
         barcode = barcode,
@@ -272,8 +292,12 @@ object BarcodeLookupCatalog {
     private fun JsonObject.stringField(key: String): String =
         this[key]?.jsonPrimitive?.content?.trim().orEmpty()
 
-    private fun JsonObject.numberField(key: String): Double? =
-        this[key]?.jsonPrimitive?.doubleOrNull
+    private fun JsonObject.numberField(key: String): Double? {
+        val prim = this[key]?.jsonPrimitive ?: return null
+        prim.doubleOrNull?.let { return it }
+        val raw = prim.content.trim().replace(',', '.')
+        return raw.toDoubleOrNull()?.takeIf { it.isFinite() }
+    }
 }
 
 /**

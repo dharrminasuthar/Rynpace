@@ -144,7 +144,9 @@ internal data class PackageLabel(
     val kcal: Double?, val protein: Double?, val carbs: Double?, val fat: Double?, val sugar: Double?,
     val fiber: Double?, val saturated: Double?, val sodium: Double?,
     val ingredients: String, val allergens: String, val source: String,
-    val version: Int = 0, val date: String = "", val addedSugar: Double? = null
+    val version: Int = 0, val date: String = "", val addedSugar: Double? = null,
+    val preservedMicros: Map<String, Double> = emptyMap(),
+    val preservedMissingMicros: Set<String> = DEFAULT_ALL_MICROS
 ) {
     val numbers get() = listOf(kcal, protein, carbs, fat, sugar, fiber, saturated, sodium, addedSugar)
     fun values(perServing: Boolean) = numbers.map { value ->
@@ -160,7 +162,17 @@ internal data class PackageLabel(
     fun json(): JSONObject = JSONObject().put("v", 1).put("code", code).put("name", name)
         .put("serving", serving).put("basis", basis.name).put("ingredients", ingredients)
         .put("allergens", allergens).put("source", source).put("date", date).put("version", version)
-        .apply { numbers.forEachIndexed { i, n -> if (n != null) put("n$i", n) } }
+        .apply {
+            numbers.forEachIndexed { i, n -> if (n != null) put("n$i", n) }
+            if (preservedMicros.isNotEmpty()) {
+                val mObj = JSONObject()
+                preservedMicros.forEach { (k, v) -> if (v.isFinite() && v >= 0.0) mObj.put(k, v) }
+                put("micros", mObj)
+            }
+            if (preservedMissingMicros != DEFAULT_ALL_MICROS) {
+                put("missingMicros", preservedMissingMicros.sorted().joinToString(","))
+            }
+        }
 
     fun product() = ScannedFoodProduct(
         barcode = code, name = name, brand = source, defaultServingG = serving ?: 100.0, declaredServing = serving,
@@ -170,26 +182,71 @@ internal data class PackageLabel(
         measuredSugarPer100g = sugar, measuredFiberPer100g = fiber, measuredSatFatPer100g = saturated,
         measuredSodiumMgPer100g = sodium, measuredAddedSugar = addedSugar,
         sugarPer100g = sugar ?: 0.0, fiberPer100g = fiber ?: 0.0, satFatPer100g = saturated ?: 0.0,
-        sodiumMgPer100g = sodium ?: 0.0, hasSufficientRatingData = false, hasLabelsMetadata = false,
+        sodiumMgPer100g = sodium ?: 0.0,
+        vitaminAMcgPer100g = preservedMicros["vitaminA"] ?: 0.0,
+        vitaminCMgPer100g = preservedMicros["vitaminC"] ?: 0.0,
+        vitaminDMcgPer100g = preservedMicros["vitaminD"] ?: 0.0,
+        vitaminB12McgPer100g = preservedMicros["vitaminB12"] ?: 0.0,
+        calciumMgPer100g = preservedMicros["calcium"] ?: 0.0,
+        ironMgPer100g = preservedMicros["iron"] ?: 0.0,
+        potassiumMgPer100g = preservedMicros["potassium"] ?: 0.0,
+        magnesiumMgPer100g = preservedMicros["magnesium"] ?: 0.0,
+        zincMgPer100g = preservedMicros["zinc"] ?: 0.0,
+        hasSufficientRatingData = false, hasLabelsMetadata = false,
         healthRating = "Unrated personal label", scoreExplanation = "Personal values have no public product rating.",
-        missingMicros = setOf("vitaminA", "vitaminC", "vitaminD", "vitaminB12", "calcium", "iron", "potassium", "magnesium", "zinc"),
+        missingMicros = preservedMissingMicros,
         ingredientsText = ingredients, hasAllergenMetadata = allergens.isNotBlank(),
         allergens = allergens.split(",").map(String::trim).filter(String::isNotBlank)
     )
     companion object {
-        fun from(p: ScannedFoodProduct) = PackageLabel(
-            p.barcode, p.name, p.declaredServing, if (p.volumeBasis) LabelBasis.MILLILITRES else LabelBasis.GRAMS,
-            p.measuredKcalPer100g, p.measuredProteinPer100g, p.measuredCarbsPer100g, p.measuredFatPer100g,
-            p.measuredSugarPer100g, p.measuredFiberPer100g, p.measuredSatFatPer100g, p.measuredSodiumMgPer100g,
-            p.ingredientsText, (p.allergens + p.traces.map { "May contain $it" }).joinToString(", "),
-            if (p.personalVersion > 0) p.brand else "Open Food Facts", p.personalVersion, p.labelDate, p.measuredAddedSugar
+        val DEFAULT_ALL_MICROS: Set<String> = setOf(
+            "vitaminA", "vitaminC", "vitaminD", "vitaminB12",
+            "calcium", "iron", "potassium", "magnesium", "zinc"
         )
+        fun from(p: ScannedFoodProduct): PackageLabel {
+            val micros = buildMap {
+                if ("vitaminA" !in p.missingMicros) put("vitaminA", p.vitaminAMcgPer100g)
+                if ("vitaminC" !in p.missingMicros) put("vitaminC", p.vitaminCMgPer100g)
+                if ("vitaminD" !in p.missingMicros) put("vitaminD", p.vitaminDMcgPer100g)
+                if ("vitaminB12" !in p.missingMicros) put("vitaminB12", p.vitaminB12McgPer100g)
+                if ("calcium" !in p.missingMicros) put("calcium", p.calciumMgPer100g)
+                if ("iron" !in p.missingMicros) put("iron", p.ironMgPer100g)
+                if ("potassium" !in p.missingMicros) put("potassium", p.potassiumMgPer100g)
+                if ("magnesium" !in p.missingMicros) put("magnesium", p.magnesiumMgPer100g)
+                if ("zinc" !in p.missingMicros) put("zinc", p.zincMgPer100g)
+            }
+            return PackageLabel(
+                p.barcode, p.name, p.declaredServing, if (p.volumeBasis) LabelBasis.MILLILITRES else LabelBasis.GRAMS,
+                p.measuredKcalPer100g, p.measuredProteinPer100g, p.measuredCarbsPer100g, p.measuredFatPer100g,
+                p.measuredSugarPer100g, p.measuredFiberPer100g, p.measuredSatFatPer100g, p.measuredSodiumMgPer100g,
+                p.ingredientsText, (p.allergens + p.traces.map { "May contain $it" }).joinToString(", "),
+                if (p.personalVersion > 0) p.brand else "Open Food Facts", p.personalVersion, p.labelDate, p.measuredAddedSugar,
+                preservedMicros = micros,
+                preservedMissingMicros = p.missingMicros
+            )
+        }
         fun read(o: JSONObject): PackageLabel {
             fun num(key: String) = if (o.isNull(key)) null else o.getDouble(key)
+            val microsMap = buildMap {
+                val mObj = o.optJSONObject("micros")
+                if (mObj != null) {
+                    val keys = mObj.keys()
+                    while (keys.hasNext()) {
+                        val k = keys.next()
+                        val v = mObj.optDouble(k, Double.NaN)
+                        if (v.isFinite() && v >= 0.0) put(k, v)
+                    }
+                }
+            }
+            val missingSet = if (o.has("missingMicros")) {
+                o.optString("missingMicros").split(",").map(String::trim).filter(String::isNotBlank).toSet()
+            } else {
+                DEFAULT_ALL_MICROS - microsMap.keys
+            }
             return PackageLabel(o.getString("code"), o.getString("name"), num("serving"), LabelBasis.valueOf(o.getString("basis")),
                 num("n0"), num("n1"), num("n2"), num("n3"), num("n4"), num("n5"), num("n6"), num("n7"),
                 o.getString("ingredients"), o.getString("allergens"), o.getString("source"), o.getInt("version"),
-                o.getString("date"), num("n8")).also { it.checkValid() }
+                o.getString("date"), num("n8"), microsMap, missingSet).also { it.checkValid() }
         }
     }
 }
