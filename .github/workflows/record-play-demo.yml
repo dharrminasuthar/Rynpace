@@ -22,6 +22,11 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 20
     steps:
+      - name: Install ffmpeg
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq ffmpeg
+
       - name: Download signed Rynpace APK from GitHub Release
         env:
           GH_TOKEN: ${{ github.token }}
@@ -85,7 +90,9 @@ jobs:
           import os, re, subprocess, time
           import xml.etree.ElementTree as ET
 
-          FRAMES = os.path.join(os.environ["RUNNER_TEMP"], "demo", "frames")
+          DEMO_DIR = os.path.join(os.environ["RUNNER_TEMP"], "demo")
+          FRAMES = os.path.join(DEMO_DIR, "frames")
+          RAW_WEBM = os.path.join(DEMO_DIR, "raw.webm")
 
           def adb(*args, check=True, capture=False):
               return subprocess.run(
@@ -96,11 +103,11 @@ jobs:
                   text=capture,
               )
 
-          def screencap(name):
-              data = subprocess.check_output(["adb", "exec-out", "screencap", "-p"])
-              with open(os.path.join(FRAMES, name), "wb") as f:
-                  f.write(data)
-              print(f"Captured {name} ({len(data)} bytes)")
+          def emu_screenshot(name):
+              out = os.path.join(FRAMES, name)
+              adb("emu", "screenrecord", "screenshot", out, check=False)
+              sz = os.path.getsize(out) if os.path.exists(out) else 0
+              print(f"Captured {name} ({sz} bytes)")
 
           def dump_ui():
               for _ in range(3):
@@ -157,42 +164,33 @@ jobs:
           # Dismiss onboarding before recording starts so the video opens cleanly on the Today screen
           if wait_and_tap(text_contains="Explore without setup", timeout=10, required=False):
               time.sleep(2.5)
-          if wait_and_tap(text_contains="Allow Permissions", timeout=4, required=False):
+          if wait_and_tap(text_contains="Allow Permissions", timeout=3, required=False):
               time.sleep(2.0)
-          elif wait_and_tap(text_contains="Continue without permissions", timeout=3, required=False):
+          elif wait_and_tap(text_contains="Continue without permissions", timeout=2, required=False):
               time.sleep(2.0)
-          elif wait_and_tap(exact_text="Skip", timeout=2, required=False):
-              time.sleep(2.0)
-          # Auto-accept any Android runtime permission dialogs if they appear
-          for _ in range(3):
-              if wait_and_tap(text_contains="Allow", timeout=2, required=False):
-                  time.sleep(1.0)
-              else:
-                  break
           time.sleep(2.0)
 
-          screencap("01_today.png")
+          emu_screenshot("01_today.png")
 
-          # Start real Android screen recording
-          rec = subprocess.Popen(
-              ["adb", "shell", "screenrecord", "--size", "720x1600", "--bit-rate", "4000000", "--time-limit", "45", "/sdcard/fgs-demo.mp4"]
-          )
-          time.sleep(2.0)
+          # Use host-side emulator screenrecord so protected FLAG_SECURE screens (AI Hub) render cleanly
+          res = adb("emu", "screenrecord", "start", "--size", "720x1600", "--bit-rate", "4000000", "--time-limit", "45", RAW_WEBM, capture=True)
+          print("emu screenrecord start:", res.stdout.strip())
+          time.sleep(2.2)
 
           # Step 1: Open AI Coach & Connections from Today header
           wait_and_tap(desc_contains="Open AI Coach", timeout=15)
-          time.sleep(2.0)
-          screencap("02_ai_hub.png")
+          time.sleep(2.2)
+          emu_screenshot("02_ai_hub.png")
 
           # Step 2: Open Connections tab (Local MCP & REST Bridge)
           wait_and_tap(text_contains="Connections", timeout=15)
           time.sleep(2.2)
-          screencap("03_connections_stopped.png")
+          emu_screenshot("03_connections_stopped.png")
 
           # Step 3: Toggle Phone Bridge ON (starts CoreMetricBridgeService foreground dataSync service)
           wait_and_tap(text_contains="Phone Bridge Stopped", timeout=15)
           time.sleep(3.5)
-          screencap("04_bridge_listening.png")
+          emu_screenshot("04_bridge_listening.png")
 
           svc_dump = adb("shell", "dumpsys", "activity", "services", "app.rynpace.fitness", capture=True).stdout
           print("Bridge service active:", "CoreMetricBridgeService" in svc_dump)
@@ -201,50 +199,48 @@ jobs:
           adb("shell", "cmd", "statusbar", "expand-notifications")
           time.sleep(2.5)
 
-          # Expand the Rynpace notification if Stop button isn't already visible
           root = dump_ui()
           notif_hit = find_node(root, text_contains="Rynpace AI Bridge")
           stop_hit = find_node(root, exact_text="Stop")
           if notif_hit and not stop_hit:
               adb("shell", "input", "swipe", str(notif_hit[4]), str(notif_hit[5]), str(notif_hit[4]), str(notif_hit[5] + 220), "300")
               time.sleep(1.5)
-          screencap("05_notification_active.png")
-          time.sleep(3.0)
+          emu_screenshot("05_notification_active.png")
+          time.sleep(3.5)
 
-          # Step 5: Tap Stop directly on the foreground service notification (or toggle off in app)
+          # Step 5: Stop foreground service (via notification Stop button or in-app switch)
           wait_and_tap(exact_text="Stop", timeout=3, required=False)
-          time.sleep(2.5)
-          screencap("06_after_stop_notif.png")
-
+          time.sleep(2.0)
           adb("shell", "cmd", "statusbar", "collapse")
           time.sleep(2.0)
 
-          # Ensure bridge is visibly stopped in app UI
           root = dump_ui()
           if find_node(root, text_contains="Phone Bridge Listening"):
               wait_and_tap(text_contains="Phone Bridge Listening", timeout=5, required=False)
               time.sleep(2.5)
-          screencap("07_bridge_stopped_final.png")
-          time.sleep(1.5)
+          emu_screenshot("06_bridge_stopped_final.png")
+          time.sleep(2.0)
 
-          # Finalize MP4 recording cleanly
-          adb("shell", "pkill", "-INT", "screenrecord", check=False)
-          try:
-              rec.wait(timeout=10)
-          except subprocess.TimeoutExpired:
-              rec.terminate()
-          time.sleep(2.5)
+          stop_res = adb("emu", "screenrecord", "stop", capture=True)
+          print("emu screenrecord stop:", stop_res.stdout.strip())
+          time.sleep(2.0)
           PY
 
-          adb pull /sdcard/fgs-demo.mp4 "$RUNNER_TEMP/demo/raw.mp4"
           adb emu kill || true
           wait "$emu_pid" || true
 
-          ffmpeg -y -i "$RUNNER_TEMP/demo/raw.mp4" \
+          ls -lh "$RUNNER_TEMP/demo/raw.webm"
+          ffmpeg -y -i "$RUNNER_TEMP/demo/raw.webm" \
             -c:v libx264 -preset medium -crf 22 -pix_fmt yuv420p -movflags +faststart \
             "$RUNNER_TEMP/demo/Rynpace-Foreground-Service-Demo.mp4"
           ffprobe -v error -show_entries format=duration,size -of default=noprint_wrappers=1 \
             "$RUNNER_TEMP/demo/Rynpace-Foreground-Service-Demo.mp4"
+
+          # Extract verification thumbnails directly from the final MP4
+          mkdir -p "$RUNNER_TEMP/demo/mp4_frames"
+          ffmpeg -y -i "$RUNNER_TEMP/demo/Rynpace-Foreground-Service-Demo.mp4" \
+            -vf "fps=1/4" "$RUNNER_TEMP/demo/mp4_frames/frame_%02d.png"
+          ls -la "$RUNNER_TEMP/demo/mp4_frames"
 
       - name: Upload verification frames and MP4 artifact
         if: always()
@@ -254,6 +250,7 @@ jobs:
           path: |
             ${{ runner.temp }}/demo/Rynpace-Foreground-Service-Demo.mp4
             ${{ runner.temp }}/demo/frames/*.png
+            ${{ runner.temp }}/demo/mp4_frames/*.png
           retention-days: 7
 
       - name: Attach MP4 demo video to GitHub Release
