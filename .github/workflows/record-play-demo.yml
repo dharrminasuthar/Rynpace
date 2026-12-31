@@ -155,10 +155,21 @@ jobs:
               return None
 
           # Dismiss onboarding before recording starts so the video opens cleanly on the Today screen
-          if wait_and_tap(exact_text="Skip", timeout=6, required=False):
+          if wait_and_tap(text_contains="Explore without setup", timeout=10, required=False):
               time.sleep(2.5)
-          if wait_and_tap(text_contains="Continue without permissions", timeout=3, required=False):
+          if wait_and_tap(text_contains="Allow Permissions", timeout=4, required=False):
               time.sleep(2.0)
+          elif wait_and_tap(text_contains="Continue without permissions", timeout=3, required=False):
+              time.sleep(2.0)
+          elif wait_and_tap(exact_text="Skip", timeout=2, required=False):
+              time.sleep(2.0)
+          # Auto-accept any Android runtime permission dialogs if they appear
+          for _ in range(3):
+              if wait_and_tap(text_contains="Allow", timeout=2, required=False):
+                  time.sleep(1.0)
+              else:
+                  break
+          time.sleep(2.0)
 
           screencap("01_today.png")
 
@@ -201,7 +212,7 @@ jobs:
           time.sleep(3.0)
 
           # Step 5: Tap Stop directly on the foreground service notification (or toggle off in app)
-          stopped_via_notif = wait_and_tap(exact_text="Stop", timeout=3, required=False) is not None
+          wait_and_tap(exact_text="Stop", timeout=3, required=False)
           time.sleep(2.5)
           screencap("06_after_stop_notif.png")
 
@@ -236,6 +247,7 @@ jobs:
             "$RUNNER_TEMP/demo/Rynpace-Foreground-Service-Demo.mp4"
 
       - name: Upload verification frames and MP4 artifact
+        if: always()
         uses: actions/upload-artifact@v4
         with:
           name: play-fgs-demo
