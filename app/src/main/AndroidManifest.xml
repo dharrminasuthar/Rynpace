@@ -108,6 +108,10 @@
             android:exported="false" />
 
         <receiver
+            android:name="app.rynpace.github.data.platform.RestTimerActionReceiver"
+            android:exported="false" />
+
+        <receiver
             android:name="app.rynpace.github.data.platform.CoreMetricBootReceiver"
             android:exported="false">
             <intent-filter>

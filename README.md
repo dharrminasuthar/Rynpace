@@ -52,44 +52,42 @@ Most fitness and nutrition apps force you to split your routine across two or th
 
 ## Features
 
-### 1. Today Hub & Daily Readiness
+### 1. Today Hub, Home Widget & Smart Nudges
 - **Unified Daily Rings:** Track calories, protein, movement/steps, hydration, and sleep at a glance without digging through sub-menus.
 - **Readiness & Recovery Context:** Combines sleep duration, recent training load, and resting heart rate trends to help you gauge daily readiness.
-- **Quick-Log & Daily Check-Ins:** Fast entry for water, weight, quick calories, habits, supplements, mobility, and pain/soreness notes.
-- **Home Screen Widget:** Glanceable daily summary widget with direct deep-links into logging.
+- **Home Screen Widget:** Glanceable Android summary widget with 1-tap `+250 mL` water logging, live calories & protein progress, today's scheduled workout routine, and direct launch shortcuts.
+- **Quiet-Hours Smart Nudges:** Optional evening protein-gap, hydration-pace, and scheduled workout nudges that respect your quiet hours and neutral lock-screen privacy copy.
 
-### 2. Strength Training & 682-Exercise Library
-- **Active Workout Logger:** Log sets, reps, load, RPE, supersets, warm-up ramps, and cardio sessions with an integrated rest timer, barbell plate calculator, and automatic 1RM / progressive overload suggestions.
-- **Weekly Split & Plan Builder:** Build custom workout templates and weekly schedules, or generate a starter training and nutrition split during onboarding.
-- **682-Exercise Catalog & Interactive Form Guides:** Browse exercises by muscle group, equipment, and movement pattern with an on-device interactive anatomy viewer and muscle recovery heatmaps. **49 core gym staples are bundled offline** inside the APK, and the remaining exercises stream on demand (~150 KB each) and cache locally in app storage.
+### 2. Strength Training, Cardio & 682-Exercise Library (Android + iOS)
+- **Active Workout Logger & Lock-Screen Rest Timer:** Log sets, reps, load, RPE, supersets, warm-up ramps, and automatic PR celebrations with a live lock-screen countdown notification (`+30s` / `Skip` actions on Android + background rest alerts on iPhone), barbell plate calculator, and 1RM progression.
+- **Cardio & HIIT Conditioning:** Dedicated Run, Cycle, Row, Walk, and HIIT interval logging with live pace and calorie calculations.
+- **682-Exercise Library & Interactive Anatomy Guides:** Search all 682 exercises by muscle group, equipment, and difficulty offline on both Android and iOS, paired with interactive 360° muscle anatomy and form cues.
 
 ### 3. Fuel, Nutrition & Food Quality
-- **Meal-by-Meal Diary:** Track calories, protein, carbs, fats, fiber, sugar, sodium, and key micronutrients across configurable meal slots.
-- **Barcode Scanner & Food Search:** Fast CameraX + ML Kit barcode scanner with optional [Open Food Facts](https://world.openfoodfacts.org/) product lookup, plus offline whole-food search, custom foods, favorites, and multi-ingredient recipes.
-- **Food Quality & Macro Insights:** Automatic food quality scoring, macro gap suggestions, intermittent fasting timer, hydration tracker, and reusable grocery lists.
+- **Meal-by-Meal Diary & Frequent 1-Tap Re-Log:** Track calories, protein, carbs, fats, fiber, sugar, sodium, and key micronutrients across Breakfast, Lunch, Dinner, and Snacks, with 1-tap frequent foods and offline meal text parsing.
+- **Barcode Scanner & Label Quick Parser:** Instant camera barcode scanner with optional [Open Food Facts](https://world.openfoodfacts.org/) lookup, plus Nutrition Facts label text extraction, custom recipes, intermittent fasting timer, and grocery lists.
 
-### 4. Progress Analytics & Body Tracking
-- **Scale vs. Trend Weight:** Smoothed weight trends alongside adaptive expenditure (TDEE) estimates so normal daily water fluctuations don't throw off your targets.
-- **Strength, Cardio & Body History:** Track personal records, volume per muscle group, waist/body measurements, and private on-device progress photos.
-- **Full Data Portability:** Export clean CSV history anytime — no lock-in.
+### 4. Adaptive TDEE, Progress Analytics & Migration Importers
+- **Offline Adaptive TDEE & Macro Coaching:** Compares smoothed trend weight against daily calorie intake to estimate real maintenance expenditure and recommend Cut, Maintain, or Lean Bulk calorie and macro targets — 100% offline with zero AI key required.
+- **Scale vs. Trend Weight & Strength History:** Smoothed weight charts, per-exercise estimated 1RM progression, DOTS/Wilks classification, body measurements, and private on-device progress photos.
+- **One-Tap Migration Importers & Portability:** Import existing history from **Strong, Hevy, FitNotes, MyFitnessPal, and Cronometer CSV** exports, and export clean CSV or JSON snapshots anytime.
 
 ### 5. Family & Household Sharing (Offline-Friendly)
 - Create household meal plans, shared nutrition goals, and collaborative grocery lists.
 - Share updates locally via **Family Packs** without creating a cloud account.
 
-### 6. Optional Health Connect Sync
-- Supports Android 14+ native Health Connect permissions (and the Health Connect app on Android 10–13).
-- Uses a least-privilege permission split: requests read permissions (`STEPS`, `SLEEP`, `HEART_RATE`, `RESTING_HEART_RATE`, `WEIGHT`) on connect, and only requests write permissions (`STEPS`, `WEIGHT`) if you explicitly trigger an export.
-- Built-in source deduplication supports Garmin Connect, Samsung Health, Fitbit, Oura Ring, Google Fit, or Rynpace-only mode.
+### 6. Optional Health Connect & Apple Health Sync
+- Supports Android Health Connect (least-privilege read/write split with Garmin, Samsung Health, Fitbit, Oura, and Google Fit deduplication) and Apple HealthKit on iPhone.
 
-### 7. Optional AI Coach & Local MCP Bridge *(Work in Progress)*
-> **Note on AI Coach:** Rynpace includes an optional bring-your-own-key (BYOK) AI Coach and local MCP/REST bridge in **Settings** if you want to connect your own model provider (OpenAI, Gemini, Anthropic, or a local Ollama endpoint) or external desktop tools. **I am actively working on the AI Coach to make it faster, smarter, and more polished.** It is completely optional and disabled by default — every core workout, nutrition, analytics, and backup feature works 100% offline without it.
+### 7. Optional BYOK AI Coach & Local MCP Bridge (Android + iOS)
+- Connect your own API key (Gemini 2.5, OpenAI, Anthropic Claude, OpenRouter, or a local Ollama / OpenAI-compatible server) for live-streaming coaching, encrypted chat history, live camera meal logging, multi-turn external MCP tool support, and an approval-gated local MCP/REST bridge.
+- Completely optional and off by default — every core workout, nutrition, Adaptive TDEE, analytics, and backup feature works 100% offline without it.
 
-### 8. Privacy-First Architecture & Security
+### 8. Privacy-First Architecture, Encrypted Backups & Local Wi-Fi Sync
 - **Zero Accounts & Zero Telemetry:** No analytics SDKs, no crash uploaders, no ad networks, and no login wall.
-- **Local-Only Storage:** All health records live in app-private Room and DataStore storage with `android:allowBackup="false"` and explicit cloud/transfer exclusion rules so private records never leave your phone unexpectedly.
-- **Encrypted Backups & Privacy Lock:** Protect the app with PIN or biometric lock, and move your diary to a new phone using password-encrypted AES-GCM backup files (**Settings → Backup & Restore**).
-- **Hardware-Backed Credential Vault:** Any optional API keys or bridge tokens are encrypted using Android Keystore. All external/agent write requests require explicit on-screen approval.
+- **PIN-Paired Local Wi-Fi Sync (Android ↔ iPhone):** Transfer your diary directly between Android and iPhone over your home Wi-Fi using a one-time 6-digit pairing PIN (auto-expiring, strictly restricted to private local network IPs, zero cloud servers).
+- **Encrypted Backups & Biometric Privacy Lock:** Protect the app with PIN, Face ID, or biometric lock, and save password-encrypted AES-256-GCM local backups (**Settings → Backup & Restore**).
+- **Hardware-Backed Credential Vault:** Optional API keys and bridge tokens are encrypted in Android Keystore / iOS Keychain, and every AI/MCP write proposal requires explicit on-screen approval.
 
 See [PRIVACY.md](PRIVACY.md) and [SECURITY.md](SECURITY.md) for full details.
 

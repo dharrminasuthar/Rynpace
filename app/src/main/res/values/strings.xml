@@ -253,4 +253,10 @@
     <string name="quick_eat_again">Eat Again</string>
     <string name="quick_due_supplements">Supplements Due</string>
     <string name="quick_take_pill">Take</string>
+    <string name="settings_lan_sync_button">Local Wi-Fi Sync (Android ↔ iPhone)</string>
+    <string name="settings_lan_sync_title">Local Wi-Fi Cross-Device Sync</string>
+    <string name="settings_lan_sync_desc">Keep this window open on the same Wi-Fi network. On your iPhone or second phone, enter the URL and 6-digit PIN in Settings → Local Wi-Fi Sync. Auto-expires in 10 minutes.</string>
+    <string name="settings_lan_sync_url_label">Sync URL: %1$s</string>
+    <string name="settings_lan_sync_pin_label">6-Digit Pairing PIN: %1$s</string>
+    <string name="settings_lan_sync_stop">Stop Wi-Fi Sync</string>
 </resources>

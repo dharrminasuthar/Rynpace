@@ -49,7 +49,11 @@ data class WidgetTelemetrySnapshot(
     val steps: Int,
     val readinessScore: Int?,
     val hideCalories: Boolean = false,
-    val locked: Boolean = false
+    val locked: Boolean = false,
+    val proteinConsumedG: Int = 0,
+    val proteinTargetG: Int? = null,
+    val todayRoutineName: String? = null,
+    val hasTrainedToday: Boolean = false,
 )
 
 /**
@@ -158,10 +162,20 @@ open class CoreMetricWidgetProvider : AppWidgetProvider() {
         val db = CoreMetricDatabase.getInstance(context)
         val prefs = UserPreferencesRepository(context).preferencesFlow.first()
 
-        val calories = db.nutritionDao().getFoodLogsByDateOnce(todayKey).sumOf { it.calories }.roundToInt()
+        val foodLogsToday = db.nutritionDao().getFoodLogsByDateOnce(todayKey)
+        val calories = foodLogsToday.sumOf { it.calories }.roundToInt()
+        val proteinConsumedG = foodLogsToday.sumOf { it.proteinG }.roundToInt()
         val profile = db.nutritionDao().getProfileOnce()
         val hasTrainedToday = db.workoutDao().hasWorkoutOnDate(todayKey) ||
             db.workoutDao().hasCardioOnDate(todayKey)
+        val todayRoutineName = runCatching {
+            val todayKeyShort = java.time.LocalDate.now().dayOfWeek.name.take(3)
+                .lowercase().replaceFirstChar { it.uppercase() }
+            val scheduled = runCatching {
+                org.json.JSONObject(prefs.weeklySplitScheduleJson).optString(todayKeyShort).trim()
+            }.getOrNull()?.takeIf { it.isNotBlank() && !it.equals("Rest", ignoreCase = true) }
+            scheduled ?: db.workoutDao().getAllRoutinesOnce().firstOrNull()?.name
+        }.getOrNull()
         val trainingDayBoost = if (prefs.trainingDayBoostEnabled && hasTrainedToday) prefs.trainingDayExtraKcal else 0
         val lutealBuffer = if (prefs.cycleTrackingEnabled) {
             UnifiedFitnessIntelligence.computeCycleGuidance(
@@ -183,7 +197,11 @@ open class CoreMetricWidgetProvider : AppWidgetProvider() {
             steps = steps,
             hideCalories = prefs.privacy.hideCalories || prefs.privacyLockEnabled,
             locked = prefs.privacyLockEnabled,
-            readinessScore = readiness?.readinessScore
+            readinessScore = readiness?.readinessScore,
+            proteinConsumedG = proteinConsumedG,
+            proteinTargetG = profile?.proteinTargetG,
+            todayRoutineName = todayRoutineName,
+            hasTrainedToday = hasTrainedToday,
         )
 
         val openAppIntent = Intent(context, app.rynpace.github.MainActivity::class.java).apply {
@@ -374,7 +392,17 @@ open class CoreMetricWidgetProvider : AppWidgetProvider() {
                     }
                     append(" • ")
                 }
-                append("${String.format(Locale.US, "%,d", snapshot.steps)} steps logged")
+                if (!snapshot.hideCalories && snapshot.proteinTargetG != null && snapshot.proteinTargetG > 0) {
+                    append("P ${snapshot.proteinConsumedG}/${snapshot.proteinTargetG}g")
+                    append(" • ")
+                }
+                if (snapshot.hasTrainedToday) {
+                    append("Trained today")
+                } else if (!snapshot.todayRoutineName.isNullOrBlank()) {
+                    append("Next: ${snapshot.todayRoutineName}")
+                } else {
+                    append("${String.format(Locale.US, "%,d", snapshot.steps)} steps logged")
+                }
             }
 
             return RemoteViews(context.packageName, R.layout.widget_coremetric_summary).apply {

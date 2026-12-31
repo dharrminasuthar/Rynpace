@@ -1710,6 +1710,76 @@ fun SettingsScreen(
                             .testTag("export_readable_backup_button")
                     ) { Text(stringResource(R.string.ui_export_readable_json_without_a_password)) }
 
+                    var lanSyncHostUrl by remember { mutableStateOf<String?>(null) }
+                    var lanSyncPin by remember { mutableStateOf<String?>(null) }
+                    var lanSyncServer by remember { mutableStateOf<app.rynpace.github.data.platform.LocalLanSyncServer?>(null) }
+                    var lanSyncNotice by remember { mutableStateOf<String?>(null) }
+
+                    DisposableEffect(Unit) {
+                        onDispose {
+                            lanSyncServer?.stop()
+                            lanSyncServer = null
+                        }
+                    }
+
+                    OutlinedButton(
+                        onClick = {
+                            runCatching {
+                                val (server, url, pin) = app.rynpace.github.data.platform.LocalLanSyncServer.startForRoomDatabase(context)
+                                lanSyncServer = server
+                                lanSyncHostUrl = url
+                                lanSyncPin = pin
+                                lanSyncNotice = null
+                            }.onFailure { err ->
+                                lanSyncNotice = err.message
+                            }
+                        },
+                        enabled = !isTransferBusy,
+                        modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)
+                            .testTag("start_local_lan_sync_button"),
+                        shape = RoundedCornerShape(12.dp)
+                    ) { Text(stringResource(R.string.settings_lan_sync_button)) }
+
+                    if (lanSyncHostUrl != null && lanSyncPin != null) {
+                        AlertDialog(
+                            onDismissRequest = {
+                                lanSyncServer?.stop()
+                                lanSyncServer = null
+                                lanSyncHostUrl = null
+                                lanSyncPin = null
+                            },
+                            title = { Text(stringResource(R.string.settings_lan_sync_title)) },
+                            text = {
+                                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                                    Text(
+                                        text = stringResource(R.string.settings_lan_sync_desc),
+                                        style = MaterialTheme.typography.bodySmall,
+                                    )
+                                    Text(
+                                        text = stringResource(R.string.settings_lan_sync_url_label, lanSyncHostUrl.orEmpty()),
+                                        style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.Bold),
+                                    )
+                                    Text(
+                                        text = stringResource(R.string.settings_lan_sync_pin_label, lanSyncPin.orEmpty()),
+                                        style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.ExtraBold),
+                                        color = MaterialTheme.colorScheme.primary,
+                                    )
+                                    lanSyncNotice?.let { Text(it, style = MaterialTheme.typography.bodySmall) }
+                                }
+                            },
+                            confirmButton = {
+                                Button(
+                                    onClick = {
+                                        lanSyncServer?.stop()
+                                        lanSyncServer = null
+                                        lanSyncHostUrl = null
+                                        lanSyncPin = null
+                                    },
+                                ) { Text(stringResource(R.string.settings_lan_sync_stop)) }
+                            },
+                        )
+                    }
+
                     HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
 
                     Text(
