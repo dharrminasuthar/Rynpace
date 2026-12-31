@@ -33,9 +33,9 @@ This creates a local RSA-4096 (25-year) PKCS12 upload keystore (`my-upload-key.j
 - `KEY_PASSWORD`: Key password
 - `KEY_ALIAS`: Key alias (defaults to `upload`)
 - `EXPECTED_CERT_SHA256`: SHA-256 fingerprint of the expected signing certificate (verified via `apksigner verify --print-certs`)
-- `GOOGLE_PLAY_SERVICE_ACCOUNT_JSON`: Google Play Console API service account JSON granted **Release to testing tracks** (and **Release apps to production** for production track uploads) for `app.rynpace.fitness`
+- **Google Play Publishing Auth (Keyless WIF, recommended):** Configured via GCP Workload Identity Federation (`rynpace-play-publisher@rynpace-qa.iam.gserviceaccount.com` on `rynpace-release` pool, locked to `dharrminasuthar/Rynpace`'s `release` environment on `main`/`v*` tags) — zero static JSON keys required. Invite the service account in Play Console under **Users and permissions** with **Release to testing tracks** (and **Release apps to production** when ready) for `app.rynpace.fitness`. Forks may optionally override via repo variables (`GOOGLE_PLAY_WIF_PROVIDER`, `GOOGLE_PLAY_WIF_SERVICE_ACCOUNT`) or `GOOGLE_PLAY_SERVICE_ACCOUNT_JSON`.
 
-> **First Play Console Upload Rule:** Google Play's Developer API requires the very first `.aab` for `app.rynpace.fitness` to be uploaded once manually in Play Console (**Testing → Internal testing**). Every subsequent release can be uploaded automatically by GitHub Actions.
+> **First Play Console Upload Rule:** Google Play's Developer API requires the very first `.aab` for `app.rynpace.fitness` to be uploaded once manually in Play Console (**Testing → Internal testing**). Every subsequent release uploads automatically from GitHub Actions.
 
 ## 3. Triggering an Automated Release (Tag Push or Manual Dispatch)
 

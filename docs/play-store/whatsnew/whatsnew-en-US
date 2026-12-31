@@ -1,5 +1,5 @@
-Rynpace 1.1.0 — Play Store Release:
-• 24 personalized micronutrients (NIH DRI) + 9 essential amino acids with Leucine MPS & BCAA tracking
-• Accurate GTIN barcode scanner with on-device ML Kit Nutrition Label OCR, ml liquid logging & 30-day offline cache
-• 682-exercise library, cleaner tabs with zero duplicates, long-press set types, and Mobility routine player
-• WCAG AA light/dark contrast, collapsible disclosures, smooth Compose motion, and haptic feedback
+Rynpace 1.2.0:
+• Automated Play Store release pipeline with R8 mapping & native crash symbols included
+• 24 personalized micronutrients (NIH DRI) + 9 essential amino acids (Leucine MPS & BCAAs)
+• High-accuracy barcode scanner, on-device Nutrition Label OCR, ml liquid logging & offline cache
+• 682-exercise library, Mobility routine player, cleaner navigation, and WCAG AA light/dark contrast

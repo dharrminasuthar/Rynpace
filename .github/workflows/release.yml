@@ -66,6 +66,7 @@ jobs:
     timeout-minutes: 40
     permissions:
       contents: write
+      id-token: write
     outputs:
       tag: ${{ steps.meta.outputs.tag }}
       version_name: ${{ steps.meta.outputs.version_name }}
@@ -84,6 +85,7 @@ jobs:
         env:
           EVENT_NAME: ${{ github.event_name }}
           REF_NAME: ${{ github.ref_name }}
+          REPO_FULL: ${{ github.repository }}
           INPUT_TAG: ${{ inputs.tag_name }}
           PREV_CODE: ${{ inputs.previous_version_code }}
           INPUT_PUBLISH_GH: ${{ inputs.publish_github_release }}
@@ -91,6 +93,8 @@ jobs:
           INPUT_PLAY_STATUS: ${{ inputs.play_status }}
           INPUT_ROLLOUT: ${{ inputs.rollout_fraction }}
           INPUT_INCLUDE_IOS: ${{ inputs.include_ios_ipa }}
+          VAR_WIF_PROVIDER: ${{ vars.GOOGLE_PLAY_WIF_PROVIDER }}
+          VAR_WIF_SA: ${{ vars.GOOGLE_PLAY_WIF_SERVICE_ACCOUNT }}
           HAS_PLAY_SECRET: ${{ secrets.GOOGLE_PLAY_SERVICE_ACCOUNT_JSON != '' }}
         run: |
           set -euo pipefail
@@ -113,6 +117,16 @@ jobs:
           include_ios = "true" if event == "push" else (os.environ.get("INPUT_INCLUDE_IOS") or "true")
           has_play_secret = os.environ.get("HAS_PLAY_SECRET", "false").lower() == "true"
 
+          default_wif_provider = "projects/913859201274/locations/global/workloadIdentityPools/rynpace-release/providers/github-release"
+          default_wif_sa = "rynpace-play-publisher@rynpace-qa.iam.gserviceaccount.com"
+          repo_full = os.environ.get("REPO_FULL", "")
+          wif_provider = (os.environ.get("VAR_WIF_PROVIDER") or "").strip()
+          wif_sa = (os.environ.get("VAR_WIF_SA") or "").strip()
+          if not wif_provider and not wif_sa and repo_full == "dharrminasuthar/Rynpace":
+              wif_provider = default_wif_provider
+              wif_sa = default_wif_sa
+          has_wif = bool(wif_provider and wif_sa)
+
           if app_id != "app.rynpace.fitness":
               sys.exit(f"Unexpected applicationId: {app_id}")
           if tag != f"v{v_name}":
@@ -124,13 +138,14 @@ jobs:
               if not (0.0 < frac <= 1.0):
                   sys.exit(f"rollout_fraction must be in (0, 1], got {rollout}")
 
-          should_upload_play = (play_track != "none") and has_play_secret
-          if play_track != "none" and not has_play_secret:
+          play_auth_mode = "wif" if has_wif else ("json" if has_play_secret else "none")
+          should_upload_play = (play_track != "none") and (play_auth_mode != "none")
+          if play_track != "none" and play_auth_mode == "none":
               if event == "workflow_dispatch":
-                  sys.exit("GOOGLE_PLAY_SERVICE_ACCOUNT_JSON secret is missing in 'release' environment.")
-              print("::notice::Skipping Play Store upload on tag push because GOOGLE_PLAY_SERVICE_ACCOUNT_JSON is not configured yet.")
+                  sys.exit("Configure keyless WIF (GOOGLE_PLAY_WIF_PROVIDER + GOOGLE_PLAY_WIF_SERVICE_ACCOUNT) or GOOGLE_PLAY_SERVICE_ACCOUNT_JSON.")
+              print("::notice::Skipping Play Store upload on tag push because no Google Play auth is configured.")
 
-          print(f"Verified identity={app_id} versionName={v_name} versionCode={v_code} tag={tag} play_track={play_track} upload_play={should_upload_play} include_ios={include_ios}")
+          print(f"Verified identity={app_id} versionName={v_name} versionCode={v_code} tag={tag} play_track={play_track} play_auth_mode={play_auth_mode} upload_play={should_upload_play} include_ios={include_ios}")
           with open(os.environ["GITHUB_ENV"], "a", encoding="utf-8") as env:
               env.write(f"RYNPACE_TAG={tag}\n")
               env.write(f"RYNPACE_VERSION_NAME={v_name}\n")
@@ -145,6 +160,9 @@ jobs:
               out.write(f"version_code={v_code}\n")
               out.write(f"include_ios_ipa={include_ios}\n")
               out.write(f"upload_play={'true' if should_upload_play else 'false'}\n")
+              out.write(f"play_auth_mode={play_auth_mode}\n")
+              out.write(f"wif_provider={wif_provider}\n")
+              out.write(f"wif_sa={wif_sa}\n")
               out.write(f"is_staged={'true' if play_status == 'inProgress' else 'false'}\n")
           PY
 
@@ -303,13 +321,24 @@ jobs:
               --target "$GITHUB_SHA"
           fi
 
+      - name: Authenticate to Google Play via keyless Workload Identity Federation
+        id: play-auth
+        if: steps.meta.outputs.upload_play == 'true' && steps.meta.outputs.play_auth_mode == 'wif'
+        uses: google-github-actions/auth@9f7340860df7cdfaba9f643d21e26ff0024a5e77 # v3.1.0
+        with:
+          workload_identity_provider: ${{ steps.meta.outputs.wif_provider }}
+          service_account: ${{ steps.meta.outputs.wif_sa }}
+          create_credentials_file: true
+
       - name: Upload signed AAB to Google Play (standard / draft / completed)
         if: steps.meta.outputs.upload_play == 'true' && steps.meta.outputs.is_staged != 'true'
         uses: r0adkll/upload-google-play@v1
         with:
-          serviceAccountJsonPlainText: ${{ secrets.GOOGLE_PLAY_SERVICE_ACCOUNT_JSON }}
+          serviceAccountJson: ${{ steps.play-auth.outputs.credentials_file_path }}
+          serviceAccountJsonPlainText: ${{ steps.meta.outputs.play_auth_mode == 'json' && secrets.GOOGLE_PLAY_SERVICE_ACCOUNT_JSON || '' }}
           packageName: app.rynpace.fitness
           releaseFiles: dist/Rynpace-*.aab
+          mappingFile: app/build/outputs/mapping/release/mapping.txt
           track: ${{ env.RYNPACE_PLAY_TRACK }}
           status: ${{ env.RYNPACE_PLAY_STATUS }}
           releaseName: Rynpace ${{ env.RYNPACE_VERSION_NAME }} (v${{ env.RYNPACE_VERSION_CODE }})
@@ -319,9 +348,11 @@ jobs:
         if: steps.meta.outputs.upload_play == 'true' && steps.meta.outputs.is_staged == 'true'
         uses: r0adkll/upload-google-play@v1
         with:
-          serviceAccountJsonPlainText: ${{ secrets.GOOGLE_PLAY_SERVICE_ACCOUNT_JSON }}
+          serviceAccountJson: ${{ steps.play-auth.outputs.credentials_file_path }}
+          serviceAccountJsonPlainText: ${{ steps.meta.outputs.play_auth_mode == 'json' && secrets.GOOGLE_PLAY_SERVICE_ACCOUNT_JSON || '' }}
           packageName: app.rynpace.fitness
           releaseFiles: dist/Rynpace-*.aab
+          mappingFile: app/build/outputs/mapping/release/mapping.txt
           track: ${{ env.RYNPACE_PLAY_TRACK }}
           status: inProgress
           userFraction: ${{ env.RYNPACE_ROLLOUT_FRACTION }}
