@@ -134,26 +134,98 @@ object YukaHealthScorer {
     }
 
     /**
-     * Resolves calories per 100g from explicit kcal fields first, falling back to kJ / 4.184
-     * only when kcal is absent. Never double-converts explicit kcal values.
+     * Resolves calories per 100g from explicit per-100g kcal fields first, falling back to
+     * per-100g kJ / 4.184 only when kcal is absent.
+     *
+     * Open Food Facts API v2 guarantees `energy_100g` is ALWAYS in kJ (even when `energy_unit == "kcal"`
+     * for display formatting). Never fall back to unqualified per-serving `energy-kcal`/`energy-kj`
+     * as if they were per-100g.
      */
     fun convertEnergyToKcal(nutriments: OpenFoodFactsNutriments?): Double? {
         if (nutriments == null) return null
-        val explicitKcal = (nutriments.energyKcal100g ?: nutriments.energyKcal)
-            ?.takeIf { it.isFinite() && it >= 0.0 }
+        val explicitKcal = nutriments.energyKcal100g?.takeIf { it.isFinite() && it >= 0.0 }
         if (explicitKcal != null) return explicitKcal
 
-        val explicitKj = (nutriments.energyKj100g ?: nutriments.energyKj)
-            ?.takeIf { it.isFinite() && it >= 0.0 }
+        val explicitKj = nutriments.energyKj100g?.takeIf { it.isFinite() && it >= 0.0 }
         if (explicitKj != null) return explicitKj / KJ_PER_KCAL
 
-        val genericEnergy = nutriments.energy100g?.takeIf { it.isFinite() && it >= 0.0 }
+        // Open Food Facts `energy_100g` is always canonical kJ per 100g
+        val genericEnergyKj = nutriments.energy100g?.takeIf { it.isFinite() && it >= 0.0 }
             ?: return null
-        return when (nutriments.energyUnit?.trim()?.lowercase(Locale.US)) {
-            "kcal" -> genericEnergy
-            "kj", null, "" -> genericEnergy / KJ_PER_KCAL
-            else -> genericEnergy / KJ_PER_KCAL
+        return genericEnergyKj / KJ_PER_KCAL
+    }
+
+    /**
+     * Parses declared serving weight/volume from `serving_quantity` + `serving_quantity_unit`,
+     * falling back to parsing `serving_size` text (e.g. "1 bar (60 g)", "250 ml", "12 fl oz (355ml)", "2 oz").
+     * Returns Pair(amountInGramsOrMl, isVolumeBasis).
+     */
+    internal fun resolveServingAndBasis(product: OpenFoodFactsProduct): Pair<Double?, Boolean> {
+        val rawSize = product.servingSize.orEmpty()
+        val per = product.nutritionDataPer?.trim()?.lowercase(Locale.US).orEmpty()
+        val unitField = product.servingQuantityUnit?.trim()?.lowercase(Locale.US).orEmpty()
+
+        val hasExplicitGramsInSize = Regex("""(?i)\b\d+(?:[.,]\d+)?\s*g\b""").containsMatchIn(rawSize)
+        val hasLiquidUnitInSize = Regex("""(?i)\b\d+(?:[.,]\d+)?\s*(?:ml|cl|dl|l|fl\.?\s*oz)\b""").containsMatchIn(rawSize)
+        val isVolumeUnitField = unitField in setOf("ml", "cl", "dl", "l", "fl oz", "fl. oz", "fl.oz")
+
+        val isVolumeBasis = when {
+            per == "100ml" || per == "100 ml" -> true
+            per == "100g" || per == "100 g" -> false
+            hasExplicitGramsInSize -> false // Dual-unit labels like "240 ml (245 g)" use gram basis
+            isVolumeUnitField -> true
+            hasLiquidUnitInSize -> true
+            else -> false
         }
+
+        val qty = product.servingQuantity?.takeIf { it.isFinite() && it > 0.0 }
+        val fromQtyField: Double? = qty?.let { q ->
+            when (unitField) {
+                "oz" -> q * 28.3495
+                "fl oz", "fl. oz", "fl.oz" -> q * 29.5735
+                "cl" -> q * 10.0
+                "dl" -> q * 100.0
+                "l" -> q * 1000.0
+                "kg" -> q * 1000.0
+                else -> q
+            }
+        }?.takeIf { it in 0.5..5000.0 }
+
+        if (fromQtyField != null) {
+            return fromQtyField to isVolumeBasis
+        }
+
+        // Fallback: extract quantity from serving_size string
+        val gMatch = Regex("""(?i)(\d+(?:[.,]\d+)?)\s*g\b""").find(rawSize)
+        if (!isVolumeBasis && gMatch != null) {
+            val v = gMatch.groupValues[1].replace(',', '.').toDoubleOrNull()?.takeIf { it in 0.5..5000.0 }
+            if (v != null) return v to false
+        }
+        val mlMatch = Regex("""(?i)(\d+(?:[.,]\d+)?)\s*(ml|cl|dl|l)\b""").find(rawSize)
+        if (mlMatch != null) {
+            val rawNum = mlMatch.groupValues[1].replace(',', '.').toDoubleOrNull()
+            val u = mlMatch.groupValues[2].lowercase(Locale.US)
+            val ml = rawNum?.let {
+                when (u) {
+                    "cl" -> it * 10.0
+                    "dl" -> it * 100.0
+                    "l" -> it * 1000.0
+                    else -> it
+                }
+            }?.takeIf { it in 0.5..5000.0 }
+            if (ml != null) return ml to isVolumeBasis
+        }
+        val flOzMatch = Regex("""(?i)(\d+(?:[.,]\d+)?)\s*fl\.?\s*oz\b""").find(rawSize)
+        if (flOzMatch != null) {
+            val ml = flOzMatch.groupValues[1].replace(',', '.').toDoubleOrNull()?.times(29.5735)?.takeIf { it in 0.5..5000.0 }
+            if (ml != null) return ml to true
+        }
+        val ozMatch = Regex("""(?i)(\d+(?:[.,]\d+)?)\s*oz\b""").find(rawSize)
+        if (ozMatch != null) {
+            val grams = ozMatch.groupValues[1].replace(',', '.').toDoubleOrNull()?.times(28.3495)?.takeIf { it in 0.5..5000.0 }
+            if (grams != null) return grams to false
+        }
+        return null to isVolumeBasis
     }
 
     fun mapProduct(product: OpenFoodFactsProduct, fallbackBarcode: String = ""): ScannedFoodProduct {
@@ -164,25 +236,70 @@ object YukaHealthScorer {
 
         val n = product.nutriments
         val dataQualityWarnings = mutableListOf<String>()
-        val measuredKcal = convertEnergyToKcal(n)
-        val measuredProtein = n?.proteins100g?.takeIf { it.isFinite() && it >= 0.0 }
-        val measuredCarbs = n?.carbohydrates100g?.takeIf { it.isFinite() && it >= 0.0 }
-        val measuredFat = n?.fat100g?.takeIf { it.isFinite() && it >= 0.0 }
-        val measuredFiber = n?.fiber100g?.takeIf { it.isFinite() && it >= 0.0 }
-        val measuredSugar = n?.sugars100g?.takeIf { it.isFinite() && it >= 0.0 }
-        val measuredSatFat = n?.saturatedFat100g?.takeIf { it.isFinite() && it >= 0.0 }
+        var measuredKcal = convertEnergyToKcal(n)
+        val measuredProtein = n?.proteins100g?.takeIf { it.isFinite() && it in 0.0..100.0 }
+        val measuredCarbs = n?.carbohydrates100g?.takeIf { it.isFinite() && it in 0.0..100.0 }
+        val measuredFat = n?.fat100g?.takeIf { it.isFinite() && it in 0.0..100.0 }
+        val measuredFiber = n?.fiber100g?.takeIf { it.isFinite() && it in 0.0..100.0 }
+        val measuredSugar = n?.sugars100g?.takeIf { it.isFinite() && it in 0.0..100.0 }
+        val measuredSatFat = n?.saturatedFat100g?.takeIf { it.isFinite() && it in 0.0..100.0 }
 
-        // Open Food Facts reports sodium_100g / salt_100g in GRAMS per 100g -> continuous conversion to mg
-        val measuredSodiumG = n?.sodium100g?.takeIf { it.isFinite() && it >= 0.0 }
-            ?: n?.salt100g?.takeIf { it.isFinite() && it >= 0.0 }?.times(SALT_TO_SODIUM_RATIO)
-        val measuredSodiumMg = measuredSodiumG?.let { grams ->
-            val rawMg = grams * GRAMS_TO_MG
-            if (rawMg > 40_000.0) {
-                dataQualityWarnings += "Implausible sodium value (${format1(rawMg)} mg / 100g capped at 40,000 mg)"
-                40_000.0
-            } else {
-                rawMg
+        // Physical bounds & Atwater 4/4/9 sanity validation
+        if (measuredProtein != null && measuredCarbs != null && measuredFat != null) {
+            val macroSum = measuredProtein + measuredCarbs + measuredFat
+            if (macroSum > 105.0) {
+                dataQualityWarnings += "Macros sum to ${format1(macroSum)}g / 100g (> 100g) — verify package label"
             }
+            val atwaterKcal = measuredProtein * 4.0 + measuredCarbs * 4.0 + measuredFat * 9.0
+            if (measuredKcal != null) {
+                if (measuredKcal > 920.0) {
+                    val dividedByKj = measuredKcal / KJ_PER_KCAL
+                    if (atwaterKcal > 20.0 && kotlin.math.abs(dividedByKj - atwaterKcal) / atwaterKcal <= 0.25) {
+                        dataQualityWarnings += "Label calories (${measuredKcal.roundToInt()}) looked like kJ and were converted to ${dividedByKj.roundToInt()} kcal — verify package"
+                        measuredKcal = dividedByKj
+                    } else {
+                        dataQualityWarnings += "Calories (${measuredKcal.roundToInt()} kcal / 100g) exceed physical maximum (900 kcal) — verify package label"
+                    }
+                } else if (atwaterKcal >= 40.0 && measuredKcal >= 20.0) {
+                    val ratioDiff = kotlin.math.abs(measuredKcal - atwaterKcal) / kotlin.math.max(measuredKcal, atwaterKcal)
+                    if (ratioDiff > 0.35) {
+                        dataQualityWarnings += "Calories (${measuredKcal.roundToInt()} kcal) differ from macros (~${atwaterKcal.roundToInt()} kcal) — verify package label"
+                    }
+                }
+            }
+        } else if (measuredKcal != null && measuredKcal > 920.0) {
+            dataQualityWarnings += "Calories (${measuredKcal.roundToInt()} kcal / 100g) exceed physical maximum — verify package label"
+        }
+
+        if (measuredSugar != null && measuredCarbs != null && measuredSugar > measuredCarbs + 1.0) {
+            dataQualityWarnings += "Sugars (${format1(measuredSugar)}g) exceed total carbs (${format1(measuredCarbs)}g) — verify label"
+        }
+        if (measuredSatFat != null && measuredFat != null && measuredSatFat > measuredFat + 1.0) {
+            dataQualityWarnings += "Saturated fat (${format1(measuredSatFat)}g) exceeds total fat (${format1(measuredFat)}g) — verify label"
+        }
+
+        // Open Food Facts reports sodium_100g / salt_100g in GRAMS per 100g -> continuous conversion to mg,
+        // with cross-checking against salt_100g / 2.5 to catch 1000x mg-entered-as-g typos.
+        val rawSodiumG = n?.sodium100g?.takeIf { it.isFinite() && it >= 0.0 }
+        val rawSaltG = n?.salt100g?.takeIf { it.isFinite() && it >= 0.0 }
+        val saltImpliedSodiumMg = rawSaltG?.times(SALT_TO_SODIUM_RATIO)?.times(GRAMS_TO_MG)?.takeIf { it <= 40_000.0 }
+        val measuredSodiumMg: Double? = when {
+            rawSodiumG != null -> {
+                val asMg = rawSodiumG * GRAMS_TO_MG
+                when {
+                    asMg <= 40_000.0 -> asMg
+                    saltImpliedSodiumMg != null -> {
+                        dataQualityWarnings += "Sodium field looked out of range; used salt-equivalent (${saltImpliedSodiumMg.roundToInt()} mg / 100g)"
+                        saltImpliedSodiumMg
+                    }
+                    else -> {
+                        dataQualityWarnings += "Implausible sodium value (${format1(asMg)} mg / 100g) excluded — verify package label"
+                        null
+                    }
+                }
+            }
+            saltImpliedSodiumMg != null -> saltImpliedSodiumMg
+            else -> null
         }
 
         val kcal = measuredKcal ?: 0.0
@@ -194,17 +311,26 @@ object YukaHealthScorer {
         val satFat = measuredSatFat ?: 0.0
         val sodiumMg = measuredSodiumMg ?: 0.0
 
-        // Open Food Facts API v2 reports micronutrients in GRAMS per 100g.
-        // Apply exact continuous g->mg (*1,000) and g->µg (*1,000,000) conversion without discontinuous jumps.
-        val vitAMcg = convertGramsToMicrograms(n?.vitaminA100g, maxPlausibleMcg = 5_000.0, nutrientLabel = "Vitamin A", warnings = dataQualityWarnings)
-        val vitCMg = convertGramsToMilligrams(n?.vitaminC100g, maxPlausibleMg = 2_000.0, nutrientLabel = "Vitamin C", warnings = dataQualityWarnings)
-        val vitDMcg = convertGramsToMicrograms(n?.vitaminD100g, maxPlausibleMcg = 200.0, nutrientLabel = "Vitamin D", warnings = dataQualityWarnings)
-        val vitB12Mcg = convertGramsToMicrograms(n?.vitaminB12100g, maxPlausibleMcg = 200.0, nutrientLabel = "Vitamin B12", warnings = dataQualityWarnings)
-        val calciumMg = convertGramsToMilligrams(n?.calcium100g, maxPlausibleMg = 3_000.0, nutrientLabel = "Calcium", warnings = dataQualityWarnings)
-        val ironMg = convertGramsToMilligrams(n?.iron100g, maxPlausibleMg = 150.0, nutrientLabel = "Iron", warnings = dataQualityWarnings)
-        val potassiumMg = convertGramsToMilligrams(n?.potassium100g, maxPlausibleMg = 6_000.0, nutrientLabel = "Potassium", warnings = dataQualityWarnings)
-        val magnesiumMg = convertGramsToMilligrams(n?.magnesium100g, maxPlausibleMg = 1_500.0, nutrientLabel = "Magnesium", warnings = dataQualityWarnings)
-        val zincMg = convertGramsToMilligrams(n?.zinc100g, maxPlausibleMg = 100.0, nutrientLabel = "Zinc", warnings = dataQualityWarnings)
+        // Unit-aware micronutrient conversion: returns null (marked unknown + warning) on negative/NaN/implausible overflows
+        val measuredVitAMcg = convertMicroToTargetUnit(n?.vitaminA100g, n?.vitaminAUnit, TargetMicroUnit.MCG, 5_000.0, "Vitamin A", dataQualityWarnings)
+        val measuredVitCMg = convertMicroToTargetUnit(n?.vitaminC100g, n?.vitaminCUnit, TargetMicroUnit.MG, 2_000.0, "Vitamin C", dataQualityWarnings)
+        val measuredVitDMcg = convertMicroToTargetUnit(n?.vitaminD100g, n?.vitaminDUnit, TargetMicroUnit.MCG, 200.0, "Vitamin D", dataQualityWarnings)
+        val measuredVitB12Mcg = convertMicroToTargetUnit(n?.vitaminB12100g, n?.vitaminB12Unit, TargetMicroUnit.MCG, 200.0, "Vitamin B12", dataQualityWarnings)
+        val measuredCalciumMg = convertMicroToTargetUnit(n?.calcium100g, n?.calciumUnit, TargetMicroUnit.MG, 3_000.0, "Calcium", dataQualityWarnings)
+        val measuredIronMg = convertMicroToTargetUnit(n?.iron100g, n?.ironUnit, TargetMicroUnit.MG, 150.0, "Iron", dataQualityWarnings)
+        val measuredPotassiumMg = convertMicroToTargetUnit(n?.potassium100g, n?.potassiumUnit, TargetMicroUnit.MG, 6_000.0, "Potassium", dataQualityWarnings)
+        val measuredMagnesiumMg = convertMicroToTargetUnit(n?.magnesium100g, n?.magnesiumUnit, TargetMicroUnit.MG, 1_500.0, "Magnesium", dataQualityWarnings)
+        val measuredZincMg = convertMicroToTargetUnit(n?.zinc100g, n?.zincUnit, TargetMicroUnit.MG, 100.0, "Zinc", dataQualityWarnings)
+
+        val vitAMcg = measuredVitAMcg ?: 0.0
+        val vitCMg = measuredVitCMg ?: 0.0
+        val vitDMcg = measuredVitDMcg ?: 0.0
+        val vitB12Mcg = measuredVitB12Mcg ?: 0.0
+        val calciumMg = measuredCalciumMg ?: 0.0
+        val ironMg = measuredIronMg ?: 0.0
+        val potassiumMg = measuredPotassiumMg ?: 0.0
+        val magnesiumMg = measuredMagnesiumMg ?: 0.0
+        val zincMg = measuredZincMg ?: 0.0
 
         val additives = parseAdditives(product.additivesTags.orEmpty())
         val isOrganic = isCertifiedOrganicLabels(product.labelsTags.orEmpty())
@@ -371,24 +497,26 @@ object YukaHealthScorer {
             ?.removePrefix("en:")
             ?: product.categoriesTags.orEmpty().lastOrNull()?.substringAfter(":")
 
+        val (resolvedServing, isVolumeBasis) = resolveServingAndBasis(product)
+
         return ScannedFoodProduct(
             barcode = code,
             name = name.trim(),
             brand = product.brands?.trim().orEmpty(),
-            defaultServingG = product.servingQuantity?.takeIf { it > 0.0 && it <= 2000.0 } ?: 100.0,
-            declaredServing = product.servingQuantity?.takeIf { it > 0 && it <= 2000 },
-            volumeBasis = Regex("""(?i)\b\d+(?:[.,]\d+)?\s*ml\b""").containsMatchIn(product.servingSize.orEmpty()),
+            defaultServingG = resolvedServing ?: 100.0,
+            declaredServing = resolvedServing,
+            volumeBasis = isVolumeBasis,
             measuredAddedSugar = n?.addedSugars100g?.takeIf { it in 0.0..100.0 },
             missingMicros = setOfNotNull(
-                if (n?.vitaminA100g == null) "vitaminA" else null,
-                if (n?.vitaminC100g == null) "vitaminC" else null,
-                if (n?.vitaminD100g == null) "vitaminD" else null,
-                if (n?.vitaminB12100g == null) "vitaminB12" else null,
-                if (n?.calcium100g == null) "calcium" else null,
-                if (n?.iron100g == null) "iron" else null,
-                if (n?.potassium100g == null) "potassium" else null,
-                if (n?.magnesium100g == null) "magnesium" else null,
-                if (n?.zinc100g == null) "zinc" else null
+                if (measuredVitAMcg == null) "vitaminA" else null,
+                if (measuredVitCMg == null) "vitaminC" else null,
+                if (measuredVitDMcg == null) "vitaminD" else null,
+                if (measuredVitB12Mcg == null) "vitaminB12" else null,
+                if (measuredCalciumMg == null) "calcium" else null,
+                if (measuredIronMg == null) "iron" else null,
+                if (measuredPotassiumMg == null) "potassium" else null,
+                if (measuredMagnesiumMg == null) "magnesium" else null,
+                if (measuredZincMg == null) "zinc" else null
             ),
             kcalPer100g = kcal,
             proteinPer100g = protein,
@@ -509,6 +637,48 @@ object YukaHealthScorer {
                 )
             }
         }.distinctBy { it.code }.sortedByDescending { it.risk.penalty }
+    }
+
+    internal enum class TargetMicroUnit(val symbol: String) { MG("mg"), MCG("µg") }
+
+    /**
+     * Unit-aware micronutrient normalizer for Open Food Facts `*_100g` fields.
+     * OFF stores `*_100g` in grams (g); if an implausible crowd-entry overflow occurs (e.g. mg or µg
+     * accidentally typed directly into `*_100g`), we cross-check `*_unit` and return null (unknown +
+     * data quality warning) rather than logging a fake megadose cap.
+     */
+    internal fun convertMicroToTargetUnit(
+        rawValue100g: Double?,
+        unitHint: String?,
+        target: TargetMicroUnit,
+        maxPlausibleTarget: Double,
+        nutrientLabel: String,
+        warnings: MutableList<String>
+    ): Double? {
+        val v = rawValue100g ?: return null
+        if (!v.isFinite() || v < 0.0) {
+            warnings += "Invalid $nutrientLabel value in source data — marked unknown"
+            return null
+        }
+        if (v == 0.0) return 0.0
+
+        val factorFromGrams = if (target == TargetMicroUnit.MG) GRAMS_TO_MG else GRAMS_TO_MCG
+        val fromGrams = v * factorFromGrams
+        if (fromGrams <= maxPlausibleTarget) return fromGrams
+
+        // If the raw grams conversion overflows plausible human-food bounds, check if `*_unit`
+        // indicates the contributor entered the value directly in target units (e.g., mg or µg)
+        val normUnit = unitHint?.trim()?.lowercase(Locale.US).orEmpty()
+        val unitMatchesTarget = when (target) {
+            TargetMicroUnit.MG -> normUnit == "mg"
+            TargetMicroUnit.MCG -> normUnit in setOf("µg", "ug", "mcg")
+        }
+        if (unitMatchesTarget && v <= maxPlausibleTarget) {
+            warnings += "$nutrientLabel source value looked entered in ${target.symbol} instead of g; verify package"
+            return v
+        }
+        warnings += "Implausible $nutrientLabel value (${format1(fromGrams)} ${target.symbol} / 100g) excluded — verify package label"
+        return null
     }
 
     internal fun convertGramsToMilligrams(

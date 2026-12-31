@@ -666,11 +666,12 @@ fun BarcodeScannerDialog(
                                     .clip(RoundedCornerShape(20.dp))
                             ) {
                                 if (cameraBindError == null) {
+                                    val haptic = androidx.compose.ui.platform.LocalHapticFeedback.current
                                     CameraBarcodePreview(
                                         hostLifecycleOwner = lifecycleOwner,
                                         bindAttemptKey = cameraBindAttempt,
                                         torchEnabled = torchEnabled && hasFlashUnit,
-                                        enabled = lookupState is BarcodeLookupState.Idle || lookupState is BarcodeLookupState.Error,
+                                        enabled = lookupState is BarcodeLookupState.Idle,
                                         onHasFlashChanged = { supported ->
                                             hasFlashUnit = supported
                                             if (!supported) torchEnabled = false
@@ -681,6 +682,7 @@ fun BarcodeScannerDialog(
                                             torchEnabled = false
                                         },
                                         onBarcodeScanned = { code ->
+                                            haptic.performHapticFeedback(androidx.compose.ui.hapticfeedback.HapticFeedbackType.LongPress)
                                             manualBarcode = code
                                             onBarcodeDetected(code)
                                         }
@@ -1083,12 +1085,7 @@ fun BarcodeScannerDialog(
                     }
 
                     is BarcodeLookupState.Found -> {
-                        if (lookupState.product.volumeBasis) {
-                            OutlinedButton(onClick = { onOpenManualFoodEntry?.invoke(lookupState.product.barcode) }) {
-                                Text("Enter weighed portion manually")
-                            }
-                            TextButton(onClick = onResetLookup) { Text("Back") }
-                        } else portions.SaveableStateProvider(lookupState.product.barcode) {
+                        portions.SaveableStateProvider(lookupState.product.barcode) {
                             androidx.compose.runtime.key(lookupState.product.personalVersion) {
                                 YukaProductInspectionView(
                                     onSlotChange = onSlotChange,
@@ -1175,6 +1172,46 @@ internal fun YukaProductInspectionView(
     }
 
     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        // Data Quality / Sanity Warnings Banner (Atwater mismatch, kJ-as-kcal typo, overflow)
+        if (product.dataQualityWarnings.isNotEmpty()) {
+            val warnInk = app.rynpace.github.ui.theme.RynpaceTheme.colors.carbsInk
+            Card(
+                shape = RoundedCornerShape(16.dp),
+                colors = CardDefaults.cardColors(containerColor = warnInk.copy(alpha = 0.12f)),
+                border = BorderStroke(1.dp, warnInk.copy(alpha = 0.55f)),
+                modifier = Modifier.fillMaxWidth().testTag("data_quality_warning_banner")
+            ) {
+                Column(
+                    modifier = Modifier.padding(12.dp),
+                    verticalArrangement = Arrangement.spacedBy(4.dp)
+                ) {
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(6.dp)
+                    ) {
+                        Icon(
+                            imageVector = Icons.Default.Warning,
+                            contentDescription = "Verify label warning",
+                            tint = warnInk,
+                            modifier = Modifier.size(18.dp)
+                        )
+                        Text(
+                            text = "Verify Package Label",
+                            style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold),
+                            color = warnInk
+                        )
+                    }
+                    product.dataQualityWarnings.forEach { warning ->
+                        Text(
+                            text = "• $warning",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurface
+                        )
+                    }
+                }
+            }
+        }
+
         // Dietary & Allergen Alert Banner
         if (dietaryWarnings.isNotEmpty()) {
             val extendedColors = app.rynpace.github.ui.theme.RynpaceTheme.colors
@@ -1754,7 +1791,7 @@ internal fun YukaProductInspectionView(
                 ) {
                     MacroBadge(
                         label = "Calories",
-                        value = resolvedKcalPer100g?.let { "${(it * factor).toInt()} kcal" } ?: "Unknown",
+                        value = resolvedKcalPer100g?.let { "${kotlin.math.round(it * factor).toInt()} kcal" } ?: "Unknown",
                         accent = MaterialTheme.colorScheme.primary,
                         modifier = Modifier.widthIn(min = 106.dp)
                     )
@@ -1788,22 +1825,62 @@ internal fun YukaProductInspectionView(
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
 
+                val measuredMicroParts = buildList {
+                    if ("vitaminA" !in product.missingMicros && product.vitaminAMcgPer100g > 0.0) add("Vit A ${String.format(Locale.US, "%.0fµg", product.vitaminAMcgPer100g * factor)}")
+                    if ("vitaminC" !in product.missingMicros && product.vitaminCMgPer100g > 0.0) add("Vit C ${String.format(Locale.US, "%.1fmg", product.vitaminCMgPer100g * factor)}")
+                    if ("vitaminD" !in product.missingMicros && product.vitaminDMcgPer100g > 0.0) add("Vit D ${String.format(Locale.US, "%.1fµg", product.vitaminDMcgPer100g * factor)}")
+                    if ("vitaminB12" !in product.missingMicros && product.vitaminB12McgPer100g > 0.0) add("B12 ${String.format(Locale.US, "%.1fµg", product.vitaminB12McgPer100g * factor)}")
+                    if ("calcium" !in product.missingMicros && product.calciumMgPer100g > 0.0) add("Ca ${String.format(Locale.US, "%.0fmg", product.calciumMgPer100g * factor)}")
+                    if ("iron" !in product.missingMicros && product.ironMgPer100g > 0.0) add("Fe ${String.format(Locale.US, "%.1fmg", product.ironMgPer100g * factor)}")
+                    if ("potassium" !in product.missingMicros && product.potassiumMgPer100g > 0.0) add("K ${String.format(Locale.US, "%.0fmg", product.potassiumMgPer100g * factor)}")
+                    if ("magnesium" !in product.missingMicros && product.magnesiumMgPer100g > 0.0) add("Mg ${String.format(Locale.US, "%.0fmg", product.magnesiumMgPer100g * factor)}")
+                    if ("zinc" !in product.missingMicros && product.zincMgPer100g > 0.0) add("Zn ${String.format(Locale.US, "%.1fmg", product.zincMgPer100g * factor)}")
+                }
+                if (measuredMicroParts.isNotEmpty()) {
+                    Text(
+                        text = "Micros: ${measuredMicroParts.joinToString(" • ")}",
+                        style = MaterialTheme.typography.labelSmall,
+                        color = app.rynpace.github.ui.theme.RynpaceTheme.colors.hydrationInk
+                    )
+                }
+
+                val unitSym = if (product.volumeBasis) "ml" else "g"
                 OutlinedTextField(
                     value = servingInput,
                     onValueChange = { servingInput = it },
-                    label = { Text("Serving Weight (g)") },
+                    label = { Text(if (product.volumeBasis) "Serving Volume (ml)" else "Serving Weight (g)") },
                     singleLine = true,
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
                     modifier = Modifier.fillMaxWidth().testTag("scanned_portion"),
                     shape = RoundedCornerShape(12.dp)
                 )
 
+                val declaredSrv = product.declaredServing?.takeIf { it in 5.0..2000.0 }
+                val portionPresets: List<Pair<String, String>> = remember(declaredSrv, unitSym) {
+                    buildList {
+                        if (declaredSrv != null && declaredSrv != 100.0) {
+                            add("½ srv" to (declaredSrv * 0.5).prettyAmount())
+                            add("1 srv (${declaredSrv.prettyAmount()}$unitSym)" to declaredSrv.prettyAmount())
+                            add("2 srv" to (declaredSrv * 2.0).prettyAmount())
+                        }
+                        if (product.volumeBasis) {
+                            add("100 ml" to "100")
+                            add("240 ml" to "240")
+                            add("355 ml" to "355")
+                        } else {
+                            add("50 g" to "50")
+                            add("100 g" to "100")
+                            add("150 g" to "150")
+                            add("200 g" to "200")
+                        }
+                    }.distinctBy { it.second }
+                }
                 LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    items(listOf(30, 50, 100, 150, 200)) { presetG ->
+                    items(portionPresets) { (chipLabel, chipVal) ->
                         FilterChip(
-                            selected = servingInput == presetG.toString(),
-                            onClick = { servingInput = presetG.toString() },
-                            label = { Text("$presetG g") }
+                            selected = servingInput == chipVal,
+                            onClick = { servingInput = chipVal },
+                            label = { Text(chipLabel) }
                         )
                     }
                 }
@@ -2025,12 +2102,34 @@ private fun CameraBarcodePreview(
     var boundCamera by remember { mutableStateOf<Camera?>(null) }
     var lastDetectedCode by remember { mutableStateOf<String?>(null) }
     var lastDetectedAtMs by remember { androidx.compose.runtime.mutableLongStateOf(0L) }
+    var pendingCode by remember { mutableStateOf<String?>(null) }
+    var pendingHits by remember { androidx.compose.runtime.mutableIntStateOf(0) }
 
     val currentEnabled by rememberUpdatedState(enabled)
     val currentTorchEnabled by rememberUpdatedState(torchEnabled)
     val currentOnBarcodeScanned by rememberUpdatedState(onBarcodeScanned)
     val currentOnHasFlashChanged by rememberUpdatedState(onHasFlashChanged)
     val currentOnBindError by rememberUpdatedState(onBindError)
+
+    DisposableEffect(boundCamera, previewView) {
+        val cam = boundCamera
+        if (cam != null) {
+            previewView.setOnTouchListener { v, event ->
+                if (event.action == android.view.MotionEvent.ACTION_UP) {
+                    runCatching {
+                        val point = previewView.meteringPointFactory.createPoint(event.x, event.y)
+                        val action = androidx.camera.core.FocusMeteringAction.Builder(point)
+                            .setAutoCancelDuration(3, java.util.concurrent.TimeUnit.SECONDS)
+                            .build()
+                        cam.cameraControl.startFocusAndMetering(action)
+                    }
+                    v.performClick()
+                }
+                true
+            }
+        }
+        onDispose { previewView.setOnTouchListener(null) }
+    }
 
     DisposableEffect(torchEnabled, boundCamera) {
         val cam = boundCamera
@@ -2104,7 +2203,16 @@ private fun CameraBarcodePreview(
                     val preview = Preview.Builder().build().also {
                         it.surfaceProvider = previewView.surfaceProvider
                     }
+                    val resolutionSelector = androidx.camera.core.resolutionselector.ResolutionSelector.Builder()
+                        .setResolutionStrategy(
+                            androidx.camera.core.resolutionselector.ResolutionStrategy(
+                                android.util.Size(1280, 720),
+                                androidx.camera.core.resolutionselector.ResolutionStrategy.FALLBACK_RULE_CLOSEST_HIGHER_THEN_LOWER
+                            )
+                        )
+                        .build()
                     val analysis = ImageAnalysis.Builder()
+                        .setResolutionSelector(resolutionSelector)
                         .setBackpressureStrategy(ImageAnalysis.STRATEGY_KEEP_ONLY_LATEST)
                         .build()
                     activeAnalysis = analysis
@@ -2125,14 +2233,23 @@ private fun CameraBarcodePreview(
                                 )
                                 barcodeScanner.process(inputImage)
                                     .addOnSuccessListener { barcodes ->
-                                        val code = barcodes.firstOrNull()?.rawValue
+                                        val code = barcodes.firstOrNull()?.rawValue?.trim()
                                         val now = System.currentTimeMillis()
-                                        if (!controller.isDisposed() && !code.isNullOrBlank() &&
-                                            (code != lastDetectedCode || now - lastDetectedAtMs > 3000L)
-                                        ) {
-                                            lastDetectedCode = code
-                                            lastDetectedAtMs = now
-                                            currentOnBarcodeScanned(code)
+                                        if (!controller.isDisposed() && !code.isNullOrBlank()) {
+                                            if (code == pendingCode) {
+                                                pendingHits += 1
+                                            } else {
+                                                pendingCode = code
+                                                pendingHits = 1
+                                            }
+                                            if (pendingHits >= 2 &&
+                                                (code != lastDetectedCode || now - lastDetectedAtMs > 3000L)
+                                            ) {
+                                                lastDetectedCode = code
+                                                lastDetectedAtMs = now
+                                                pendingHits = 0
+                                                currentOnBarcodeScanned(code)
+                                            }
                                         }
                                     }
                                     .addOnFailureListener { err ->

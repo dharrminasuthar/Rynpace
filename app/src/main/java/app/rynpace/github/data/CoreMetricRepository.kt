@@ -799,7 +799,7 @@ class CoreMetricRepository(
     suspend fun deleteScanHistory(id: Long) = nutritionDao.deleteScanHistory(id)
 
     suspend fun lookupBarcode(rawBarcode: String): Result<ScannedFoodProduct> {
-        val cleanCode = rawBarcode.filter { it.isDigit() }
+        val cleanCode = app.rynpace.github.data.nutrition.BarcodeNormalizer.sanitize(rawBarcode)
         if (cleanCode.length < 6) {
             return Result.failure(
                 BarcodeLookupException(
@@ -809,47 +809,123 @@ class CoreMetricRepository(
                 )
             )
         }
-        return try {
-            FuelStore(database).label(cleanCode)?.let { return Result.success(it.product()) }
-            val response = openFoodFactsApi.getProductByBarcode(cleanCode)
-            val product = response.product
-            if (response.status != 1 || product == null) {
-                Result.failure(
-                    BarcodeLookupException(
-                        reason = BarcodeLookupFailureReason.NOT_FOUND,
-                        barcode = cleanCode,
-                        message = "Barcode $cleanCode was not found in Open Food Facts. You can log this item manually."
+        val candidates = app.rynpace.github.data.nutrition.BarcodeNormalizer.candidateLookupCodes(cleanCode)
+        val fuelStore = FuelStore(database)
+        for (candidate in candidates) {
+            fuelStore.label(candidate)?.let { return Result.success(it.product()) }
+        }
+
+        var lastHttpError: HttpException? = null
+        var lastNetworkError: Throwable? = null
+        var lastMalformedError: Throwable? = null
+
+        for (candidate in candidates) {
+            try {
+                val response = openFoodFactsApi.getProductByBarcode(candidate)
+                val product = response.product
+                if (response.status == 1 && product != null) {
+                    val mapped = YukaHealthScorer.mapProduct(product, fallbackBarcode = candidate)
+                    nutritionDao.upsertScanHistory(
+                        ScannedProductHistoryEntity(
+                            barcode = mapped.barcode,
+                            name = mapped.name,
+                            brand = mapped.brand,
+                            healthScore = if (mapped.hasSufficientRatingData) mapped.healthScore else null,
+                            healthRating = mapped.healthRating,
+                            nutriScoreGrade = mapped.nutriScoreGrade,
+                            novaGroup = mapped.novaGroup,
+                            additivesCount = mapped.additives.size,
+                            kcalPer100g = mapped.measuredKcalPer100g,
+                            proteinPer100g = mapped.measuredProteinPer100g,
+                            carbsPer100g = mapped.measuredCarbsPer100g,
+                            fatPer100g = mapped.measuredFatPer100g,
+                            imageUrl = mapped.imageUrl,
+                            scannedAtEpochMs = System.currentTimeMillis()
+                        )
                     )
-                )
-            } else {
-                val mapped = YukaHealthScorer.mapProduct(product, fallbackBarcode = cleanCode)
-                nutritionDao.upsertScanHistory(
-                    ScannedProductHistoryEntity(
-                        barcode = mapped.barcode,
-                        name = mapped.name,
-                        brand = mapped.brand,
-                        healthScore = if (mapped.hasSufficientRatingData) mapped.healthScore else null,
-                        healthRating = mapped.healthRating,
-                        nutriScoreGrade = mapped.nutriScoreGrade,
-                        novaGroup = mapped.novaGroup,
-                        additivesCount = mapped.additives.size,
-                        kcalPer100g = mapped.measuredKcalPer100g,
-                        proteinPer100g = mapped.measuredProteinPer100g,
-                        carbsPer100g = mapped.measuredCarbsPer100g,
-                        fatPer100g = mapped.measuredFatPer100g,
-                        imageUrl = mapped.imageUrl,
-                        scannedAtEpochMs = System.currentTimeMillis()
-                    )
-                )
-                Result.success(mapped)
+                    return Result.success(mapped)
+                }
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: HttpException) {
+                if (e.code() == 404) {
+                    lastHttpError = e
+                    continue
+                }
+                lastHttpError = e
+                break
+            } catch (e: JsonDataException) {
+                lastMalformedError = e
+                break
+            } catch (e: JsonEncodingException) {
+                lastMalformedError = e
+                break
+            } catch (e: IOException) {
+                lastNetworkError = e
+                break
+            } catch (e: Exception) {
+                lastNetworkError = e
+                break
             }
-        } catch (e: CancellationException) {
-            throw e
-        } catch (e: HttpException) {
+        }
+
+        val offlineStaple = app.rynpace.github.shared.platform.BarcodeLookupCatalog.lookupOffline(cleanCode)
+        if (offlineStaple != null && offlineStaple.found && lastMalformedError == null) {
+            val servingMatch = Regex("""(\d+(?:\.\d+)?)\s*(g|ml)\b""", RegexOption.IGNORE_CASE).find(offlineStaple.servingLabel)
+            val servingAmt = servingMatch?.groupValues?.getOrNull(1)?.toDoubleOrNull()?.takeIf { it > 0.0 } ?: 100.0
+            val isVol = servingMatch?.groupValues?.getOrNull(2)?.equals("ml", ignoreCase = true) == true
+            val scale = 100.0 / servingAmt
+            return Result.success(
+                ScannedFoodProduct(
+                    barcode = offlineStaple.barcode,
+                    name = offlineStaple.productName,
+                    brand = offlineStaple.brand,
+                    defaultServingG = servingAmt,
+                    declaredServing = servingAmt,
+                    volumeBasis = isVol,
+                    kcalPer100g = offlineStaple.caloriesKcal * scale,
+                    proteinPer100g = offlineStaple.proteinG * scale,
+                    carbsPer100g = offlineStaple.carbsG * scale,
+                    fatPer100g = offlineStaple.fatG * scale,
+                    fiberPer100g = offlineStaple.fiberG * scale,
+                    measuredKcalPer100g = offlineStaple.caloriesKcal * scale,
+                    measuredProteinPer100g = offlineStaple.proteinG * scale,
+                    measuredCarbsPer100g = offlineStaple.carbsG * scale,
+                    measuredFatPer100g = offlineStaple.fatG * scale,
+                    measuredFiberPer100g = offlineStaple.fiberG * scale,
+                    measuredSugarPer100g = null,
+                    measuredSatFatPer100g = null,
+                    measuredSodiumMgPer100g = null,
+                    hasSufficientRatingData = false,
+                    healthScore = 0,
+                    healthRating = "Offline Staple",
+                    scoreExplanation = "Matched from bundled offline staple catalog.",
+                    missingMicros = PackageLabel.DEFAULT_ALL_MICROS,
+                    hasAllergenMetadata = false,
+                    hasLabelsMetadata = false
+                )
+            )
+        }
+
+        lastMalformedError?.let { e ->
+            return Result.failure(
+                BarcodeLookupException(
+                    reason = BarcodeLookupFailureReason.MALFORMED_RESPONSE,
+                    barcode = cleanCode,
+                    message = if (e is JsonEncodingException) {
+                        "Received malformed JSON from Open Food Facts. Retry or log manually."
+                    } else {
+                        "Received an unreadable product payload from Open Food Facts. Retry or log manually."
+                    },
+                    cause = e
+                )
+            )
+        }
+        lastHttpError?.let { e ->
             val code = e.code()
             val (reason, msg) = when (code) {
                 404 -> BarcodeLookupFailureReason.NOT_FOUND to
-                    "Barcode $cleanCode was not found in Open Food Facts (HTTP 404). You can log this item manually."
+                    "Barcode $cleanCode was not found in Open Food Facts (HTTP 404). You can log this item manually or scan its nutrition label."
                 429 -> BarcodeLookupFailureReason.RATE_LIMITED to
                     "Open Food Facts is rate-limiting requests right now (HTTP 429). Wait a moment and retry, or log manually."
                 in 500..599 -> BarcodeLookupFailureReason.SERVER_ERROR to
@@ -857,7 +933,7 @@ class CoreMetricRepository(
                 else -> BarcodeLookupFailureReason.SERVER_ERROR to
                     "Unexpected response from Open Food Facts (HTTP $code). Retry or log manually."
             }
-            Result.failure(
+            return Result.failure(
                 BarcodeLookupException(
                     reason = reason,
                     barcode = cleanCode,
@@ -866,43 +942,28 @@ class CoreMetricRepository(
                     cause = e
                 )
             )
-        } catch (e: JsonDataException) {
-            Result.failure(
-                BarcodeLookupException(
-                    reason = BarcodeLookupFailureReason.MALFORMED_RESPONSE,
-                    barcode = cleanCode,
-                    message = "Received an unreadable product payload from Open Food Facts. Retry or log manually.",
-                    cause = e
-                )
-            )
-        } catch (e: JsonEncodingException) {
-            Result.failure(
-                BarcodeLookupException(
-                    reason = BarcodeLookupFailureReason.MALFORMED_RESPONSE,
-                    barcode = cleanCode,
-                    message = "Received malformed JSON from Open Food Facts. Retry or log manually.",
-                    cause = e
-                )
-            )
-        } catch (e: IOException) {
-            Result.failure(
+        }
+        lastNetworkError?.let { e ->
+            return Result.failure(
                 BarcodeLookupException(
                     reason = BarcodeLookupFailureReason.OFFLINE_OR_NETWORK,
                     barcode = cleanCode,
-                    message = "You appear to be offline or the connection timed out. Check your connection and retry, or log manually.",
-                    cause = e
-                )
-            )
-        } catch (e: Exception) {
-            Result.failure(
-                BarcodeLookupException(
-                    reason = BarcodeLookupFailureReason.OFFLINE_OR_NETWORK,
-                    barcode = cleanCode,
-                    message = "Could not reach Open Food Facts (${e.localizedMessage ?: "network error"}).",
+                    message = if (e is IOException) {
+                        "You appear to be offline or the connection timed out. Check your connection and retry, or log manually."
+                    } else {
+                        "Could not reach Open Food Facts (${e.localizedMessage ?: "network error"})."
+                    },
                     cause = e
                 )
             )
         }
+        return Result.failure(
+            BarcodeLookupException(
+                reason = BarcodeLookupFailureReason.NOT_FOUND,
+                barcode = cleanCode,
+                message = "Barcode $cleanCode was not found in Open Food Facts. You can log this item manually or scan its nutrition label."
+            )
+        )
     }
 
     suspend fun fetchHealthierAlternatives(product: ScannedFoodProduct): List<ScannedFoodProduct> {
@@ -924,23 +985,86 @@ class CoreMetricRepository(
         }
     }
 
-    // --- Live Food Database Search ---
+    // --- Live Food Database Search (blended with Offline USDA Whole-Food Catalog) ---
     suspend fun searchFoods(query: String): Result<List<ScannedFoodProduct>> {
         val trimmed = query.trim()
         if (trimmed.length < 2) {
             return Result.failure(IllegalArgumentException("Type at least 2 characters to search foods."))
         }
+        val offlineMatches = app.rynpace.github.data.nutrition.MealTextParser.searchCatalog(trimmed)
+            .take(5)
+            .map { food ->
+                ScannedFoodProduct(
+                    barcode = "usda_${food.id}",
+                    name = food.name,
+                    brand = "Whole Food (USDA Reference)",
+                    defaultServingG = food.defaultServingGrams,
+                    declaredServing = food.defaultServingGrams,
+                    volumeBasis = false,
+                    kcalPer100g = food.kcalPer100g,
+                    proteinPer100g = food.proteinPer100g,
+                    carbsPer100g = food.carbsPer100g,
+                    fatPer100g = food.fatPer100g,
+                    fiberPer100g = food.fiberPer100g ?: 0.0,
+                    ironMgPer100g = food.ironMgPer100g ?: 0.0,
+                    calciumMgPer100g = food.calciumMgPer100g ?: 0.0,
+                    potassiumMgPer100g = food.potassiumMgPer100g ?: 0.0,
+                    vitaminCMgPer100g = food.vitaminCMgPer100g ?: 0.0,
+                    magnesiumMgPer100g = food.magnesiumMgPer100g ?: 0.0,
+                    measuredKcalPer100g = food.kcalPer100g,
+                    measuredProteinPer100g = food.proteinPer100g,
+                    measuredCarbsPer100g = food.carbsPer100g,
+                    measuredFatPer100g = food.fatPer100g,
+                    measuredFiberPer100g = food.fiberPer100g,
+                    measuredSugarPer100g = null,
+                    measuredSatFatPer100g = null,
+                    measuredSodiumMgPer100g = null,
+                    hasSufficientRatingData = true,
+                    healthScore = 88,
+                    healthRating = "Whole Food",
+                    scoreExplanation = "Unprocessed whole food from bundled USDA FoodData Central reference.",
+                    missingMicros = setOfNotNull(
+                        "vitaminA",
+                        if (food.vitaminCMgPer100g == null) "vitaminC" else null,
+                        "vitaminD",
+                        "vitaminB12",
+                        if (food.calciumMgPer100g == null) "calcium" else null,
+                        if (food.ironMgPer100g == null) "iron" else null,
+                        if (food.potassiumMgPer100g == null) "potassium" else null,
+                        if (food.magnesiumMgPer100g == null) "magnesium" else null,
+                        "zinc"
+                    ),
+                    hasAllergenMetadata = false,
+                    hasLabelsMetadata = false
+                )
+            }
         return try {
             val response = openFoodFactsApi.searchProducts(query = trimmed)
-            val items = response.products
+            val remoteItems = response.products
                 .filter { !it.productNameEn.isNullOrBlank() || !it.productName.isNullOrBlank() }
                 .map { YukaHealthScorer.mapProduct(it) }
+                .sortedBy { if (it.hasMissingCoreMacros) 1 else 0 }
                 .distinctBy { "${it.name.lowercase()}|${it.brand.lowercase()}" }
-            Result.success(items)
+            Result.success((offlineMatches + remoteItems).distinctBy { "${it.name.lowercase()}|${it.brand.lowercase()}" })
         } catch (e: CancellationException) {
             throw e
+        } catch (e: HttpException) {
+            if (offlineMatches.isNotEmpty()) {
+                Result.success(offlineMatches)
+            } else {
+                val msg = when (e.code()) {
+                    429 -> "Open Food Facts is rate-limiting searches right now (HTTP 429). Try again shortly."
+                    in 500..599 -> "Open Food Facts search is temporarily unavailable (HTTP ${e.code()})."
+                    else -> "Food search failed (HTTP ${e.code()})."
+                }
+                Result.failure(Exception(msg, e))
+            }
         } catch (e: Exception) {
-            Result.failure(Exception("Food search failed (${e.localizedMessage ?: "network error"})."))
+            if (offlineMatches.isNotEmpty()) {
+                Result.success(offlineMatches)
+            } else {
+                Result.failure(Exception("Food search failed (${e.localizedMessage ?: "network error"})."))
+            }
         }
     }
 

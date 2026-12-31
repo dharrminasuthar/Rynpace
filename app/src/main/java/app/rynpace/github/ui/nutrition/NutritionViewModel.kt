@@ -519,8 +519,12 @@ class NutritionViewModel(
         overrideCarbsPer100g: Double? = null,
         overrideFatPer100g: Double? = null
     ) {
-        if (product.volumeBasis || !servingGrams.isFinite() || servingGrams <= 0) {
-            _statusMessage.value = "Check the weight in grams before logging."
+        if (!servingGrams.isFinite() || servingGrams <= 0) {
+            _statusMessage.value = if (product.volumeBasis) {
+                "Check the serving volume in ml before logging."
+            } else {
+                "Check the weight in grams before logging."
+            }
             return
         }
         val factor = servingGrams.coerceAtLeast(0.01) / 100.0
