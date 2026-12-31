@@ -4,25 +4,27 @@
 
 # Rynpace
 
-**Offline-first Android & iOS fitness, strength training, nutrition, and recovery tracker.**  
-No accounts. No subscriptions. No tracking. Built in 100% Kotlin from a single codebase.
+**Open-source, local-first Android & iOS fitness, strength training, nutrition, and recovery tracker.**  
+No accounts. No subscriptions. No ads. Your encrypted health data stays on your device.
 
+[![GitHub Stars](https://img.shields.io/github/stars/dharrminasuthar/Rynpace?style=flat-square&logo=github&color=11131A)](https://github.com/dharrminasuthar/Rynpace/stargazers)
+[![Latest Release](https://img.shields.io/github/v/release/dharrminasuthar/Rynpace?style=flat-square&color=D80860&label=Release)](https://github.com/dharrminasuthar/Rynpace/releases/latest)
+[![Downloads](https://img.shields.io/github/downloads/dharrminasuthar/Rynpace/total?style=flat-square&color=0EA5E9)](https://github.com/dharrminasuthar/Rynpace/releases)
 [![Website](https://img.shields.io/badge/Website-rynpace.pages.dev-D80860?style=flat-square)](https://rynpace.pages.dev)
-[![Release](https://img.shields.io/badge/Release-v1.0.0-11131A?style=flat-square)](https://github.com/dharrminasuthar/Rynpace/releases/latest)
-[![Android](https://img.shields.io/badge/Android-10%E2%80%9317%20(API%2029%E2%80%9337)-3DDC84?style=flat-square&logo=android&logoColor=white)](#option-1-android--direct-signed-apk-github-releases)
-[![iOS](https://img.shields.io/badge/iOS-17%2B%20(Compose%20Multiplatform)-000000?style=flat-square&logo=apple&logoColor=white)](#option-4-ios--unsigned-ipa-altstore--sidestore--sideloadly)
+[![Android](https://img.shields.io/badge/Android-10%E2%80%9317%20(API%2029%E2%80%9337)-3DDC84?style=flat-square&logo=android&logoColor=white)](#how-to-install-on-android-android-10-or-newer)
+[![iOS](https://img.shields.io/badge/iOS-17%2B-000000?style=flat-square&logo=apple&logoColor=white)](#how-to-install-on-ios-iphone--ipad--ios-17-or-newer)
 [![License](https://img.shields.io/badge/License-AGPL--3.0%20%2B%20CLA-blue?style=flat-square)](LICENSE)
 [![Buy Me a Coffee](https://img.shields.io/badge/Support-Buy%20Me%20a%20Coffee-FFDD00?style=flat-square&logo=buy-me-a-coffee&logoColor=black)](https://buymeacoffee.com/Rynpace)
 
 <br />
 
-[![Download for Android](https://img.shields.io/badge/Download_for_Android-v1.0.0_APK-3DDC84?style=for-the-badge&logo=android&logoColor=white)](https://github.com/dharrminasuthar/Rynpace/releases/download/v1.0.0/Rynpace-1.0.0-v1.apk)
+[![Download for Android](https://img.shields.io/badge/Download_for_Android-v1.2.0_APK-3DDC84?style=for-the-badge&logo=android&logoColor=white)](https://github.com/dharrminasuthar/Rynpace/releases/download/v1.2.0/Rynpace-1.2.0-v2.apk)
 &nbsp;
-[![Download for iOS](https://img.shields.io/badge/Download_for_iOS-v1.0.0_IPA-11131A?style=for-the-badge&logo=apple&logoColor=white)](https://github.com/dharrminasuthar/Rynpace/releases/download/v1.0.0/Rynpace-iOS-1.0.0-v1-unsigned.ipa)
+[![Download for iOS](https://img.shields.io/badge/Download_for_iOS-v1.2.0_IPA-11131A?style=for-the-badge&logo=apple&logoColor=white)](https://github.com/dharrminasuthar/Rynpace/releases/download/v1.2.0/Rynpace-iOS-1.2.0-v2-unsigned.ipa)
 
 <br />
 
-[Website](https://rynpace.pages.dev) · [All Release Assets](https://github.com/dharrminasuthar/Rynpace/releases/latest) · [iOS Install Guide](docs/ios-release-process.md) · [Privacy Policy](https://rynpace.pages.dev/privacy) · [Obtainium Config](https://rynpace.pages.dev/obtainium.json) · [Donate](https://buymeacoffee.com/Rynpace)
+[Website](https://rynpace.pages.dev) · [All Release Assets](https://github.com/dharrminasuthar/Rynpace/releases/latest) · [Discussions](https://github.com/dharrminasuthar/Rynpace/discussions) · [iOS Install Guide](docs/ios-release-process.md) · [Privacy Policy](https://rynpace.pages.dev/privacy) · [Obtainium Config](https://rynpace.pages.dev/obtainium.json) · [Donate](https://buymeacoffee.com/Rynpace)
 
 </div>
 
@@ -30,9 +32,18 @@ No accounts. No subscriptions. No tracking. Built in 100% Kotlin from a single c
 
 ## Why Rynpace?
 
-Most fitness and nutrition apps force you to split your routine across two or three separate apps, lock basic logs behind a monthly subscription, and sync your body metrics to third-party servers.
+Most fitness and nutrition apps force you to split your routine across two or three separate apps, paywall barcode scanning and micronutrients behind a $10–$30/month subscription, and upload your body metrics to third-party servers.
 
-**Rynpace** brings strength training, meal and macro tracking, recovery insights, and household meal planning into one fast, native Kotlin Multiplatform + Compose app for **Android and iOS** that works **100% offline** out of the box. Every network integration — barcode food lookups, Health Connect / Apple Health sync, on-demand exercise clip downloads, and optional BYOK AI coaching — is opt-in and off until you choose to enable it.
+| Capability | Rynpace | Typical Commercial Fitness & Food Apps |
+| --- | :---: | :---: |
+| **Price & Subscriptions** | Free & Open Source (`AGPL-3.0`) | $10–$30 / month paywall |
+| **Barcode Scanner & Label OCR** | Free, unlimited + 30-day offline cache | Paywalled or ad-gated |
+| **Macros + 24 Micros + 9 EAAs** | Included (NIH DRI + Leucine MPS & BCAAs) | Paid tier or macros-only |
+| **Strength + Cardio + 682 Exercises** | Built in with anatomy guides & rest timer | Separate gym app required |
+| **Account / Cloud Lock-In** | Zero account required · 100% local-first | Mandatory account + cloud sync |
+| **Privacy & Telemetry** | Zero ads, zero analytics, AES-256 backups | Ad trackers & data brokerage |
+
+**Rynpace** brings strength training, high-accuracy nutrition logging, recovery insights, and household meal planning into one fast native app for **Android and iOS** that works **100% offline** out of the box. Every network feature — barcode food lookups, Health Connect / Apple Health sync, exercise clip downloads, and optional BYOK AI coaching — is opt-in and off until you choose to enable it.
 
 ---
 
@@ -46,7 +57,7 @@ Most fitness and nutrition apps force you to split your routine across two or th
 | :---: | :---: | :---: | :---: |
 | ![Fuel Diary](docs/play-store/assets/screens/05-fuel-light.png) | ![Stats & Trends](docs/play-store/assets/screens/06-stats-light.png) | ![Family Plans](docs/play-store/assets/screens/07-family-dark.png) | ![Privacy Lock](docs/play-store/assets/screens/08-privacy-lock.png) |
 
-*All screenshots above are captured directly from Rynpace `v1.0.0` using fictional sample records.*
+*All screenshots above are captured directly from Rynpace using fictional sample records.*
 
 ---
 
@@ -59,13 +70,13 @@ Most fitness and nutrition apps force you to split your routine across two or th
 - **Quiet-Hours Smart Nudges:** Optional evening protein-gap, hydration-pace, and scheduled workout nudges that respect your quiet hours and neutral lock-screen privacy copy.
 
 ### 2. Strength Training, Cardio & 682-Exercise Library (Android + iOS)
-- **Active Workout Logger & Lock-Screen Rest Timer:** Log sets, reps, load, RPE, supersets, warm-up ramps, and automatic PR celebrations with a live lock-screen countdown notification (`+30s` / `Skip` actions on Android + background rest alerts on iPhone), barbell plate calculator, and 1RM progression.
+- **Active Workout Logger & Lock-Screen Rest Timer:** Log sets, reps, load, RPE, supersets, drop/warmup/failure set tags, and automatic PR celebrations with a live lock-screen countdown notification (`+30s` / `Skip` actions on Android + background rest alerts on iPhone), barbell plate calculator, Mobility routine player, and 1RM progression.
 - **Cardio & HIIT Conditioning:** Dedicated Run, Cycle, Row, Walk, and HIIT interval logging with live pace and calorie calculations.
 - **682-Exercise Library & Interactive Anatomy Guides:** Search all 682 exercises by muscle group, equipment, and difficulty offline on both Android and iOS, paired with interactive 360° muscle anatomy and form cues.
 
-### 3. Fuel, Nutrition & Food Quality
-- **Meal-by-Meal Diary & Frequent 1-Tap Re-Log:** Track calories, protein, carbs, fats, fiber, sugar, sodium, and key micronutrients across Breakfast, Lunch, Dinner, and Snacks, with 1-tap frequent foods and offline meal text parsing.
-- **Barcode Scanner & Label Quick Parser:** Instant camera barcode scanner with optional [Open Food Facts](https://world.openfoodfacts.org/) lookup, plus Nutrition Facts label text extraction, custom recipes, intermittent fasting timer, and grocery lists.
+### 3. Fuel, 24 Micronutrients, 9 Essential Amino Acids & Scanner
+- **Complete Macro, Micro & Amino Tracking:** Track calories, protein, carbs, fats, fiber, sugar, sodium, **24 personalized micronutrients (NIH DRI)**, and **9 essential amino acids (with Leucine MPS & BCAA tracking)** across Breakfast, Lunch, Dinner, and Snacks — with `ml` liquid logging and 1-tap frequent foods.
+- **Accurate Barcode Scanner & On-Device Label OCR:** GTIN-validated camera barcode scanner with [Open Food Facts](https://world.openfoodfacts.org/) + USDA lookup, 30-day offline food cache, on-device ML Kit Nutrition Facts label OCR, custom recipes, intermittent fasting timer, and grocery lists.
 
 ### 4. Adaptive TDEE, Progress Analytics & Migration Importers
 - **Offline Adaptive TDEE & Macro Coaching:** Compares smoothed trend weight against daily calorie intake to estimate real maintenance expenditure and recommend Cut, Maintain, or Lean Bulk calorie and macro targets — 100% offline with zero AI key required.
@@ -95,18 +106,18 @@ See [PRIVACY.md](PRIVACY.md) and [SECURITY.md](SECURITY.md) for full details.
 
 ## Installation (Android & iOS)
 
-Rynpace `v1.0.0` is available for **both Android and iOS** on [GitHub Releases](https://github.com/dharrminasuthar/Rynpace/releases/latest):
+Rynpace `v1.2.0` is available for **both Android and iOS** on [GitHub Releases](https://github.com/dharrminasuthar/Rynpace/releases/latest):
 
-[![Download for Android](https://img.shields.io/badge/Download_for_Android-Rynpace_1.0.0_APK-3DDC84?style=for-the-badge&logo=android&logoColor=white)](https://github.com/dharrminasuthar/Rynpace/releases/download/v1.0.0/Rynpace-1.0.0-v1.apk)
+[![Download for Android](https://img.shields.io/badge/Download_for_Android-Rynpace_1.2.0_APK-3DDC84?style=for-the-badge&logo=android&logoColor=white)](https://github.com/dharrminasuthar/Rynpace/releases/download/v1.2.0/Rynpace-1.2.0-v2.apk)
 &nbsp;
-[![Download for iOS](https://img.shields.io/badge/Download_for_iOS-Rynpace_1.0.0_IPA-11131A?style=for-the-badge&logo=apple&logoColor=white)](https://github.com/dharrminasuthar/Rynpace/releases/download/v1.0.0/Rynpace-iOS-1.0.0-v1-unsigned.ipa)
+[![Download for iOS](https://img.shields.io/badge/Download_for_iOS-Rynpace_1.2.0_IPA-11131A?style=for-the-badge&logo=apple&logoColor=white)](https://github.com/dharrminasuthar/Rynpace/releases/download/v1.2.0/Rynpace-iOS-1.2.0-v2-unsigned.ipa)
 
 ---
 
 ### How to Install on Android (Android 10 or newer)
 
 #### Method A: Direct APK Install (Fastest)
-1. Tap **[Download for Android (`Rynpace-1.0.0-v1.apk`)](https://github.com/dharrminasuthar/Rynpace/releases/download/v1.0.0/Rynpace-1.0.0-v1.apk)** on your phone.
+1. Tap **[Download for Android (`Rynpace-1.2.0-v2.apk`)](https://github.com/dharrminasuthar/Rynpace/releases/download/v1.2.0/Rynpace-1.2.0-v2.apk)** on your phone.
 2. Open the downloaded `.apk` file from your browser downloads or **Files** app.
 3. If Android asks for permission to install from your browser/Files app, tap **Settings → Allow from this source**, then go back.
 4. Tap **Install**, then **Open** — no account or login required.
@@ -123,7 +134,7 @@ Keep Rynpace updated automatically whenever a new version is released:
 4. Tap **Add → Install**. Obtainium will notify you and install future signed updates automatically.
 
 #### Method C: Google Play
-Play Store Internal Testing and public listing preparation live under [`docs/play-store-listing.md`](docs/play-store-listing.md) and [`docs/first-play-submission.md`](docs/first-play-submission.md).
+Rynpace (`app.rynpace.fitness`) is currently in Google Play Closed Testing ahead of public Play Store launch.
 
 ---
 
@@ -132,16 +143,16 @@ Play Store Internal Testing and public listing preparation live under [`docs/pla
 Because Rynpace is distributed directly on GitHub rather than the Apple App Store, install the `.ipa` using a free sideloader (**AltStore**, **SideStore**, or **Sideloadly**) with any free personal Apple ID:
 
 #### Method A: Sideloadly (Easiest using a Windows PC or Mac)
-1. Download **[`Rynpace-iOS-1.0.0-v1-unsigned.ipa`](https://github.com/dharrminasuthar/Rynpace/releases/download/v1.0.0/Rynpace-iOS-1.0.0-v1-unsigned.ipa)** to your computer.
+1. Download **[`Rynpace-iOS-1.2.0-v2-unsigned.ipa`](https://github.com/dharrminasuthar/Rynpace/releases/download/v1.2.0/Rynpace-iOS-1.2.0-v2-unsigned.ipa)** to your computer.
 2. Install and open [Sideloadly](https://sideloadly.io/) and connect your iPhone with a USB cable (tap **Trust This Computer** on your iPhone).
-3. Drag `Rynpace-iOS-1.0.0-v1-unsigned.ipa` into Sideloadly, enter your Apple ID, and click **Start**.
+3. Drag `Rynpace-iOS-1.2.0-v2-unsigned.ipa` into Sideloadly, enter your Apple ID, and click **Start**.
 4. On your iPhone, go to **Settings → General → VPN & Device Management**, tap your Apple ID profile, and tap **Trust**.
 5. Open **Rynpace** from your Home Screen.
 
 #### Method B: AltStore / SideStore (On-Device Auto-Refresh)
 1. Set up [AltStore](https://altstore.io/) or [SideStore](https://sidestore.io/) on your iPhone.
-2. Download **[`Rynpace-iOS-1.0.0-v1-unsigned.ipa`](https://github.com/dharrminasuthar/Rynpace/releases/download/v1.0.0/Rynpace-iOS-1.0.0-v1-unsigned.ipa)** in Safari on your iPhone.
-3. Open **AltStore** or **SideStore** → **My Apps** → tap **`+`** (top left) → select `Rynpace-iOS-1.0.0-v1-unsigned.ipa`.
+2. Download **[`Rynpace-iOS-1.2.0-v2-unsigned.ipa`](https://github.com/dharrminasuthar/Rynpace/releases/download/v1.2.0/Rynpace-iOS-1.2.0-v2-unsigned.ipa)** in Safari on your iPhone.
+3. Open **AltStore** or **SideStore** → **My Apps** → tap **`+`** (top left) → select `Rynpace-iOS-1.2.0-v2-unsigned.ipa`.
 4. Wait a few seconds for signing to finish, then launch **Rynpace** from your Home Screen.
 
 > *(Optional)* Verify the iOS download checksum with `sha256sum -c SHA256SUMS-iOS.txt`. See [`docs/ios-release-process.md`](docs/ios-release-process.md) for Xcode local build and TestFlight instructions.
