@@ -34,6 +34,7 @@ class AccessibilityAndSyncRegressionTest {
         assertEquals("Samsung Health", friendlyHealthSourceName("com.sec.android.app.shealth"))
         assertEquals("Oura Ring", friendlyHealthSourceName("com.ouraring.oura"))
         assertEquals("Google Fit", friendlyHealthSourceName("com.google.android.apps.fitness"))
+        assertEquals("Rynpace", friendlyHealthSourceName("app.rynpace.fitness"))
         assertEquals("Rynpace", friendlyHealthSourceName("app.rynpace.github"))
         assertEquals("watch.app", friendlyHealthSourceName("watch.app"))
 

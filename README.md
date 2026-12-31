@@ -168,10 +168,10 @@ sdkmanager "platforms;android-37.1" "build-tools;37.0.0" "platform-tools"
 
 | Variant | Application ID | Command | Purpose |
 | --- | --- | --- | --- |
-| **Debug** | `app.rynpace.github` | `./gradlew :app:assembleDebug` | Local Android development and debugging (auto-signed with local debug key) |
-| **Beta** | `app.rynpace.github.beta` | `./gradlew :app:assembleBeta` | Side-by-side testing alongside an existing Rynpace install |
-| **Community (R8 Release)** | `app.rynpace.github.community` | `./gradlew :app:assembleCommunity` | Optimized release build for self-hosters; uses your own `keystore.properties` or falls back to debug signing |
-| **Official Release** | `app.rynpace.github` | `./gradlew :app:assembleRelease :app:bundleRelease` | Production signed Android APK/AAB built with your release keystore |
+| **Debug** | `app.rynpace.fitness` | `./gradlew :app:assembleDebug` | Local Android development and debugging (auto-signed with local debug key) |
+| **Beta** | `app.rynpace.fitness.beta` | `./gradlew :app:assembleBeta` | Side-by-side testing alongside an existing Rynpace install |
+| **Community (R8 Release)** | `app.rynpace.fitness.community` | `./gradlew :app:assembleCommunity` | Optimized release build for self-hosters; uses your own `keystore.properties` or falls back to debug signing |
+| **Official Release** | `app.rynpace.fitness` | `./gradlew :app:assembleRelease :app:bundleRelease` | Production signed Android APK/AAB built with your release keystore |
 | **iOS Framework & App** | `app.rynpace.ios` | `./gradlew :shared-ui:linkDebugFrameworkIosSimulatorArm64` | Builds the Compose Multiplatform iOS framework consumed by `iosApp/` |
 
 To generate your own personal signing keystore for `community` builds:

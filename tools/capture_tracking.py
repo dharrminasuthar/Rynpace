@@ -5,7 +5,7 @@ import sys
 
 from measure_frames import summarize
 
-APP = "app.rynpace.github"
+APP = "app.rynpace.fitness"
 SCENARIOS = {
     "guide": ("Open the bench press 3D guide. Pause and reset the camera.",
               "Play for ten seconds, rotate once, pause and reset. Check playback and focus."),

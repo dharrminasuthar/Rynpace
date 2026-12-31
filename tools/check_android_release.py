@@ -4,7 +4,7 @@ from xml.etree import ElementTree as ET
 import sys
 
 ROOT = Path(__file__).resolve().parents[1] / "app"
-APP = "app.rynpace.github"
+APP = "app.rynpace.fitness"
 ANDROID = "{http://schemas.android.com/apk/res/android}"
 # Review docs/privacy-and-release.md before accepting a new merged permission.
 PERMISSIONS = {"android.permission." + name for name in """

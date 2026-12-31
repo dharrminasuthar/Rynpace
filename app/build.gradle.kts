@@ -37,11 +37,11 @@ android {
   compileSdk { version = release(37) { minorApiLevel = 1 } }
 
   defaultConfig {
-    applicationId = "app.rynpace.github"
+    applicationId = "app.rynpace.fitness"
     minSdk = 29
     targetSdk = 37
     versionCode = 1
-    versionName = "1.0.0"
+    versionName = "1.1.0"
 
     testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
   }
