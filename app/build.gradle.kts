@@ -40,11 +40,15 @@ android {
     applicationId = "app.rynpace.fitness"
     minSdk = 29
     targetSdk = 37
-    versionCode = 1
-    versionName = "1.1.0"
+    versionCode = 2
+    versionName = "1.2.0"
 
     testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
   }
+
+  val hasAndroidNdk = !System.getenv("ANDROID_NDK_HOME").isNullOrBlank() ||
+    !System.getenv("ANDROID_NDK_ROOT").isNullOrBlank() ||
+    file("${System.getenv("ANDROID_HOME") ?: ""}/ndk").listFiles()?.isNotEmpty() == true
 
   signingConfigs {
     create("release") {
@@ -74,6 +78,11 @@ android {
       isMinifyEnabled = true
       isShrinkResources = true
       proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
+      if (hasAndroidNdk) {
+        ndk {
+          debugSymbolLevel = "SYMBOL_TABLE"
+        }
+      }
       signingConfig = signingConfigs.getByName("release")
     }
     debug {
