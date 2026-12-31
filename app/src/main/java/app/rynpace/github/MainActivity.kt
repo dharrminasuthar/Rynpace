@@ -349,9 +349,6 @@ open class MainActivity : ComponentActivity() {
     override fun onTrimMemory(level: Int) {
         super.onTrimMemory(level)
         app.rynpace.github.ui.components.BoundedBitmapDecoder.trimMemory(level)
-        if (level >= android.content.ComponentCallbacks2.TRIM_MEMORY_UI_HIDDEN) {
-            app.rynpace.github.ui.workout.Mini3DPreviewCache.trimMemory()
-        }
     }
 
     override fun onSaveInstanceState(outState: Bundle) {
@@ -1352,89 +1349,89 @@ private fun CoreMetricAppShell(
             containerColor = MaterialTheme.colorScheme.background,
             snackbarHost = { SnackbarHost(hostState = snackbarHostState) },
             bottomBar = {
-                if (!useNavRail) {
-                    val restTimer by workoutViewModel.restTimer.collectAsStateWithLifecycle()
-                    var liveWorkoutClock by remember { mutableStateOf<String?>(null) }
-                    LaunchedEffect(
-                        activeWorkout.isActive,
-                        activeWorkout.startedAtMs,
-                        activeWorkout.accumulatedActiveMs,
-                        activeWorkout.activeSegmentRealtimeMs,
-                        activeWorkout.isPaused,
-                        selectedTab
-                    ) {
-                        if (!activeWorkout.isActive || selectedTab == CoreMetricTab.TRAIN) {
-                            liveWorkoutClock = null
-                        } else {
-                            while (true) {
-                                val seg = activeWorkout.activeSegmentRealtimeMs
-                                val totalMs = if (activeWorkout.isPaused || seg == null) {
-                                    activeWorkout.accumulatedActiveMs.takeIf { it > 0L }
-                                        ?: (System.currentTimeMillis() - activeWorkout.startedAtMs).coerceAtLeast(0L)
-                                } else {
-                                    activeWorkout.accumulatedActiveMs + (android.os.SystemClock.elapsedRealtime() - seg).coerceAtLeast(0L)
+                val restTimer by workoutViewModel.restTimer.collectAsStateWithLifecycle()
+                var liveWorkoutClock by remember { mutableStateOf<String?>(null) }
+                LaunchedEffect(
+                    activeWorkout.isActive,
+                    activeWorkout.startedAtMs,
+                    activeWorkout.accumulatedActiveMs,
+                    activeWorkout.activeSegmentRealtimeMs,
+                    activeWorkout.isPaused,
+                    selectedTab
+                ) {
+                    if (!activeWorkout.isActive || selectedTab == CoreMetricTab.TRAIN) {
+                        liveWorkoutClock = null
+                    } else {
+                        while (true) {
+                            val seg = activeWorkout.activeSegmentRealtimeMs
+                            val totalMs = if (activeWorkout.isPaused || seg == null) {
+                                activeWorkout.accumulatedActiveMs.takeIf { it > 0L }
+                                    ?: (System.currentTimeMillis() - activeWorkout.startedAtMs).coerceAtLeast(0L)
+                            } else {
+                                activeWorkout.accumulatedActiveMs + (android.os.SystemClock.elapsedRealtime() - seg).coerceAtLeast(0L)
+                            }
+                            val elapsedSec = (totalMs / 1000L).toInt().coerceAtLeast(0)
+                            val mins = elapsedSec / 60
+                            val secs = elapsedSec % 60
+                            liveWorkoutClock = "%d:%02d".format(mins, secs)
+                            if (activeWorkout.isPaused) break
+                            kotlinx.coroutines.delay(1000L)
+                        }
+                    }
+                }
+                Column(modifier = Modifier.fillMaxWidth()) {
+                    if (liveWorkoutClock != null && selectedTab != CoreMetricTab.TRAIN) {
+                        Surface(
+                            onClick = { selectedTab = CoreMetricTab.TRAIN },
+                            color = Color(0xFFF59E0B),
+                            contentColor = Color(0xFF1A1100),
+                            shape = RoundedCornerShape(16.dp),
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(horizontal = 14.dp, vertical = 4.dp)
+                                .tactilePress(0.97f)
+                                .testTag("live_workout_resume_banner")
+                        ) {
+                            Row(
+                                modifier = Modifier.padding(horizontal = 14.dp, vertical = 8.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.SpaceBetween
+                            ) {
+                                Row(
+                                    modifier = Modifier.weight(1f),
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                                ) {
+                                    Icon(Icons.Default.FitnessCenter, null, Modifier.size(16.dp))
+                                    Text(
+                                        text = if (activeWorkout.isPaused) "${activeWorkout.title} · Paused" else activeWorkout.title,
+                                        style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Bold),
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis
+                                    )
                                 }
-                                val elapsedSec = (totalMs / 1000L).toInt().coerceAtLeast(0)
-                                val mins = elapsedSec / 60
-                                val secs = elapsedSec % 60
-                                liveWorkoutClock = "%d:%02d".format(mins, secs)
-                                if (activeWorkout.isPaused) break
-                                kotlinx.coroutines.delay(1000L)
+                                Spacer(Modifier.width(8.dp))
+                                Text(
+                                    text = "${liveWorkoutClock.orEmpty()} · ${stringResource(R.string.dock_resume_workout)}",
+                                    style = MaterialTheme.typography.labelMedium.tabularNums().copy(fontWeight = FontWeight.Black),
+                                    maxLines = 1
+                                )
                             }
                         }
                     }
-                    Column(modifier = Modifier.fillMaxWidth()) {
-                        if (liveWorkoutClock != null && selectedTab != CoreMetricTab.TRAIN) {
-                            Surface(
-                                onClick = { selectedTab = CoreMetricTab.TRAIN },
-                                color = Color(0xFFF59E0B),
-                                contentColor = Color(0xFF1A1100),
-                                shape = RoundedCornerShape(16.dp),
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .padding(horizontal = 14.dp, vertical = 4.dp)
-                                    .tactilePress(0.97f)
-                                    .testTag("live_workout_resume_banner")
-                            ) {
-                                Row(
-                                    modifier = Modifier.padding(horizontal = 14.dp, vertical = 8.dp),
-                                    verticalAlignment = Alignment.CenterVertically,
-                                    horizontalArrangement = Arrangement.SpaceBetween
-                                ) {
-                                    Row(
-                                        modifier = Modifier.weight(1f),
-                                        verticalAlignment = Alignment.CenterVertically,
-                                        horizontalArrangement = Arrangement.spacedBy(8.dp)
-                                    ) {
-                                        Icon(Icons.Default.FitnessCenter, null, Modifier.size(16.dp))
-                                        Text(
-                                            text = if (activeWorkout.isPaused) "${activeWorkout.title} · Paused" else activeWorkout.title,
-                                            style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Bold),
-                                            maxLines = 1,
-                                            overflow = TextOverflow.Ellipsis
-                                        )
-                                    }
-                                    Spacer(Modifier.width(8.dp))
-                                    Text(
-                                        text = "${liveWorkoutClock.orEmpty()} · ${stringResource(R.string.dock_resume_workout)}",
-                                        style = MaterialTheme.typography.labelMedium.tabularNums().copy(fontWeight = FontWeight.Black),
-                                        maxLines = 1
-                                    )
-                                }
-                            }
-                        }
-                        if (selectedTab != CoreMetricTab.TRAIN && (restTimer.isActive || restTimer.completed)) {
-                            app.rynpace.github.ui.components.DockedRestTimerPill(
-                                restState = restTimer,
-                                onAdjustSeconds = workoutViewModel::adjustRestTimer,
-                                onTogglePause = workoutViewModel::togglePauseRestTimer,
-                                onDismiss = {
-                                    if (restTimer.completed) workoutViewModel.acknowledgeRest()
-                                    workoutViewModel.stopRestTimer()
-                                },
-                                onOpenFullTimer = { selectedTab = CoreMetricTab.TRAIN }
-                            )
-                        }
+                    if (selectedTab != CoreMetricTab.TRAIN && (restTimer.isActive || restTimer.completed)) {
+                        app.rynpace.github.ui.components.DockedRestTimerPill(
+                            restState = restTimer,
+                            onAdjustSeconds = workoutViewModel::adjustRestTimer,
+                            onTogglePause = workoutViewModel::togglePauseRestTimer,
+                            onDismiss = {
+                                if (restTimer.completed) workoutViewModel.acknowledgeRest()
+                                workoutViewModel.stopRestTimer()
+                            },
+                            onOpenFullTimer = { selectedTab = CoreMetricTab.TRAIN }
+                        )
+                    }
+                    if (!useNavRail) {
                         RynpaceDock(
                             tabs = availableTabs,
                             selected = selectedTab,

@@ -216,7 +216,8 @@ fun WorkoutScreen(
     var swapId by rememberSaveable { mutableStateOf<Long?>(null) }
     var swapName by rememberSaveable { mutableStateOf("") }
     var swapGroup by rememberSaveable { mutableStateOf("") }
-    var showKit by rememberSaveable { mutableStateOf(false) }
+    var showMobilitySheet by rememberSaveable { mutableStateOf(false) }
+    var setTypePickerTarget by remember { mutableStateOf<Triple<Long, Long, String>?>(null) }
 
     LaunchedEffect(statusMsg) {
         statusMsg?.let {
@@ -296,6 +297,10 @@ fun WorkoutScreen(
                 onCycleSetType = { exId, setId ->
                     onVibrateTap()
                     viewModel.cycleSetType(exId, setId)
+                },
+                onOpenSetTypePicker = { exId, setId, currentType ->
+                    onVibrateTap()
+                    setTypePickerTarget = Triple(exId, setId, currentType)
                 },
                 onUpdateSetRpe = viewModel::updateSetRpe,
                 onToggleComplete = { exId, setId ->
@@ -380,7 +385,7 @@ fun WorkoutScreen(
                     }
                 )
 
-                androidx.activity.compose.BackHandler(enabled = selectedSubTab != 0 && page.isEmpty() && !showKit) {
+                androidx.activity.compose.BackHandler(enabled = selectedSubTab != 0 && page.isEmpty()) {
                     selectedSubTab = 0
                 }
                 TrainingTabs(selectedSubTab) { selectedSubTab = it }
@@ -425,7 +430,8 @@ fun WorkoutScreen(
                         },
                         onDeleteSession = { sessionToDelete = it },
                         onInspectExercise = { name, group -> guideExercise = name to group },
-                        onJumpToCardio = { selectedSubTab = 4 }
+                        onJumpToCardio = { selectedSubTab = 4 },
+                        onOpenMobility = { showMobilitySheet = true }
                     )
 
                     1 -> {
@@ -559,14 +565,41 @@ fun WorkoutScreen(
             prefs, viewModel) { page = "" }
     }
     val swapTarget = activeWorkout.exercises.firstOrNull { it.localId == swapId }
-    if (showKit || swapTarget != null) {
+    if (swapTarget != null) {
         TrainingSwaps(swapTarget,
             swapName.takeIf { it.isNotBlank() }?.let { app.rynpace.github.data.ExerciseTemplate(it, swapGroup) },
             prefs, viewModel, activeInjuries, sessions) {
-            showKit = false
             swapId = null
             swapName = ""
         }
+    }
+
+    if (showMobilitySheet) {
+        val routine = CoreMetricDomain.mobilityRoutines.first()
+        ModalBottomSheet(
+            onDismissRequest = { showMobilitySheet = false },
+            containerColor = MaterialTheme.colorScheme.surface
+        ) {
+            app.rynpace.github.ui.wellness.MobilityRoutinePlayerSheet(
+                routine = routine,
+                onCompleted = { title ->
+                    onShowMessage(title)
+                    showMobilitySheet = false
+                },
+                onDismiss = { showMobilitySheet = false }
+            )
+        }
+    }
+
+    setTypePickerTarget?.let { (exId, setId, currentType) ->
+        SetTypePickerSheet(
+            currentType = currentType,
+            onSelect = { chosen ->
+                onVibrateTap()
+                viewModel.setSetType(exId, setId, chosen)
+            },
+            onDismiss = { setTypePickerTarget = null }
+        )
     }
 
     if (showExercisePicker) {
@@ -947,7 +980,8 @@ private fun WorkoutsSubTab(
     onShareSession: (WorkoutSessionWithSets) -> Unit,
     onDeleteSession: (WorkoutSessionWithSets) -> Unit,
     onInspectExercise: (String, String) -> Unit,
-    onJumpToCardio: () -> Unit
+    onJumpToCardio: () -> Unit,
+    onOpenMobility: () -> Unit = {}
 ) {
     var expandedFocus by rememberSaveable { mutableStateOf(false) }
     val totalVolumeKg = remember(sessions) { sessions.sumOf { it.session.totalVolumeKg } }
@@ -1112,7 +1146,7 @@ private fun WorkoutsSubTab(
                             subtitle = stringResource(R.string.tracking_recovery_description),
                             accentColor = HydrationSky,
                             height = 148.dp,
-                            onClick = { onStartWorkout("Mobility & Core Flow") },
+                            onClick = onOpenMobility,
                             modifier = Modifier.width(276.dp)
                         )
                     }
@@ -1622,6 +1656,7 @@ private fun ActiveWorkoutView(
     onAddSet: (Long) -> Unit,
     onUpdateSet: (Long, Long, String?, String?) -> Unit,
     onCycleSetType: (Long, Long) -> Unit,
+    onOpenSetTypePicker: (Long, Long, String) -> Unit = { _, _, _ -> },
     onUpdateSetRpe: (Long, Long, String) -> Unit,
     onToggleComplete: (Long, Long) -> Unit,
     onRemoveSet: (Long, Long) -> Unit,
@@ -1860,7 +1895,7 @@ private fun ActiveWorkoutView(
             }
         }
 
-            item {
+            if (!prefs.quietWorkoutMode) item {
                 Surface(
                     shape = RoundedCornerShape(14.dp),
                     color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.45f),
@@ -1939,7 +1974,7 @@ private fun ActiveWorkoutView(
                     supersetPartners = supersetPartners,
                     painSwap = painSwap,
                     weightUnitLabel = prefs.weightUnit.label.uppercase(Locale.US),
-                    showCoachingHints = prefs.coachingPromptsEnabled,
+                    showCoachingHints = prefs.coachingPromptsEnabled && !prefs.quietWorkoutMode,
                     onShowGuide = { onShowExerciseGuide(exercise.name, exercise.muscleGroup) },
                     onSwapExercise = { altName, altMuscle -> onSwapExercise(exercise.localId, altName, altMuscle) },
                     onCycleSuperset = { onCycleSuperset(exercise.localId) },
@@ -1949,6 +1984,10 @@ private fun ActiveWorkoutView(
                     onAddSet = { onAddSet(exercise.localId) },
                     onUpdateSet = { setId, weightVal, reps -> onUpdateSet(exercise.localId, setId, weightVal, reps) },
                     onCycleSetType = { setId -> onCycleSetType(exercise.localId, setId) },
+                    onOpenSetTypePicker = { setId ->
+                        val currentType = exercise.sets.firstOrNull { it.localId == setId }?.setType.orEmpty()
+                        onOpenSetTypePicker(exercise.localId, setId, currentType)
+                    },
                     onUpdateSetRpe = { setId, rpe -> onUpdateSetRpe(exercise.localId, setId, rpe) },
                     onToggleComplete = { setId -> onToggleComplete(exercise.localId, setId) },
                     onRemoveSet = { setId -> onRemoveSet(exercise.localId, setId) }

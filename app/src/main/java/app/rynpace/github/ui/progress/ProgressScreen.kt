@@ -171,7 +171,6 @@ fun ProgressScreen(
         Column(Modifier.widthIn(max = 720.dp).padding(horizontal = 16.dp)) {
             StatsChoices(StatsPage.entries.map { it.title }, page.ordinal, "stats_tab") {
                 page = StatsPage.entries[it]
-                photoVaultUnlocked = false
             }
         }
         val current = data
@@ -297,7 +296,6 @@ fun ProgressScreen(
                             }
                         }
                     }
-                    if (current.workingSets.isNotEmpty()) item { Records(current, prefs) }
                 }
                 if (page == StatsPage.STRENGTH && current.workingSets.isNotEmpty()) {
                     item { Records(current, prefs) }

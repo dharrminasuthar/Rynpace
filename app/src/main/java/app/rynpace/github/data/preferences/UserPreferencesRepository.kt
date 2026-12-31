@@ -1161,14 +1161,23 @@ class UserPreferencesRepository(
                 FocusModePreset.GYM_FREAK -> {
                     prefs[Keys.SIMPLE_SETS] = false
                     prefs[Keys.QUIET_WORKOUT_MODE] = false
+                    prefs[Keys.TRAINING_DAY_BOOST_ENABLED] = true
+                    prefs[Keys.TODAY_CARD_ORDER_CSV] = "essentials,readiness,steps,habits,insights"
+                    prefs[Keys.TODAY_CARD_HIDDEN_CSV] = ""
                 }
                 FocusModePreset.BALANCED_FITNESS -> {
-                    prefs[Keys.SIMPLE_SETS] = true
+                    prefs[Keys.SIMPLE_SETS] = false
                     prefs[Keys.QUIET_WORKOUT_MODE] = true
+                    prefs[Keys.TRAINING_DAY_BOOST_ENABLED] = true
+                    prefs[Keys.TODAY_CARD_ORDER_CSV] = "essentials,steps,habits,readiness,insights"
+                    prefs[Keys.TODAY_CARD_HIDDEN_CSV] = ""
                 }
                 FocusModePreset.HEALTHY_LIFESTYLE -> {
                     prefs[Keys.SIMPLE_SETS] = true
                     prefs[Keys.QUIET_WORKOUT_MODE] = true
+                    prefs[Keys.TRAINING_DAY_BOOST_ENABLED] = false
+                    prefs[Keys.TODAY_CARD_ORDER_CSV] = "essentials,steps,habits,readiness,insights"
+                    prefs[Keys.TODAY_CARD_HIDDEN_CSV] = "insights"
                 }
             }
         }

@@ -94,8 +94,8 @@ fun ProStrengthToolsDialog(
     initialTab: Int = 0,
     onDismiss: () -> Unit
 ) {
-    var selectedTab by rememberSaveable { mutableIntStateOf(initialTab.coerceIn(0, 3)) }
-    val tabs = listOf("Recovery", "Rules & 1RM", "Calculators", "Circuit")
+    var selectedTab by rememberSaveable { mutableIntStateOf(initialTab.coerceIn(0, 2)) }
+    val tabs = listOf("Recovery", "Rules & 1RM", "Calculators")
 
     Dialog(
         onDismissRequest = onDismiss,
@@ -120,7 +120,7 @@ fun ProStrengthToolsDialog(
                             style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Bold)
                         )
                         Text(
-                            text = "Auditable progression, muscle recovery, calculators & circuits",
+                            text = "Auditable progression, muscle recovery & strength calculators",
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
@@ -151,8 +151,7 @@ fun ProStrengthToolsDialog(
                     when (selectedTab) {
                         0 -> MuscleRecoveryAnalyticsPane(sessions = sessions)
                         1 -> ProgressionAndEnsemble1RmPane(prefs = prefs)
-                        2 -> ProStrengthCalculatorsPane(prefs = prefs)
-                        else -> CircuitWorkoutPlayerPane()
+                        else -> ProStrengthCalculatorsPane(prefs = prefs)
                     }
                 }
             }
@@ -510,47 +509,58 @@ private fun ProgressionAndEnsemble1RmPane(prefs: UserPreferences) {
 @Composable
 private fun ProStrengthCalculatorsPane(prefs: UserPreferences) {
     val inks = app.rynpace.github.ui.theme.RynpaceTheme.colors
-    var totalText by rememberSaveable { mutableStateOf("420") }
-    var bwText by rememberSaveable { mutableStateOf(prefs.biometricWeightKg.toInt().toString()) }
+    val isLb = prefs.weightUnit == WeightUnit.LB
+    val isMi = prefs.distanceUnit == app.rynpace.github.data.preferences.DistanceUnit.MI
+    val wLabel = if (isLb) "lb" else "kg"
+    val lenLabel = if (isLb) "in" else "cm"
+    val distLabel = if (isMi) "mi" else "km"
+    fun kgToDisplay(kg: Double): String = if (isLb) (kg * 2.20462262).toInt().toString() else kg.toInt().toString()
+    fun displayToKg(v: Double): Double = if (isLb) v / 2.20462262 else v
+    fun displayLenToCm(v: Double?): Double? = v?.let { if (isLb) it * 2.54 else it }
+
+    var totalText by rememberSaveable(isLb) { mutableStateOf(kgToDisplay(420.0)) }
+    var bwText by rememberSaveable(isLb, prefs.biometricWeightKg) { mutableStateOf(kgToDisplay(prefs.biometricWeightKg)) }
     var isFemale by rememberSaveable { mutableStateOf(prefs.biometricSex.equals("FEMALE", ignoreCase = true)) }
-    var waistText by rememberSaveable { mutableStateOf("82") }
-    var neckText by rememberSaveable { mutableStateOf("38") }
-    var hipText by rememberSaveable { mutableStateOf("96") }
-    var squatText by rememberSaveable { mutableStateOf("140") }
-    var benchText by rememberSaveable { mutableStateOf("100") }
-    var deadliftText by rememberSaveable { mutableStateOf("180") }
-    var ohpText by rememberSaveable { mutableStateOf("65") }
-    var rowText by rememberSaveable { mutableStateOf("95") }
-    var runDistText by rememberSaveable { mutableStateOf("5.0") }
+    var waistText by rememberSaveable(isLb) { mutableStateOf(if (isLb) "32" else "82") }
+    var neckText by rememberSaveable(isLb) { mutableStateOf(if (isLb) "15" else "38") }
+    var hipText by rememberSaveable(isLb) { mutableStateOf(if (isLb) "38" else "96") }
+    var squatText by rememberSaveable(isLb) { mutableStateOf(kgToDisplay(140.0)) }
+    var benchText by rememberSaveable(isLb) { mutableStateOf(kgToDisplay(100.0)) }
+    var deadliftText by rememberSaveable(isLb) { mutableStateOf(kgToDisplay(180.0)) }
+    var ohpText by rememberSaveable(isLb) { mutableStateOf(kgToDisplay(65.0)) }
+    var rowText by rememberSaveable(isLb) { mutableStateOf(kgToDisplay(95.0)) }
+    var runDistText by rememberSaveable(isMi) { mutableStateOf(if (isMi) "3.1" else "5.0") }
     var runMinText by rememberSaveable { mutableStateOf("24") }
 
-    val bwKg = bwText.toDoubleOrNull()?.coerceIn(40.0, 210.0) ?: 75.0
-    val totalKg = totalText.toDoubleOrNull()?.coerceAtLeast(0.0) ?: 420.0
+    val bwKg = displayToKg(bwText.toDoubleOrNull() ?: if (isLb) 165.0 else 75.0).coerceIn(40.0, 210.0)
+    val totalKg = displayToKg(totalText.toDoubleOrNull() ?: if (isLb) 925.0 else 420.0).coerceAtLeast(0.0)
     val pl = remember(totalKg, bwKg, isFemale) {
         ProgressionEngine.calculatePowerliftingScores(totalKg, bwKg, isFemale)
     }
-    val bodyComp = remember(bwKg, prefs.biometricHeightCm, isFemale, neckText, waistText, hipText) {
+    val bodyComp = remember(bwKg, prefs.biometricHeightCm, isFemale, neckText, waistText, hipText, isLb) {
         ProgressionEngine.calculateBodyComp(
             weightKg = bwKg,
             heightCm = prefs.biometricHeightCm,
             isFemale = isFemale,
-            neckCm = neckText.toDoubleOrNull(),
-            waistCm = waistText.toDoubleOrNull(),
-            hipCm = if (isFemale) hipText.toDoubleOrNull() else null
+            neckCm = displayLenToCm(neckText.toDoubleOrNull()),
+            waistCm = displayLenToCm(waistText.toDoubleOrNull()),
+            hipCm = if (isFemale) displayLenToCm(hipText.toDoubleOrNull()) else null
         )
     }
-    val balance = remember(squatText, benchText, deadliftText, ohpText, rowText) {
+    val balance = remember(squatText, benchText, deadliftText, ohpText, rowText, isLb) {
         ProgressionEngine.evaluateStructuralBalance(
-            squat1RmKg = squatText.toDoubleOrNull() ?: 140.0,
-            bench1RmKg = benchText.toDoubleOrNull() ?: 100.0,
-            deadlift1RmKg = deadliftText.toDoubleOrNull() ?: 180.0,
-            ohp1RmKg = ohpText.toDoubleOrNull() ?: 65.0,
-            row1RmKg = rowText.toDoubleOrNull() ?: 95.0
+            squat1RmKg = displayToKg(squatText.toDoubleOrNull() ?: if (isLb) 315.0 else 140.0),
+            bench1RmKg = displayToKg(benchText.toDoubleOrNull() ?: if (isLb) 225.0 else 100.0),
+            deadlift1RmKg = displayToKg(deadliftText.toDoubleOrNull() ?: if (isLb) 405.0 else 180.0),
+            ohp1RmKg = displayToKg(ohpText.toDoubleOrNull() ?: if (isLb) 145.0 else 65.0),
+            row1RmKg = displayToKg(rowText.toDoubleOrNull() ?: if (isLb) 205.0 else 95.0)
         )
     }
-    val running = remember(runDistText, runMinText) {
+    val running = remember(runDistText, runMinText, isMi) {
+        val rawDist = runDistText.toDoubleOrNull() ?: if (isMi) 3.1 else 5.0
+        val distKm = if (isMi) rawDist * 1.609344 else rawDist
         ProgressionEngine.calculateRunningPace(
-            distanceKm = runDistText.toDoubleOrNull() ?: 5.0,
+            distanceKm = distKm,
             durationSeconds = ((runMinText.toDoubleOrNull() ?: 24.0) * 60.0).toInt()
         )
     }
@@ -572,7 +582,7 @@ private fun ProStrengthCalculatorsPane(prefs: UserPreferences) {
                         OutlinedTextField(
                             value = totalText,
                             onValueChange = { totalText = it.filter { c -> c.isDigit() || c == '.' }.take(6) },
-                            label = { Text("SBD Total (kg)") },
+                            label = { Text("SBD Total ($wLabel)") },
                             singleLine = true,
                             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
                             modifier = Modifier.weight(1f)
@@ -580,7 +590,7 @@ private fun ProStrengthCalculatorsPane(prefs: UserPreferences) {
                         OutlinedTextField(
                             value = bwText,
                             onValueChange = { bwText = it.filter { c -> c.isDigit() || c == '.' }.take(5) },
-                            label = { Text("Bodyweight (kg)") },
+                            label = { Text("Bodyweight ($wLabel)") },
                             singleLine = true,
                             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
                             modifier = Modifier.weight(1f)
@@ -612,7 +622,7 @@ private fun ProStrengthCalculatorsPane(prefs: UserPreferences) {
                         OutlinedTextField(
                             value = waistText,
                             onValueChange = { waistText = it.filter { c -> c.isDigit() || c == '.' }.take(5) },
-                            label = { Text("Waist (cm)") },
+                            label = { Text("Waist ($lenLabel)") },
                             singleLine = true,
                             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
                             modifier = Modifier.weight(1f)
@@ -620,7 +630,7 @@ private fun ProStrengthCalculatorsPane(prefs: UserPreferences) {
                         OutlinedTextField(
                             value = neckText,
                             onValueChange = { neckText = it.filter { c -> c.isDigit() || c == '.' }.take(5) },
-                            label = { Text("Neck (cm)") },
+                            label = { Text("Neck ($lenLabel)") },
                             singleLine = true,
                             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
                             modifier = Modifier.weight(1f)
@@ -629,7 +639,7 @@ private fun ProStrengthCalculatorsPane(prefs: UserPreferences) {
                             OutlinedTextField(
                                 value = hipText,
                                 onValueChange = { hipText = it.filter { c -> c.isDigit() || c == '.' }.take(5) },
-                                label = { Text("Hip (cm)") },
+                                label = { Text("Hip ($lenLabel)") },
                                 singleLine = true,
                                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
                                 modifier = Modifier.weight(1f)
@@ -657,15 +667,15 @@ private fun ProStrengthCalculatorsPane(prefs: UserPreferences) {
                 border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.55f))
             ) {
                 Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Text("Structural Balance (vs Squat 1RM)", style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold))
+                    Text("Structural Balance (vs Squat 1RM · $wLabel)", style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold))
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        OutlinedTextField(squatText, { squatText = it.filter(Char::isDigit).take(3) }, label = { Text("Squat") }, singleLine = true, modifier = Modifier.weight(1f))
-                        OutlinedTextField(benchText, { benchText = it.filter(Char::isDigit).take(3) }, label = { Text("Bench") }, singleLine = true, modifier = Modifier.weight(1f))
-                        OutlinedTextField(deadliftText, { deadliftText = it.filter(Char::isDigit).take(3) }, label = { Text("Deadlift") }, singleLine = true, modifier = Modifier.weight(1f))
+                        OutlinedTextField(squatText, { squatText = it.filter(Char::isDigit).take(4) }, label = { Text("Squat") }, singleLine = true, modifier = Modifier.weight(1f))
+                        OutlinedTextField(benchText, { benchText = it.filter(Char::isDigit).take(4) }, label = { Text("Bench") }, singleLine = true, modifier = Modifier.weight(1f))
+                        OutlinedTextField(deadliftText, { deadliftText = it.filter(Char::isDigit).take(4) }, label = { Text("Deadlift") }, singleLine = true, modifier = Modifier.weight(1f))
                     }
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        OutlinedTextField(ohpText, { ohpText = it.filter(Char::isDigit).take(3) }, label = { Text("Overhead Press") }, singleLine = true, modifier = Modifier.weight(1f))
-                        OutlinedTextField(rowText, { rowText = it.filter(Char::isDigit).take(3) }, label = { Text("Barbell Row") }, singleLine = true, modifier = Modifier.weight(1f))
+                        OutlinedTextField(ohpText, { ohpText = it.filter(Char::isDigit).take(4) }, label = { Text("Overhead Press") }, singleLine = true, modifier = Modifier.weight(1f))
+                        OutlinedTextField(rowText, { rowText = it.filter(Char::isDigit).take(4) }, label = { Text("Barbell Row") }, singleLine = true, modifier = Modifier.weight(1f))
                     }
                     balance.forEach { check ->
                         val color = when {
@@ -702,7 +712,7 @@ private fun ProStrengthCalculatorsPane(prefs: UserPreferences) {
                         OutlinedTextField(
                             value = runDistText,
                             onValueChange = { runDistText = it.filter { c -> c.isDigit() || c == '.' }.take(5) },
-                            label = { Text("Distance (km)") },
+                            label = { Text("Distance ($distLabel)") },
                             singleLine = true,
                             modifier = Modifier.weight(1f)
                         )
@@ -715,7 +725,11 @@ private fun ProStrengthCalculatorsPane(prefs: UserPreferences) {
                         )
                     }
                     Text(
-                        text = "${running.paceMinPerKm} /km · ${running.paceMinPerMile} /mi · ${running.speedKmh} km/h",
+                        text = if (isMi) {
+                            "${running.paceMinPerMile} /mi · ${running.paceMinPerKm} /km · ${"%.1f".format(running.speedKmh / 1.609344)} mph"
+                        } else {
+                            "${running.paceMinPerKm} /km · ${running.paceMinPerMile} /mi · ${running.speedKmh} km/h"
+                        },
                         style = MaterialTheme.typography.titleSmall.tabularNums().copy(fontWeight = FontWeight.Bold),
                         color = inks.hydrationInk
                     )
@@ -739,174 +753,6 @@ private fun MetricTile(label: String, value: String, color: Color) {
             style = MaterialTheme.typography.titleMedium.tabularNums().copy(fontWeight = FontWeight.Bold),
             color = color
         )
-    }
-}
-
-private enum class CircuitMode(val title: String, val workSec: Int, val restSec: Int, val totalRounds: Int) {
-    TABATA("Tabata 20/10", 20, 10, 8),
-    EMOM("EMOM 60s", 60, 0, 10),
-    AMRAP("AMRAP 12m", 720, 0, 1),
-    CIRCUIT("Circuit 40/20", 40, 20, 6)
-}
-
-@Composable
-private fun CircuitWorkoutPlayerPane() {
-    var mode by rememberSaveable { mutableStateOf(CircuitMode.TABATA) }
-    var isRunning by rememberSaveable { mutableStateOf(false) }
-    var isWorkPhase by rememberSaveable { mutableStateOf(true) }
-    var round by rememberSaveable { mutableIntStateOf(1) }
-    var secondsLeft by rememberSaveable { mutableIntStateOf(mode.workSec) }
-    var amrapRounds by rememberSaveable { mutableIntStateOf(0) }
-
-    LaunchedEffect(isRunning, mode) {
-        while (isRunning) {
-            delay(1000L)
-            if (secondsLeft > 1) {
-                secondsLeft -= 1
-            } else {
-                if (isWorkPhase && mode.restSec > 0) {
-                    isWorkPhase = false
-                    secondsLeft = mode.restSec
-                } else if (round < mode.totalRounds) {
-                    round += 1
-                    isWorkPhase = true
-                    secondsLeft = mode.workSec
-                } else {
-                    isRunning = false
-                    secondsLeft = 0
-                }
-            }
-        }
-    }
-
-    val inks = app.rynpace.github.ui.theme.RynpaceTheme.colors
-    val phaseColor = when {
-        secondsLeft == 0 -> inks.proteinInk
-        isWorkPhase -> inks.carbsInk
-        else -> inks.hydrationInk
-    }
-    val mins = secondsLeft / 60
-    val secs = secondsLeft % 60
-    val clockText = "%02d:%02d".format(mins, secs)
-
-    Column(
-        modifier = Modifier
-            .fillMaxSize()
-            .padding(16.dp),
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.spacedBy(16.dp)
-    ) {
-        LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            items(CircuitMode.entries) { m ->
-                FilterChip(
-                    selected = mode == m,
-                    onClick = {
-                        mode = m
-                        isRunning = false
-                        isWorkPhase = true
-                        round = 1
-                        secondsLeft = m.workSec
-                        amrapRounds = 0
-                    },
-                    label = { Text(m.title) }
-                )
-            }
-        }
-
-        Card(
-            modifier = Modifier.fillMaxWidth(),
-            shape = RoundedCornerShape(24.dp),
-            colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-            border = BorderStroke(2.dp, phaseColor.copy(alpha = 0.65f))
-        ) {
-            Column(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(vertical = 28.dp, horizontal = 20.dp),
-                horizontalAlignment = Alignment.CenterHorizontally,
-                verticalArrangement = Arrangement.spacedBy(10.dp)
-            ) {
-                Surface(
-                    shape = RoundedCornerShape(999.dp),
-                    color = phaseColor.copy(alpha = 0.16f)
-                ) {
-                    Text(
-                        text = when {
-                            secondsLeft == 0 -> "COMPLETE"
-                            isWorkPhase -> "WORK"
-                            else -> "REST"
-                        },
-                        style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.ExtraBold),
-                        color = phaseColor,
-                        modifier = Modifier.padding(horizontal = 14.dp, vertical = 5.dp)
-                    )
-                }
-                Text(
-                    text = clockText,
-                    style = MaterialTheme.typography.displayLarge.tabularNums().copy(
-                        fontSize = 64.sp,
-                        fontWeight = FontWeight.Black
-                    ),
-                    color = phaseColor
-                )
-                Text(
-                    text = if (mode == CircuitMode.AMRAP) {
-                        "Completed rounds: $amrapRounds"
-                    } else {
-                        "Round $round of ${mode.totalRounds}"
-                    },
-                    style = MaterialTheme.typography.titleMedium.tabularNums(),
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
-
-                if (mode == CircuitMode.AMRAP) {
-                    FilledTonalButton(
-                        onClick = { amrapRounds += 1 },
-                        modifier = Modifier.tactilePress(0.95f)
-                    ) {
-                        Icon(Icons.Default.Bolt, contentDescription = null)
-                        Spacer(Modifier.width(6.dp))
-                        Text("+1 Completed Round")
-                    }
-                }
-            }
-        }
-
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(12.dp)
-        ) {
-            Button(
-                onClick = {
-                    if (secondsLeft == 0) {
-                        round = 1
-                        isWorkPhase = true
-                        secondsLeft = mode.workSec
-                    }
-                    isRunning = !isRunning
-                },
-                modifier = Modifier
-                    .weight(1f)
-                    .heightIn(min = 52.dp)
-                    .tactilePress(0.96f)
-            ) {
-                Icon(if (isRunning) Icons.Default.Pause else Icons.Default.PlayArrow, contentDescription = null)
-                Spacer(Modifier.width(8.dp))
-                Text(if (isRunning) "Pause" else "Start")
-            }
-            OutlinedButton(
-                onClick = {
-                    isRunning = false
-                    isWorkPhase = true
-                    round = 1
-                    secondsLeft = mode.workSec
-                    amrapRounds = 0
-                },
-                modifier = Modifier.heightIn(min = 52.dp)
-            ) {
-                Icon(Icons.Default.Refresh, contentDescription = "Reset")
-            }
-        }
     }
 }
 

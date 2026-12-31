@@ -187,7 +187,7 @@ object SettingsSearchIndex {
             category = SettingsCategory.BACKUP_DATA,
             keywords = listOf(
                 "backup", "backups", "restore", "export", "encrypt", "encrypted", "password",
-                "json", "cloud", "drive", "transfer", "save data", "recover", "erase", "wipe"
+                "json", "transfer", "wifi", "wi-fi", "lan sync", "iphone", "save data", "recover"
             ),
             requiresConfirmation = true
         ),
@@ -198,8 +198,8 @@ object SettingsSearchIndex {
             subtitle = R.string.settings_search_csv_migration_subtitle,
             category = SettingsCategory.BACKUP_DATA,
             keywords = listOf(
-                "csv", "import", "migrate", "migration", "hevy", "strong", "myfitnesspal",
-                "spreadsheet", "columns", "mapping"
+                "csv", "import", "migrate", "migration", "hevy", "strong", "fitnotes",
+                "myfitnesspal", "cronometer", "spreadsheet", "columns", "mapping"
             ),
             requiresConfirmation = true
         ),
@@ -221,7 +221,8 @@ object SettingsSearchIndex {
             subtitle = R.string.settings_search_privacy_lock_subtitle,
             category = SettingsCategory.PRIVACY_ACCESS,
             keywords = listOf(
-                "pin", "lock", "biometric", "fingerprint", "passcode", "privacy", "security", "protect"
+                "pin", "lock", "biometric", "fingerprint", "passcode", "privacy", "security",
+                "protect", "erase", "wipe", "reset", "delete data"
             )
         ),
         SettingsSearchEntry(

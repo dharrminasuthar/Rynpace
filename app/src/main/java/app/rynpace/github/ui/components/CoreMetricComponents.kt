@@ -125,7 +125,7 @@ fun CoreMetricScreenHeader(
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(8.dp)
         ) {
-            RynpaceBrand(Modifier.size(40.dp))
+            RynpaceBrand(Modifier.size(44.dp))
             Column(Modifier.weight(1f)) {
                 if (cleanSubtitle.isNotBlank()) {
                     Text(
@@ -188,7 +188,7 @@ fun CoreMetricScreenHeader(
                                 imageVector = Icons.Default.AutoAwesome,
                                 contentDescription = stringResource(R.string.a11y_open_ai_coach),
                                 tint = MaterialTheme.colorScheme.primary,
-                                modifier = Modifier.size(19.dp)
+                                modifier = Modifier.size(20.dp)
                             )
                         }
                         if (aiController.pendingApprovalCount > 0 || aiController.isBridgeRunning) {
@@ -220,7 +220,7 @@ fun CoreMetricScreenHeader(
                         imageVector = Icons.Default.Person,
                         contentDescription = stringResource(R.string.rp_settings),
                         tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                        modifier = Modifier.size(19.dp)
+                        modifier = Modifier.size(20.dp)
                     )
                 }
             }

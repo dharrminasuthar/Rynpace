@@ -179,8 +179,15 @@ fun NutritionScreen(
 
     val expandedSlots = remember {
         mutableStateMapOf(
-            *MealSlot.entries.map { it to false }.toTypedArray()
+            *MealSlot.entries.map { it to (it == activeMeal) }.toTypedArray()
         )
+    }
+    LaunchedEffect(state.dateKey, state.foodLogs) {
+        expandedSlots[activeMeal] = true
+        state.foodLogs.forEach { log ->
+            val slot = MealSlot.entries.firstOrNull { it.key.equals(log.mealSlot, ignoreCase = true) }
+            if (slot != null) expandedSlots[slot] = true
+        }
     }
 
     LaunchedEffect(statusMsg) {
@@ -659,22 +666,6 @@ fun NutritionScreen(
                                     .fillMaxWidth()
                                     .testTag("pulsemind_ai_plate_hero")
                             )
-                        }
-
-                        item(key = "diary_ai_meal_planner_button") {
-                            FilledTonalButton(
-                                onClick = aiController.onOpenMealPlanBuilder,
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .height(48.dp)
-                                    .testTag("fuel_ai_plan_tomorrow_button"),
-                                shape = RoundedCornerShape(14.dp),
-                                contentPadding = PaddingValues(horizontal = 12.dp)
-                            ) {
-                                Icon(Icons.Default.AutoAwesome, contentDescription = null, modifier = Modifier.size(16.dp))
-                                Spacer(Modifier.width(6.dp))
-                                Text(stringResource(R.string.ui_ai_plan_tomorrow_s_meals), maxLines = 1, overflow = TextOverflow.Ellipsis)
-                            }
                         }
 
                         if (state.hasConfiguredTargets) {

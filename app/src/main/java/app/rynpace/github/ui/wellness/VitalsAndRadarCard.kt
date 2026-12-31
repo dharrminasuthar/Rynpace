@@ -134,7 +134,7 @@ fun OvernightVitalsAndRadarCard(
                                 .weight(1f)
                                 .clip(RoundedCornerShape(14.dp))
                                 .clickable {
-                                    if (tile.title == "Body Feel" || tile.title == "Sleep") onOpenCheckIn()
+                                    if (tile.title == "Body Feel" || tile.title == "Sleep" || tile.title == "Resting HR") onOpenCheckIn()
                                     else onOpenRecovery()
                                 }
                         ) {
