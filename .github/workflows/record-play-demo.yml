@@ -25,12 +25,13 @@ jobs:
       - name: Download signed Rynpace APK from GitHub Release
         env:
           GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
           TAG: ${{ inputs.release_tag || 'v1.2.0' }}
           APK_PATTERN: ${{ inputs.apk_pattern || 'Rynpace-*.apk' }}
         run: |
           set -euo pipefail
           mkdir -p "$RUNNER_TEMP/demo"
-          gh release download "$TAG" -p "$APK_PATTERN" -D "$RUNNER_TEMP/demo"
+          gh release download "$TAG" -R "$REPO" -p "$APK_PATTERN" -D "$RUNNER_TEMP/demo"
           ls -la "$RUNNER_TEMP/demo"
 
       - name: Boot Android 14 emulator and record real Foreground Service demo
