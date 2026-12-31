@@ -58,6 +58,7 @@ import app.rynpace.github.shared.platform.RynpacePlatformBridge
 import app.rynpace.github.shared.store.RynpaceDiaryState
 import app.rynpace.github.shared.store.RynpaceDiaryStore
 import app.rynpace.github.shared.store.SharedExerciseCatalog
+import app.rynpace.github.shared.sync.SharedLanSyncProtocol
 import app.rynpace.github.sharedui.components.Interactive3DAnatomyCard
 import app.rynpace.github.sharedui.theme.LocalRynpaceColors
 import kotlinx.coroutines.delay
@@ -936,6 +937,93 @@ fun SettingsTab(
                 }
                 csvStatus?.let { msg ->
                     Spacer(Modifier.height(6.dp))
+                    Text(msg, fontSize = 12.sp, color = c.proteinInk, fontWeight = FontWeight.SemiBold)
+                }
+            }
+        }
+
+        // Privacy-First Cross-Device Wi-Fi LAN Sync (Zero Cloud Server)
+        item {
+            var lanPeerUrl by rememberSaveable { mutableStateOf("") }
+            var lanPin by rememberSaveable { mutableStateOf("") }
+            var lanBusy by remember { mutableStateOf(false) }
+            var lanStatus by remember { mutableStateOf<String?>(null) }
+            RynpaceCard {
+                Text("Local Wi-Fi Sync (Android ↔ iPhone)", fontWeight = FontWeight.Bold, color = c.inkPrimary)
+                Spacer(Modifier.height(4.dp))
+                Text(
+                    text = "Transfer your diary directly over home Wi-Fi using a 6-digit pairing PIN — zero cloud servers, private LAN IPs only.",
+                    fontSize = 12.sp,
+                    color = c.inkSecondary,
+                )
+                Spacer(Modifier.height(8.dp))
+                OutlinedTextField(
+                    value = lanPeerUrl,
+                    onValueChange = { lanPeerUrl = it },
+                    modifier = Modifier.fillMaxWidth(),
+                    label = { Text("Peer URL (e.g. http://192.168.1.42:8765)") },
+                    singleLine = true,
+                )
+                Spacer(Modifier.height(8.dp))
+                OutlinedTextField(
+                    value = lanPin,
+                    onValueChange = { lanPin = it.filter { ch -> ch.isDigit() }.take(6) },
+                    modifier = Modifier.fillMaxWidth(),
+                    label = { Text("6-digit Pairing PIN") },
+                    singleLine = true,
+                )
+                Spacer(Modifier.height(8.dp))
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Button(
+                        onClick = {
+                            lanBusy = true
+                            lanStatus = "Pulling snapshot over local Wi-Fi..."
+                            SharedLanSyncProtocol.pullFromPeer(
+                                rawBaseUrl = lanPeerUrl,
+                                pin = lanPin,
+                                bridge = bridge,
+                                store = store,
+                            ) { result ->
+                                lanBusy = false
+                                lanStatus = result.fold(
+                                    onSuccess = { it },
+                                    onFailure = { it.message ?: "Wi-Fi pull failed." },
+                                )
+                            }
+                        },
+                        enabled = !lanBusy && lanPeerUrl.isNotBlank() && lanPin.length == 6,
+                        modifier = Modifier.weight(1f).heightIn(min = 48.dp),
+                        colors = ButtonDefaults.buttonColors(containerColor = c.plasma),
+                    ) {
+                        Text("Pull from Peer", fontWeight = FontWeight.Bold, fontSize = 12.sp)
+                    }
+                    OutlinedButton(
+                        onClick = {
+                            lanBusy = true
+                            lanStatus = "Pushing snapshot over local Wi-Fi..."
+                            SharedLanSyncProtocol.pushToPeer(
+                                rawBaseUrl = lanPeerUrl,
+                                pin = lanPin,
+                                deviceName = RynpaceSharedApi.platformSummary(),
+                                bridge = bridge,
+                                store = store,
+                            ) { result ->
+                                lanBusy = false
+                                lanStatus = result.fold(
+                                    onSuccess = { it },
+                                    onFailure = { it.message ?: "Wi-Fi push failed." },
+                                )
+                            }
+                        },
+                        enabled = !lanBusy && lanPeerUrl.isNotBlank() && lanPin.length == 6,
+                        modifier = Modifier.weight(1f).heightIn(min = 48.dp),
+                        border = BorderStroke(1.dp, c.border),
+                    ) {
+                        Text("Push to Peer", color = c.inkPrimary, fontWeight = FontWeight.Bold, fontSize = 12.sp)
+                    }
+                }
+                lanStatus?.let { msg ->
+                    Spacer(Modifier.height(8.dp))
                     Text(msg, fontSize = 12.sp, color = c.proteinInk, fontWeight = FontWeight.SemiBold)
                 }
             }

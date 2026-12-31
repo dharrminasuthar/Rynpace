@@ -937,6 +937,7 @@ private fun CoreMetricAppShell(
     LaunchedEffect(workoutViewModel) {
         launch {
             workoutViewModel.restCompletedEvents.collect { exerciseName ->
+                app.rynpace.github.data.platform.LiveRestTimerNotifier.cancel(appContextForEffects)
                 val p = latestPrefs
                 deliverTimerAlerts(p, notificationHelper::hasNotificationPermission,
                     vibrate = { vibrationAlertHelper.vibrateRestComplete() },
@@ -946,6 +947,55 @@ private fun CoreMetricAppShell(
                     },
                     notify = { notificationHelper.sendRestCompleteNotification(exerciseName) }
                 )
+            }
+        }
+        launch {
+            app.rynpace.github.data.platform.RestTimerNotificationBus.commands.collect { cmd ->
+                when (cmd) {
+                    app.rynpace.github.data.platform.RestTimerNotificationCommand.ADD_30S ->
+                        workoutViewModel.adjustRestTimer(30)
+                    app.rynpace.github.data.platform.RestTimerNotificationCommand.SKIP ->
+                        workoutViewModel.stopRestTimer()
+                }
+            }
+        }
+        launch {
+            var lastWasActive = false
+            var lastPaused = false
+            var lastTotal = 0
+            var lastLabel: String? = null
+            var lastSec = 0
+            workoutViewModel.restTimer.collect { state ->
+                if (!state.isActive || state.completed) {
+                    if (lastWasActive) {
+                        app.rynpace.github.data.platform.LiveRestTimerNotifier.cancel(appContextForEffects)
+                    }
+                    lastWasActive = false
+                    lastPaused = false
+                    lastTotal = 0
+                    lastLabel = null
+                    lastSec = 0
+                } else {
+                    val jumped = kotlin.math.abs(state.secondsLeft - lastSec) > 2
+                    val stateChanged = !lastWasActive ||
+                        state.isPaused != lastPaused ||
+                        state.totalSeconds != lastTotal ||
+                        state.exerciseLabel != lastLabel ||
+                        jumped
+                    if (stateChanged) {
+                        app.rynpace.github.data.platform.LiveRestTimerNotifier.showOrUpdate(
+                            context = appContextForEffects,
+                            secondsLeft = state.secondsLeft,
+                            exerciseName = state.exerciseLabel,
+                            isPaused = state.isPaused,
+                        )
+                    }
+                    lastWasActive = true
+                    lastPaused = state.isPaused
+                    lastTotal = state.totalSeconds
+                    lastLabel = state.exerciseLabel
+                    lastSec = state.secondsLeft
+                }
             }
         }
         launch {
