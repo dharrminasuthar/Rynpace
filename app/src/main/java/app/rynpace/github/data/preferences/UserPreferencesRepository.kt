@@ -141,6 +141,9 @@ data class UserPreferences(
     val quietWorkoutMode: Boolean = true,
     val hasSeenDevicePermissionsPrompt: Boolean = false
 ) {
+    val isFemaleBiometric: Boolean
+        get() = biometricSex.equals("FEMALE", ignoreCase = true)
+
     val customReminders: List<CustomTimedReminder>
         get() = CustomReminderCodec.decode(customRemindersJson)
 

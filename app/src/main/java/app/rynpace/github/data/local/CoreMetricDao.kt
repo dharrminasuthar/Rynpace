@@ -255,6 +255,21 @@ interface NutritionDao {
     @Query("DELETE FROM food_logs WHERE id IN (:ids)")
     suspend fun deleteFoodLogsByIds(ids: List<Long>): Int
 
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun upsertFoodLogNutrients(nutrients: FoodLogNutrientsEntity)
+
+    @Query("SELECT * FROM food_log_nutrients WHERE foodLogId IN (:foodLogIds)")
+    suspend fun getFoodLogNutrientsByFoodIds(foodLogIds: List<Long>): List<FoodLogNutrientsEntity>
+
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun upsertCachedFoodProduct(entry: CachedFoodProductEntity)
+
+    @Query("SELECT * FROM cached_food_products WHERE barcode = :barcode LIMIT 1")
+    suspend fun getCachedFoodProduct(barcode: String): CachedFoodProductEntity?
+
+    @Query("DELETE FROM cached_food_products WHERE cachedAtEpochMs < :cutoffEpochMs")
+    suspend fun pruneExpiredCachedFoodProducts(cutoffEpochMs: Long)
+
     // Favorite foods for 1-tap logging
     @Query("SELECT * FROM favorite_foods ORDER BY createdAtEpochMs DESC")
     fun observeFavoriteFoods(): Flow<List<FavoriteFoodEntity>>

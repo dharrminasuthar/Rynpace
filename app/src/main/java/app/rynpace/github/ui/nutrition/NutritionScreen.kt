@@ -598,7 +598,12 @@ fun NutritionScreen(
                     }
 
                     item(key = "diary_diet_quality_micros") {
-                        DailyDietQualityAndMicrosCard(todayLogs = state.foodLogs)
+                        DailyDietQualityAndMicrosCard(
+                            todayLogs = state.foodLogs,
+                            weightKg = prefs.biometricWeightKg,
+                            isFemale = prefs.isFemaleBiometric,
+                            ageYears = prefs.biometricAgeYears
+                        )
                     }
 
                     // 9. Collapsible Secondary Insights & AI Tools Section
@@ -682,13 +687,27 @@ fun NutritionScreen(
                 }
 
                 // =========================================================================
-                // SUB-TAB 1: MICRONUTRIENTS & FASTING (TDEE Calculator moved to Settings)
+                // SUB-TAB 1: MICRONUTRIENTS (24), AMINO ACIDS (9) & FASTING
                 // =========================================================================
                 1 -> {
-                    item {
-                        CronometerMicronutrientsCard(micros = state.micros, foods = state.foodLogs)
+                    item(key = "micros_essential_amino_acids") {
+                        EssentialAminoAcidsCard(
+                            foods = state.foodLogs,
+                            weightKg = prefs.biometricWeightKg,
+                            isFemale = prefs.isFemaleBiometric,
+                            ageYears = prefs.biometricAgeYears
+                        )
                     }
-                    item {
+                    item(key = "micros_24_panel") {
+                        CronometerMicronutrientsCard(
+                            micros = state.micros,
+                            foods = state.foodLogs,
+                            weightKg = prefs.biometricWeightKg,
+                            isFemale = prefs.isFemaleBiometric,
+                            ageYears = prefs.biometricAgeYears
+                        )
+                    }
+                    item(key = "micros_fasting_card") {
                         IntermittentFastingCard(
                             activeFasting = state.activeFasting,
                             onStartFasting = viewModel::startFasting,

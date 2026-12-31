@@ -49,7 +49,11 @@ import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import app.rynpace.github.data.nutrition.AminoConfidence
+import app.rynpace.github.data.nutrition.FoodNutrientInput
 import app.rynpace.github.data.nutrition.MealTextParser
+import app.rynpace.github.data.nutrition.MicronutrientAndAminoEngine
+import app.rynpace.github.data.nutrition.NutrientGroup
 import app.rynpace.github.shared.RynpaceSharedApi
 import app.rynpace.github.shared.engines.SharedCsvMigrationParser
 import app.rynpace.github.shared.platform.BarcodeLookupCatalog
@@ -372,6 +376,126 @@ fun FuelTab(
                 MacroBarRow("Carbs", state.consumedCarbsG, state.carbsTargetG, c.carbsInk)
                 Spacer(Modifier.height(8.dp))
                 MacroBarRow("Fat", state.consumedFatG, state.fatTargetG, c.fatInk)
+            }
+        }
+
+        // 24 Micronutrients & 9 Essential Amino Acids Card (Shared KMP Engine)
+        item {
+            var expandedMicrosAndAminos by rememberSaveable { mutableStateOf(false) }
+            val nutrientSummary = remember(state.foods, state.latestWeightKg) {
+                val gramsRegex = Regex("""(\d+(?:\.\d+)?)\s*(?:g|ml)\b""", RegexOption.IGNORE_CASE)
+                val inputs = state.foods.map { f ->
+                    val parsedG = gramsRegex.find(f.quantityLabel)?.groupValues?.getOrNull(1)?.toDoubleOrNull()
+                        ?.takeIf { it > 0.0 } ?: 100.0
+                    FoodNutrientInput(
+                        name = f.name,
+                        mealSlot = f.mealSlot,
+                        servingGrams = parsedG,
+                        proteinG = f.proteinG,
+                        fiberG = f.fiberG,
+                    )
+                }
+                MicronutrientAndAminoEngine.analyzeDaily(
+                    foods = inputs,
+                    weightKg = state.latestWeightKg ?: 75.0,
+                )
+            }
+            RynpaceCard {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Column(modifier = Modifier.weight(1f)) {
+                        Text(
+                            text = "Micros (24) & Amino Acids (9)",
+                            style = MaterialTheme.typography.titleSmall,
+                            fontWeight = FontWeight.Bold,
+                            color = c.inkPrimary,
+                        )
+                        Text(
+                            text = if (state.foods.isEmpty() || nutrientSummary.aminoConfidence == AminoConfidence.UNKNOWN) {
+                                "Log meals to track 24 DRI micronutrients & 9 EAAs"
+                            } else {
+                                "EAA ${nutrientSummary.proteinCompletenessPct}% · Leu ${formatOneDecimal(nutrientSummary.leucineGrams)}g · BCAA ${formatOneDecimal(nutrientSummary.bcaaGrams)}g · ${nutrientSummary.mpsMealsHitCount} MPS"
+                            },
+                            fontSize = 12.sp,
+                            color = c.inkSecondary,
+                        )
+                    }
+                    TextButton(
+                        onClick = { expandedMicrosAndAminos = !expandedMicrosAndAminos },
+                        modifier = Modifier.heightIn(min = 48.dp),
+                    ) {
+                        Text(if (expandedMicrosAndAminos) "Hide" else "Details", fontSize = 12.sp, color = c.plasma, fontWeight = FontWeight.Bold)
+                    }
+                }
+                if (expandedMicrosAndAminos) {
+                    Spacer(Modifier.height(10.dp))
+                    Text(
+                        text = "9 Essential Amino Acids (${nutrientSummary.aminoConfidence.label})",
+                        fontSize = 12.sp,
+                        fontWeight = FontWeight.Bold,
+                        color = c.proteinInk,
+                    )
+                    Spacer(Modifier.height(6.dp))
+                    nutrientSummary.aminoAcids.forEach { eaa ->
+                        Row(
+                            modifier = Modifier.fillMaxWidth().padding(vertical = 2.dp),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                        ) {
+                            Text(
+                                text = if (eaa.isBcaa) "${eaa.name} (BCAA)" else eaa.name,
+                                fontSize = 12.sp,
+                                color = c.inkPrimary,
+                            )
+                            Text(
+                                text = "${eaa.consumedMg.roundToInt()} / ${eaa.targetMg.roundToInt()} mg (${eaa.percent}%)",
+                                fontSize = 12.sp,
+                                fontWeight = FontWeight.SemiBold,
+                                color = if (eaa.percent >= 100) c.proteinInk else c.inkSecondary,
+                            )
+                        }
+                        LinearProgressIndicator(
+                            progress = { eaa.progressFraction },
+                            modifier = Modifier.fillMaxWidth().height(5.dp).clip(CircleShape),
+                            color = if (eaa.percent >= 100) c.proteinInk else c.hydrationInk,
+                            trackColor = c.border,
+                        )
+                        Spacer(Modifier.height(4.dp))
+                    }
+                    nutrientSummary.complementaryPairingTip?.let { tip ->
+                        Spacer(Modifier.height(4.dp))
+                        Text(tip, fontSize = 11.sp, color = c.carbsInk, fontWeight = FontWeight.Medium)
+                    }
+                    Spacer(Modifier.height(10.dp))
+                    Text(
+                        text = "24 Micronutrients (${nutrientSummary.vitaminsMetCount}/13 Vitamins · ${nutrientSummary.mineralsMetCount}/9 Minerals at 100%)",
+                        fontSize = 12.sp,
+                        fontWeight = FontWeight.Bold,
+                        color = c.hydrationInk,
+                    )
+                    Spacer(Modifier.height(6.dp))
+                    nutrientSummary.micronutrients.forEach { row ->
+                        val tint = when {
+                            row.exceedsUpperLimit -> c.fatInk
+                            row.percent >= 100 && !row.isUpperLimitOnly -> c.proteinInk
+                            else -> c.hydrationInk
+                        }
+                        Row(
+                            modifier = Modifier.fillMaxWidth().padding(vertical = 2.dp),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                        ) {
+                            Text(row.name, fontSize = 12.sp, color = c.inkPrimary)
+                            Text(
+                                text = "${formatOneDecimal(row.consumed)} / ${formatOneDecimal(row.target)} ${row.unit} (${row.percent}%)",
+                                fontSize = 12.sp,
+                                fontWeight = FontWeight.SemiBold,
+                                color = tint,
+                            )
+                        }
+                    }
+                }
             }
         }
 

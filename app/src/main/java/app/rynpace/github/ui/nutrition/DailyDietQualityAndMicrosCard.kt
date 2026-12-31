@@ -47,9 +47,19 @@ import app.rynpace.github.ui.components.tabularNums
 @Composable
 fun DailyDietQualityAndMicrosCard(
     todayLogs: List<FoodLogEntity>,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    weightKg: Double = 75.0,
+    isFemale: Boolean = false,
+    ageYears: Int = 30
 ) {
-    val report = remember(todayLogs) { FoodQualityAndMicrosEngine.analyzeDailyDietQuality(todayLogs) }
+    val report = remember(todayLogs, weightKg, isFemale, ageYears) {
+        FoodQualityAndMicrosEngine.analyzeDailyDietQuality(
+            logs = todayLogs,
+            weightKg = weightKg,
+            isFemale = isFemale,
+            ageYears = ageYears
+        )
+    }
     var expandedAll by rememberSaveable { mutableStateOf(false) }
 
     val inks = app.rynpace.github.ui.theme.RynpaceTheme.colors
@@ -84,7 +94,7 @@ fun DailyDietQualityAndMicrosCard(
                 ) {
                     Icon(Icons.Default.Eco, null, tint = scoreColor, modifier = Modifier.size(18.dp))
                     Text(
-                        text = "Diet Quality & Micros",
+                        text = "Diet Quality, Micros & Aminos",
                         style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold),
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis
@@ -108,6 +118,45 @@ fun DailyDietQualityAndMicrosCard(
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
+
+            report.aminoSummary?.takeIf { todayLogs.isNotEmpty() }?.let { amino ->
+                val eaaTint = if (amino.proteinCompletenessPct >= 80) inks.proteinInk else inks.hydrationInk
+                Surface(
+                    shape = RoundedCornerShape(12.dp),
+                    color = eaaTint.copy(alpha = 0.10f),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .testTag("fuel_diary_amino_glance")
+                ) {
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = 10.dp, vertical = 7.dp),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Text(
+                            text = if (amino.aminoConfidence == app.rynpace.github.data.nutrition.AminoConfidence.UNKNOWN) {
+                                "9 EAAs · Log whole or packaged protein for amino breakdown"
+                            } else {
+                                "9 EAAs ${amino.proteinCompletenessPct}% · Leu ${amino.leucineGrams}g · BCAA ${amino.bcaaGrams}g"
+                            },
+                            style = MaterialTheme.typography.labelSmall.tabularNums().copy(fontWeight = FontWeight.SemiBold),
+                            color = eaaTint,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                            modifier = Modifier.weight(1f)
+                        )
+                        if (amino.mpsMealsHitCount > 0) {
+                            Text(
+                                text = "${amino.mpsMealsHitCount} MPS",
+                                style = MaterialTheme.typography.labelSmall.tabularNums().copy(fontWeight = FontWeight.Bold),
+                                color = inks.proteinInk
+                            )
+                        }
+                    }
+                }
+            }
 
             val visibleBars = if (expandedAll) report.allMicroBars else report.topGlanceBars
             val barRows = visibleBars.chunked(2)
@@ -136,7 +185,8 @@ fun DailyDietQualityAndMicrosCard(
                                     text = bar.name,
                                     style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.SemiBold),
                                     maxLines = 1,
-                                    overflow = TextOverflow.Ellipsis
+                                    overflow = TextOverflow.Ellipsis,
+                                    modifier = Modifier.weight(1f)
                                 )
                                 Text(
                                     text = "${bar.percent}%",
@@ -154,7 +204,7 @@ fun DailyDietQualityAndMicrosCard(
                                 trackColor = barColor.copy(alpha = 0.14f)
                             )
                             Text(
-                                text = "${bar.consumed} / ${bar.target.toInt()} ${bar.unit}",
+                                text = "${bar.consumed} / ${bar.target.toString().removeSuffix(".0")} ${bar.unit}",
                                 style = MaterialTheme.typography.labelSmall.tabularNums(),
                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                                 maxLines = 1
@@ -196,7 +246,7 @@ fun DailyDietQualityAndMicrosCard(
                     .align(Alignment.End)
                     .testTag("fuel_micros_expand_toggle")
             ) {
-                Text(if (expandedAll) "Show compact view" else "Show all 11 nutrients")
+                Text(if (expandedAll) "Show compact view" else "Show all ${report.allMicroBars.size} nutrients")
                 Icon(
                     imageVector = if (expandedAll) Icons.Default.ExpandLess else Icons.Default.ExpandMore,
                     contentDescription = null,

@@ -26,6 +26,8 @@ import androidx.sqlite.db.SupportSQLiteDatabase
         CardioSessionEntity::class,
         DailyStepEntity::class,
         FoodLogEntity::class,
+        FoodLogNutrientsEntity::class,
+        CachedFoodProductEntity::class,
         FuelRecordEntity::class,
         FavoriteFoodEntity::class,
         ScannedProductHistoryEntity::class,
@@ -48,7 +50,7 @@ import androidx.sqlite.db.SupportSQLiteDatabase
         CycleLogEntity::class,
         MobilityRomLogEntity::class
     ],
-    version = 17,
+    version = 18,
     exportSchema = true
 )
 abstract class CoreMetricDatabase : RoomDatabase() {
@@ -58,8 +60,8 @@ abstract class CoreMetricDatabase : RoomDatabase() {
     abstract fun familyDao(): FamilyDao
 
     companion object {
-        const val LATEST_SCHEMA_VERSION = 17
-        val EXPORTED_SCHEMA_VERSIONS: Set<Int> = setOf(8, 9, 10, 11, 12, 13, 14, 15, 16, 17)
+        const val LATEST_SCHEMA_VERSION = 18
+        val EXPORTED_SCHEMA_VERSIONS: Set<Int> = setOf(8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18)
 
         @Volatile
         private var INSTANCE: CoreMetricDatabase? = null
@@ -828,6 +830,60 @@ abstract class CoreMetricDatabase : RoomDatabase() {
             }
         }
 
+        val MIGRATION_17_18 = object : Migration(17, 18) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL(
+                    """
+                    CREATE TABLE IF NOT EXISTS `food_log_nutrients` (
+                        `foodLogId` INTEGER NOT NULL,
+                        `vitaminEMg` REAL NOT NULL,
+                        `vitaminKMcg` REAL NOT NULL,
+                        `vitaminB1Mg` REAL NOT NULL,
+                        `vitaminB2Mg` REAL NOT NULL,
+                        `vitaminB3Mg` REAL NOT NULL,
+                        `vitaminB5Mg` REAL NOT NULL,
+                        `vitaminB6Mg` REAL NOT NULL,
+                        `vitaminB9Mcg` REAL NOT NULL,
+                        `cholineMg` REAL NOT NULL,
+                        `seleniumMcg` REAL NOT NULL,
+                        `phosphorusMg` REAL NOT NULL,
+                        `copperMg` REAL NOT NULL,
+                        `manganeseMg` REAL NOT NULL,
+                        `omega3G` REAL NOT NULL,
+                        `addedSugarG` REAL NOT NULL,
+                        `histidineMg` REAL NOT NULL,
+                        `isoleucineMg` REAL NOT NULL,
+                        `leucineMg` REAL NOT NULL,
+                        `lysineMg` REAL NOT NULL,
+                        `methionineMg` REAL NOT NULL,
+                        `cysteineMg` REAL NOT NULL,
+                        `phenylalanineMg` REAL NOT NULL,
+                        `tyrosineMg` REAL NOT NULL,
+                        `threonineMg` REAL NOT NULL,
+                        `tryptophanMg` REAL NOT NULL,
+                        `valineMg` REAL NOT NULL,
+                        `microSource` TEXT NOT NULL,
+                        `aminoConfidence` TEXT NOT NULL,
+                        `aminoSourceLabel` TEXT NOT NULL,
+                        PRIMARY KEY(`foodLogId`),
+                        FOREIGN KEY(`foodLogId`) REFERENCES `food_logs`(`id`) ON UPDATE NO ACTION ON DELETE CASCADE
+                    )
+                    """.trimIndent()
+                )
+                db.execSQL(
+                    """
+                    CREATE TABLE IF NOT EXISTS `cached_food_products` (
+                        `barcode` TEXT NOT NULL,
+                        `payloadJson` TEXT NOT NULL,
+                        `cachedAtEpochMs` INTEGER NOT NULL,
+                        PRIMARY KEY(`barcode`)
+                    )
+                    """.trimIndent()
+                )
+                db.addColumnIfMissing("daily_habits", "nutrientPayloadJson", "TEXT")
+            }
+        }
+
         private val DIRECT_MIGRATIONS_TO_12: Array<Migration> = (1..10).map { fromVersion ->
             object : Migration(fromVersion, 12) {
                 override fun migrate(db: SupportSQLiteDatabase) = ensureLatestSchemaObjects(db)
@@ -851,7 +907,8 @@ abstract class CoreMetricDatabase : RoomDatabase() {
             MIGRATION_13_14,
             MIGRATION_14_15,
             MIGRATION_15_16,
-            MIGRATION_16_17
+            MIGRATION_16_17,
+            MIGRATION_17_18
         )
 
         fun getInstance(context: Context): CoreMetricDatabase {

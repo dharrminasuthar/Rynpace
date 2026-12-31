@@ -1,6 +1,7 @@
 package app.rynpace.github.data.nutrition
 
 import app.rynpace.github.data.local.FoodLogEntity
+import app.rynpace.github.data.local.isCalorieOnly
 import kotlin.math.roundToInt
 
 data class MicronutrientBar(
@@ -30,12 +31,14 @@ data class DailyDietQualityReport(
     val summary: String,
     val topGlanceBars: List<MicronutrientBar>,
     val allMicroBars: List<MicronutrientBar>,
-    val ratios: List<ElectrolyteRatioCheck>
+    val ratios: List<ElectrolyteRatioCheck>,
+    val aminoSummary: DailyMicroAndAminoSummary? = null
 )
 
 /**
- * Yuka-style 0-100 Daily Diet Quality scorer + Cronometer-style Micronutrient & Electrolyte Balance engine.
- * Works 100% offline from the 13 micronutrients & healthScore already persisted on FoodLogEntity.
+ * Yuka-style 0-100 Daily Diet Quality scorer + unified 24-Micronutrient & 9-EAA engine.
+ * Delegates personalized NIH DRI micronutrient and WHO essential amino acid math to
+ * [MicronutrientAndAminoEngine] so Diary, Micros & Aminos, and iOS never disagree.
  */
 object FoodQualityAndMicrosEngine {
 
@@ -91,42 +94,75 @@ object FoodQualityAndMicrosEngine {
         return if (additivesCount >= 4 || novaGroup == 4) raw.coerceAtMost(55) else raw
     }
 
-    fun analyzeDailyDietQuality(logs: List<FoodLogEntity>): DailyDietQualityReport {
-        val fiber = logs.sumOf { it.fiberG }
-        val sugar = logs.sumOf { it.sugarG }
-        val sodium = logs.sumOf { it.sodiumMg }
-        val potassium = logs.sumOf { it.potassiumMg }
-        val magnesium = logs.sumOf { it.magnesiumMg }
-        val calcium = logs.sumOf { it.calciumMg }
-        val iron = logs.sumOf { it.ironMg }
-        val vitC = logs.sumOf { it.vitaminCMg }
-        val vitD = logs.sumOf { it.vitaminDMcg }
-        val vitB12 = logs.sumOf { it.vitaminB12Mcg }
-        val zinc = logs.sumOf { it.zincMg }
-
-        val allBars = listOf(
-            MicronutrientBar("Fiber", round1(fiber), 28.0, "g"),
-            MicronutrientBar("Potassium", round1(potassium), 3400.0, "mg"),
-            MicronutrientBar("Magnesium", round1(magnesium), 400.0, "mg"),
-            MicronutrientBar("Iron", round1(iron), 14.0, "mg"),
-            MicronutrientBar("Calcium", round1(calcium), 1000.0, "mg"),
-            MicronutrientBar("Vitamin C", round1(vitC), 90.0, "mg"),
-            MicronutrientBar("Vitamin D", round1(vitD), 15.0, "mcg"),
-            MicronutrientBar("Vitamin B12", round1(vitB12), 2.4, "mcg"),
-            MicronutrientBar("Zinc", round1(zinc), 11.0, "mg"),
-            MicronutrientBar("Sodium", round1(sodium), 2300.0, "mg", isUpperLimit = true),
-            MicronutrientBar("Sugar", round1(sugar), 50.0, "g", isUpperLimit = true)
+    fun toNutrientInputs(logs: List<FoodLogEntity>): List<FoodNutrientInput> = logs.map { row ->
+        FoodNutrientInput(
+            name = row.name,
+            brand = row.brand,
+            mealSlot = row.mealSlot,
+            servingGrams = row.servingGrams,
+            proteinG = row.proteinG,
+            isCalorieOnly = row.isCalorieOnly,
+            fiberG = row.fiberG,
+            sodiumMg = row.sodiumMg,
+            vitaminAMcg = row.vitaminAMcg,
+            vitaminCMg = row.vitaminCMg,
+            vitaminDMcg = row.vitaminDMcg,
+            vitaminB12Mcg = row.vitaminB12Mcg,
+            calciumMg = row.calciumMg,
+            ironMg = row.ironMg,
+            potassiumMg = row.potassiumMg,
+            magnesiumMg = row.magnesiumMg,
+            zincMg = row.zincMg,
+            missingFieldsCsv = row.missingFields
         )
+    }
+
+    fun analyzeDailyDietQuality(
+        logs: List<FoodLogEntity>,
+        weightKg: Double = 75.0,
+        isFemale: Boolean = false,
+        ageYears: Int = 30
+    ): DailyDietQualityReport {
+        val daily = MicronutrientAndAminoEngine.analyzeDaily(
+            foods = toNutrientInputs(logs),
+            weightKg = weightKg,
+            isFemale = isFemale,
+            ageYears = ageYears
+        )
+        val byKey = daily.micronutrients.associateBy { it.key }
+        val fiber = byKey["fiber"]?.consumed ?: 0.0
+        val fiberTarget = byKey["fiber"]?.target ?: 28.0
+        val sodium = byKey["sodium"]?.consumed ?: 0.0
+        val potassium = byKey["potassium"]?.consumed ?: 0.0
+        val magnesium = byKey["magnesium"]?.consumed ?: 0.0
+        val calcium = byKey["calcium"]?.consumed ?: 0.0
+
+        val allBars = daily.micronutrients.map { row ->
+            MicronutrientBar(
+                name = row.name.removeSuffix(" (max)"),
+                consumed = row.consumed,
+                target = row.target,
+                unit = row.unit,
+                isUpperLimit = row.isUpperLimitOnly
+            )
+        }
+        val glanceKeys = listOf("fiber", "potassium", "magnesium", "iron")
+        val topGlance = glanceKeys.mapNotNull { key ->
+            byKey[key]?.let { row ->
+                MicronutrientBar(row.name, row.consumed, row.target, row.unit, row.isUpperLimitOnly)
+            }
+        }
 
         if (logs.isEmpty()) {
             return DailyDietQualityReport(
                 score = 0,
                 ratingLabel = "Log Meals",
                 wholeFoodSharePct = 0,
-                summary = "Log meals or scan barcodes to unlock your 0-100 Diet Quality Score and micronutrient balances.",
-                topGlanceBars = allBars.take(4),
+                summary = "Log meals or scan barcodes to unlock your 0-100 Diet Quality Score, 24 micronutrients, and 9 essential amino acids.",
+                topGlanceBars = topGlance,
                 allMicroBars = allBars,
-                ratios = emptyList()
+                ratios = emptyList(),
+                aminoSummary = daily
             )
         }
 
@@ -190,9 +226,9 @@ object FoodQualityAndMicrosEngine {
 
         val summary = when {
             fiber < 15.0 && logs.sumOf { it.calories } >= 1000.0 ->
-                "$wholeShare% high-quality foods · Fiber is at ${round1(fiber)}g/28g — add berries, oats, or lentils."
+                "$wholeShare% high-quality foods · Fiber ${round1(fiber)}g/${fiberTarget.toInt()}g — add berries, oats, or lentils."
             sodium > 2400.0 ->
-                "$wholeShare% high-quality foods · Sodium is elevated (${sodium.roundToInt()} mg) — balance with water & potassium."
+                "$wholeShare% high-quality foods · Sodium elevated (${sodium.roundToInt()} mg) — balance with water & potassium."
             dailyScore >= 75 ->
                 "$wholeShare% nutrient-dense whole foods today. Great micronutrient momentum!"
             else ->
@@ -204,9 +240,10 @@ object FoodQualityAndMicrosEngine {
             ratingLabel = rating,
             wholeFoodSharePct = wholeShare,
             summary = summary,
-            topGlanceBars = allBars.take(4),
+            topGlanceBars = topGlance,
             allMicroBars = allBars,
-            ratios = ratios
+            ratios = ratios,
+            aminoSummary = daily
         )
     }
 

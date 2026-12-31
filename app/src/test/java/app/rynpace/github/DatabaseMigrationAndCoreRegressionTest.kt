@@ -66,9 +66,9 @@ class DatabaseMigrationAndCoreRegressionTest {
     }
 
     @Test
-    fun issue257_databaseMetadataTracksSchemaVersion17() {
-        assertEquals(17, CoreMetricDatabase.LATEST_SCHEMA_VERSION)
-        assertTrue(17 in CoreMetricDatabase.EXPORTED_SCHEMA_VERSIONS)
+    fun issue257_databaseMetadataTracksSchemaVersion18() {
+        assertEquals(18, CoreMetricDatabase.LATEST_SCHEMA_VERSION)
+        assertTrue(18 in CoreMetricDatabase.EXPORTED_SCHEMA_VERSIONS)
         assertTrue(
             "Direct v1 -> v12 migration should exist to avoid 11x redundant DDL sweeps",
             CoreMetricDatabase.ALL_MIGRATIONS.any { it.startVersion == 1 && it.endVersion == 12 }
@@ -76,6 +76,10 @@ class DatabaseMigrationAndCoreRegressionTest {
         assertTrue(
             "MIGRATION_16_17 must be registered",
             CoreMetricDatabase.ALL_MIGRATIONS.any { it.startVersion == 16 && it.endVersion == 17 }
+        )
+        assertTrue(
+            "MIGRATION_17_18 must be registered",
+            CoreMetricDatabase.ALL_MIGRATIONS.any { it.startVersion == 17 && it.endVersion == 18 }
         )
     }
 
@@ -168,6 +172,83 @@ class DatabaseMigrationAndCoreRegressionTest {
             )
             vm.setHardwareStepTrackingActive(true)
             vm.setHardwareStepTrackingActive(false)
+        } finally {
+            db.close()
+        }
+    }
+
+    @Test
+    fun sprint3_v18PersistsFoodLogNutrientsAndOfflineBarcodeCache() = kotlinx.coroutines.runBlocking {
+        val db = Room.inMemoryDatabaseBuilder(context, CoreMetricDatabase::class.java)
+            .allowMainThreadQueries()
+            .build()
+        try {
+            var failNetwork = false
+            val toggleApi = object : app.rynpace.github.data.network.OpenFoodFactsApi {
+                override suspend fun getProductByBarcode(barcode: String, fields: String): app.rynpace.github.data.network.OpenFoodFactsResponse {
+                    if (failNetwork) throw java.io.IOException("Offline")
+                    return app.rynpace.github.data.network.OpenFoodFactsResponse(
+                        status = 1,
+                        code = barcode,
+                        product = app.rynpace.github.data.network.OpenFoodFactsProduct(
+                            code = barcode,
+                            productName = "Wild Sockeye Salmon",
+                            brands = "Nordic Catch",
+                            servingQuantity = 150.0,
+                            servingQuantityUnit = "g",
+                            nutriments = app.rynpace.github.data.network.OpenFoodFactsNutriments(
+                                energyKcal100g = 168.0,
+                                proteins100g = 22.0,
+                                carbohydrates100g = 0.0,
+                                fat100g = 8.0
+                            )
+                        )
+                    )
+                }
+
+                override suspend fun findHealthierAlternatives(
+                    categoryTag: String,
+                    grades: String,
+                    sortBy: String,
+                    pageSize: Int,
+                    fields: String
+                ) = app.rynpace.github.data.network.OpenFoodFactsSearchResponse()
+
+                override suspend fun searchProducts(
+                    query: String,
+                    searchSimple: Int,
+                    action: String,
+                    json: Int,
+                    pageSize: Int,
+                    fields: String
+                ) = app.rynpace.github.data.network.OpenFoodFactsSearchResponse()
+            }
+
+            val repo = CoreMetricRepository(db, toggleApi)
+            val foodId = repo.addFoodLog(
+                app.rynpace.github.data.local.FoodLogEntity(
+                    dateKey = "2026-12-31",
+                    mealSlot = "DINNER",
+                    name = "Salmon",
+                    servingGrams = 150.0,
+                    calories = 312.0,
+                    proteinG = 30.0,
+                    carbsG = 0.0,
+                    fatG = 19.5
+                )
+            )
+            val nutrients = db.nutritionDao().getFoodLogNutrientsByFoodIds(listOf(foodId))
+            org.junit.Assert.assertEquals(1, nutrients.size)
+            org.junit.Assert.assertTrue("Expected persisted omega-3 > 3.0g", nutrients.first().omega3G > 3.0)
+            org.junit.Assert.assertTrue("Expected persisted leucine > 2000mg", nutrients.first().leucineMg > 2000.0)
+
+            val online = repo.lookupBarcode("737628064502").getOrThrow()
+            org.junit.Assert.assertEquals("Wild Sockeye Salmon", online.name)
+
+            failNetwork = true
+            val cachedOffline = repo.lookupBarcode("737628064502").getOrThrow()
+            org.junit.Assert.assertEquals("Wild Sockeye Salmon", cachedOffline.name)
+            org.junit.Assert.assertEquals(22.0, cachedOffline.proteinPer100g, 0.01)
         } finally {
             db.close()
         }
